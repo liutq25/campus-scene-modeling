@@ -120,7 +120,7 @@ const campusAppearance=(()=>{
     ].join('\n');
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+detail);
     if(m.userData.windBounce){
-      const light=windHallBounce(m.userData.windBounce==='floor');
+      const light=m.userData.windBounce==='passage'?windPassageLight():windHallBounce(m.userData.windBounce==='floor');
       shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>','#include <aomap_fragment>\n'+light);
     }
    };

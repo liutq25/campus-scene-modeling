@@ -76,7 +76,9 @@ const windSchoolWalk=(()=>{
     c.fillStyle=dim;c.fillRect(0,0,w,h);
   });
   const stone=new THREE.MeshLambertMaterial({map:fleck,emissive:0x372d26});
+  // 单独标记本通道。入口、窗洞和踏板以外的楼体不使用这组遮蔽参数。
   const jamb=windPaint(0xece0c9,'paint',0x301e0d),beamFinish=windPaint(0xf6eddf,'paint',0x443730);
+  for(const m of [wall,post,cold,plaster,jamb,beamFinish,edge,stone,cover])m.userData.windBounce='passage';
   const floorTex=new THREE.Mesh(new THREE.PlaneGeometry(Math.hypot(length,Y-first),W),stone);
   const uv=floorTex.geometry.attributes.uv;
   for(let j=0;j<uv.count;j++){const a=uv.getX(j);uv.setXY(j,uv.getY(j),1-a);}
@@ -118,6 +120,7 @@ const windSchoolWalk=(()=>{
     new THREE.MeshLambertMaterial({map:wireTex,side:THREE.DoubleSide,transparent:true,depthWrite:false}));
   lattice.position.set((door+exit)/2,.877,s+.062);lattice.name='小路南侧金属防护网';g.add(lattice);
   const netBacking=windPaint(0xdfd4bc,'paint',0x332f24);
+  netBacking.userData.windBounce='passage';
   box('小路南侧网后贴砖墙',(door+exit)/2,1.03,s+.315,length,2.41,.14,netBacking);
   // 照片中网格位于浅色上楣和窗台之间，第一跨中段有一根深色竖框。
   for(const h of [.399,1.092])box('小路网片边框',(door+exit)/2,h,s+.05,length,.025,.024,iron);
@@ -288,3 +291,38 @@ const windSchoolWalk=(()=>{
   batchStaticBoxes(g);
   return {group:g,route:pts,starts,level};
 })();
+
+// 下沉小路的侧窗在半墙上。以实际开口、墙间距和进深估计遮蔽，门外和二楼走廊沿用室外采光。
+function windPassageLight(){
+  const p=CAMPUS_PLAN.schoolPath;
+  return `
+    vec3 loc=vCampusSurface;
+    float insideX=${p.door.toFixed(3)}-loc.x;
+    float lateral=loc.z-${p.z.toFixed(3)};
+    float facing=smoothstep(0.,.82,vCampusWNormal.x);
+    float insideRoof=(1.-smoothstep(1.5,2.,loc.y))*(1.-smoothstep(1.91,2.13,abs(lateral)));
+    float well=insideRoof*smoothstep(-.23,.36,insideX)*(1.-smoothstep(51.93,52.33,insideX));
+    // 入口敞开，右侧窗位较高。门楣和直段横梁形成的反射亮度向内递减。
+    float depth=max(0.,insideX);
+    float sideLit=(1.-smoothstep(-1.88,-.75,lateral))*smoothstep(-.25,.6,loc.y);
+    float shade=exp(-depth*.266);
+    float slot=.31*sideLit+.06*(1.-smoothstep(.81,1.9,lateral));
+    float topBeam=smoothstep(.96,1.13,loc.y)*facing;
+    vec3 reflected=vec3(1.,.88,.75)*material.diffuseColor;
+    float innerLight=.019+(.019+.062*topBeam)*exp(-depth*.17)+slot*.078;
+    float ceilingFace=smoothstep(.48,.94,-vCampusWNormal.y);
+    float inletLight=.44*exp(-depth*.51)+ .167*topBeam*shade;
+    inletLight*=1.-.36*ceilingFace;
+    // 两端的天光在地砖和浅色侧墙间反射，坡面本身还保留铺装图里的明暗。
+    float groundFacing=smoothstep(.71,.98,vCampusWNormal.y);
+    innerLight+=smoothstep(1.,9.,depth)*(.016+.058*groundFacing);
+    inletLight+=.17*exp(-depth*1.62)*(1.-groundFacing);
+    float exposed=clamp(.103+.48*shade+slot,.08,1.)*(1.-.22*ceilingFace);
+    reflectedLight.directDiffuse*=mix(1.,exposed*.46,well);
+    reflectedLight.directSpecular*=mix(1.,exposed*.48,well);
+    reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse,
+      reflectedLight.indirectDiffuse*exposed+reflected*(innerLight+inletLight),well);
+    totalEmissiveRadiance*=mix(1.,exposed,well);
+    reflectedLight.indirectSpecular*=mix(1.,exposed,well);
+  `;
+}
