@@ -26,8 +26,12 @@ frame.traverse(o=>{
 });
 assert.deepEqual(structural.slice(1).map(n=>result[n].length),[35,2,1,2,2,2,8]);
 const jambs=result['贴墙窄窗间柱'],center=q=>q.getCenter(new T.Vector3());
-const nearPost=jambs.filter(q=>Math.abs(center(q).z+72.18)<.005);
-assert.equal(nearPost.length,1);assert(Math.abs(nearPost[0].min.y-H.cap)<.001);
+for(const z of [-68.12,-72.12]){
+ const posts=jambs.filter(q=>Math.abs(center(q).z-z)<.005);
+ assert.equal(posts.length,1);assert(posts[0].min.y<H.base);
+ const face=posts[0].max.x;
+ assert(face>-95.4&&face<-95.34,'细柱突出半墙太多');
+}
 for(const c of result['西道贴砖边柱'])assert(H.axis.some(z=>Math.abs(center(c).z-z)<.002));
 assert.deepEqual(result['近墙红褐窗框'].map(q=>Math.round(center(q).z*100)).sort((a,b)=>a-b),[-6849,-6258]);
 const grey=result['近墙灰色窗框'][0],gc=center(grey);
@@ -99,5 +103,7 @@ for(const z of H.courts){
   assert(b.grounded&&Math.abs(b.position.x-x)<3.2&&Math.abs(b.position.x-x)>.42,'架座阻挡 '+[x,z,b.position.x]);stops++;
  }
 }
-assert.equal(routes.length,29);assert.equal(stops,12);
+// 沿墙窄边道正反各走一遍，防止低处柱脚把红窗到灰窗的直路堵死。
+travel('红窗至灰窗边道',[vec(-94.88,.06,-61.68),vec(-94.88,.06,-81.52)],0);
+assert.equal(routes.length,30);assert.equal(stops,12);
 console.log('风雨操场和小路',routes.length,'组往返',stops,'处架座',routes.reduce((a,v)=>a+v.ticks,0),'步行更新。');
