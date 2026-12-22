@@ -13,11 +13,9 @@ const grassTex = makeTex(256, 256, (g, w, h) => {
 }, [30, 30]);
 {
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(1400, 1400),
+    campusGroundGeometry(1400,1400,0,-.06),
     new THREE.MeshLambertMaterial({ map: grassTex })
   );
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.06;
   scene.add(ground);
 }
 
@@ -35,27 +33,26 @@ const concreteTex = makeTex(256, 256, (g, w, h) => {
 }, [46, 28]);
 {
   const apron = new THREE.Mesh(
-    new THREE.PlaneGeometry(620, 460),
+    campusGroundGeometry(620,460,-20,-.02),
     new THREE.MeshLambertMaterial({ map: concreteTex })
   );
-  apron.rotation.x = -Math.PI / 2;
-  apron.position.set(-20, -0.02, 0);
   scene.add(apron);
 }
 
 /* ---------- 道路（西侧与南侧） ---------- */
 {
   const roadMat = new THREE.MeshLambertMaterial({ color: 0x757a7b });
-  const road1 = new THREE.Mesh(new THREE.PlaneGeometry(12, 260), roadMat);
-  road1.rotation.x = -Math.PI / 2;
-  road1.position.set(-126, -0.015, 10);
-  scene.add(road1);
+  for(const [a,b] of [[-120,CAMPUS_PLAN.primary.north],[CAMPUS_PLAN.primary.south,140]]){
+    const road1=new THREE.Mesh(new THREE.PlaneGeometry(12,b-a),roadMat);
+    road1.rotation.x=-Math.PI/2;road1.position.set(-126,-.015,(a+b)*.5);scene.add(road1);
+  }
   const road2 = new THREE.Mesh(new THREE.PlaneGeometry(92, 14), roadMat);
   road2.rotation.x = -Math.PI / 2;
   road2.position.set(-120, -0.015, 100);
   scene.add(road2);
   const lineMat = new THREE.MeshBasicMaterial({ color: 0xd8d5c8 });
   for (let z = -100; z <= 120; z += 12) {
+    if(z+2.5>CAMPUS_PLAN.primary.north&&z-2.5<CAMPUS_PLAN.primary.south)continue;
     const l = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 5), lineMat);
     l.rotation.x = -Math.PI / 2;
     l.position.set(-126, -0.005, z);

@@ -10,6 +10,7 @@ function campusRoofFinish(type='dark'){
 }
 
 const CAMPUS_PLAN={
+  street:{west:-97,east:-55,north:-113,south:51,y:-5.40},
   // 南端通道下六级后缓降，尽端接教学楼二层。用 9 号片棚角、墙脚、篮板重新估计小场基准。
   // 通道与二楼的关系由校友确认。级数、标高均为推估，未作现场测量。
   primary:{west:-149.25,east:-97.20,north:-47.65,northPocket:-51.9,pocketSide:-106.60,south:55.8,surface:-4.92,paving:-4.945},
@@ -47,4 +48,23 @@ function paintBasketCourt(g,x,z,w,d,key) {
     g.restore();
   }
   g.restore();
+}
+
+// 限制开挖到风雨场和下沉校舍所在的轮廓内。校舍对接段落在沉降后的场坪上方。
+function belowSportsDeck(x,z){
+  const {primary:p,schoolPath:v}=CAMPUS_PLAN;
+  return x>p.west&&x<p.east&&z>p.north&&z<p.south||
+    x>p.pocketSide&&x<p.east&&z>p.northPocket&&z<=p.north;
+}
+function campusGroundGeometry(width,depth,cx,y){
+  const hz=depth/2;
+  const pointsToPath=(points,ctor)=>new ctor(points.map(([x,z])=>new THREE.Vector2(x,-z)));
+  const shape=pointsToPath([[cx-width/2,-hz],[cx+width/2,-hz],[cx+width/2,hz],[cx-width/2,hz]],THREE.Shape);
+  const p=CAMPUS_PLAN.primary,v=CAMPUS_PLAN.schoolPath;
+  shape.holes.push(pointsToPath([[p.east,p.northPocket],[p.east,p.south],[p.west,p.south],
+     [p.west,p.north],[p.pocketSide,p.north],[p.pocketSide,p.northPocket]],THREE.Path));
+  const geo=new THREE.ShapeGeometry(shape);geo.rotateX(-Math.PI/2);geo.translate(0,y,0);
+  const xyz=geo.attributes.position,uv=geo.attributes.uv;
+  for(let i=0;i<xyz.count;i++)uv.setXY(i,(xyz.getX(i)-cx)/width+.5,.5-xyz.getZ(i)/depth);
+  return geo;
 }

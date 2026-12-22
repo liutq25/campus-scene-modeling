@@ -1,0 +1,232 @@
+/* 小学部与风雨操场。8.mp4 15.40 / 52.64 s，9.mp4 52.33 / 56.80 s。
+ * 开工前两处斜梯按休息棚处理。斜段方向有影像依据，级数、结构尺寸、隐蔽段换层为估计。 */
+const primaryLinks=(()=>{
+  const P=CAMPUS_PLAN.primary,ground=P.paving,hall=.06,roof=9.02;
+  const group=new THREE.Group();group.name='小学部操场与夹层两侧连接';scene.add(group);
+  const mat=(color,hint='tile')=>{
+    const m=new THREE.MeshLambertMaterial({color});m.userData.campusSurfaceHint=hint;return m;
+  };
+  const tile=mat(0xeee9dc),wall=mat(0xd7d5c9),concrete=mat(0xadaca1,'concrete');
+  const rubber=mat(0x98534a,'paint'),steel=mat(0x83989e,'metal'),stone=mat(0xb9b9ae,'concrete');
+  const top=mat(0xe7e4d6),gray=mat(0x6c7476,'paint'),infill=mat(0x637471,'paint');
+  const V=(x,y,z)=>new THREE.Vector3(x,y,z),routes={},stairs={},starts={};
+  function box(n,x0,x1,y0,y1,z0,z1,m=tile){
+    return campusBox(group,n,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2,Math.abs(x1-x0),Math.abs(y1-y0),Math.abs(z1-z0),m);
+  }
+  function runMember(n,x,z0,z1,lo,hi,w,h,m){
+    const p=campusBox(group,n,x,(lo+hi)/2,(z0+z1)/2,w,h,Math.hypot(z1-z0,hi-lo),m);
+    p.rotation.x=-Math.atan((hi-lo)/(z1-z0));return p;
+  }
+  function rail(n,a,b,y){
+    const len=Math.hypot(a[0]-b[0],a[1]-b[1]),posts=Math.ceil(len/1.68);
+    for(const h of [.51,1.065])campusBeam(group,n+'横管',[a[0],y+h,a[1]],[b[0],y+h,b[1]],.055,steel);
+    for(let j=0;j<=posts;j++){
+      const t=j/posts;
+      campusBox(group,n+'栏柱',THREE.MathUtils.lerp(a[0],b[0],t),y+.534,THREE.MathUtils.lerp(a[1],b[1],t),.059,1.068,.059,steel);
+    }
+  }
+  function descent(id,x,z,a,e,b,width,count,red=false){
+    const step=(a-b)/count,dz=(e-z)/count,dir=Math.sign(dz);
+    stairs[id]={x,z0:z,z1:e,high:a,low:b,width,count,rise:step,run:Math.abs(dz)};
+    for(let i=0;i<count;i++){
+      const v=a-i*step,t=z+dz*i;
+      const block=box(id+'踏步',x-width/2,x+width/2,v-step-.057,v,t,t+dz,red?rubber:stone);
+      block.userData.primaryTread={id,i,top:v};block.userData.stair={index:count-i,topY:v};
+      box(id+'踏步防滑条',x-width/2+.055,x+width/2-.055,v-.009,v+.003,t+dz-.064*dir,t+dz-.025*dir,gray).userData.noSupport=true;
+    }
+    runMember(id+'下托板',x,z,e,a-.17,b-.17,width+.06,.23,concrete);
+    for(const side of [-1,1]){
+      const u=x+side*width/2;
+      runMember(id+'瓷砖栏板',u,z,e,a+.314,b+.314,.156,1.30,tile);
+      runMember(id+'扶手压顶',u,z,e,a+1.038,b+1.038,.197,.087,wall);
+      runMember(id+'不锈钢斜扶手',u-.105*side,z,e,a+1.166,b+1.166,.05,.05,steel);
+      for(let j=0;j<=count;j+=2){
+        const y=a-j*step;
+        campusBox(group,id+'金属短立柱',u-.083*side,y+1.016,z+j*dz,.042,.286,.042,steel);
+      }
+    }
+  }
+  // 两张地形均有真洞，场地以实体铺面接住；不在原地坪上叠一张下沉贴图。
+  const {west:W,east:E,north:N,south:S}=P;
+  box('小学部场下基层',W,E,ground-.29,ground,N,S,concrete);
+  // 校舍后方与北梯只在落地端扩出小块平台，避免削去北侧原建筑地基。
+  const J=P.pocketSide,K=P.northPocket;
+  box('北梯落脚平台',J,E,ground-.29,ground,K,N);
+  box('小学部北侧挡土墙',W,J,ground-.08,.08,N,N+.16);
+  box('小学部北梯平台外墙',J,E,ground-.08,.08,K,K+.16);
+  box('小学部北梯平台转角',J,J+.16,ground-.08,.08,K,N+.16);
+  box('小学部南侧挡土墙',W,E,ground-.08,.08,S-.17,S);
+  box('小学部西侧挡土墙',W,W+.15,ground-.08,.08,N+2.34,S);
+  rail('小学部北侧护栏',[W,N],[J,N],.08);
+  rail('小学部北侧护栏',[J,N],[J,K],.08);
+  rail('小学部北侧护栏',[J,K],[E,K],.08);
+  rail('小学部南侧护栏',[W,S],[E,S],.08);
+  rail('小学部西侧护栏',[W,N+2.34],[W,S],.08);
+  // 斜接段借场边空带回到现有地坪。坡向和长度按场地空间估计，不作为实测坡度。
+  const start=W+1.68,end=start+36.40,z0=N+.38,z1=N+2.32;
+  box('小学部边坡上平台',W,start,ground,-.014,z0,z1,stone);
+  const slope=Math.atan2(-.014-ground,end-start);
+  const ramp=campusBox(group,'小学部场边缓坡',(start+end)/2-.098*Math.sin(slope),(ground-.014)/2-.098*Math.cos(slope),
+    (z0+z1)/2,Math.hypot(end-start,ground+.014),.196,z1-z0,stone);
+  ramp.rotation.z=-slope;
+  box('小学部缓坡后基座',W,end,ground-.02,-.02,N+.16,z0,concrete);
+  for(const z of [z0,z1]){
+    for(const h of [.54,1.04])campusBeam(group,'小学部坡边横杆',[start,h-.014,z],[end,h+ground,z],.053,steel);
+    for(let k=0;k<=14;k++)campusBox(group,'小学部坡道立柱',THREE.MathUtils.lerp(start,end,k/14),
+      THREE.MathUtils.lerp(-.014,ground,k/14)+.52,z,.06,1.04,.06,steel);
+    rail('小学部缓坡引导栏',[W,z],[start,z],-.014);
+  }
+  routes.ramp=[[W-1,-.02,(z0+z1)/2],[start,-.014,(z0+z1)/2],[end+.8,ground,(z0+z1)/2]];
+  // 檐下整段柱网。跑道侧可看到有层次的窗洞，保留首层从高窗向外的采光。
+  // 21、24、31 的低栏斜板贴着场内侧柱列，而 8、9 号片中的顶棚压在外侧。
+  // 上跑留在棚下，下跑横移到墙边。中间平台的折向与尺寸是连接两组控制线的推估。
+  const x=-99.68,inside=-96.82,width=2.80,ledge=x-width/2;
+  const configs=[['north','北',-40.20,-1,-30.8,-20.4,2],['south','南',33.35,1,12.1,30.3,4]];
+  for(const [id,label,c,dir,lo,hi,bays] of configs){
+    const name='小学部'+label+'梯',deck=c-dir*1.31,t=26*.298,half=4.54;
+    const split=deck-dir*t,turn=split-1.76*dir,start=turn-dir*t;
+    // 起落点与屋面两跑不变。下方白斜栏仍须接到小场，一级约 17.9 厘米。
+    const cross=c+1.31*dir,bottom=cross+28*.300*dir;
+    const startZ=start-dir*(id==='north'?.62:.84);
+    const railSide=(u,v,y,side)=>box(name+'平台矮栏',side-.08,side+.08,y,y+1.05,u,v,tile);
+    // 从屋面侧门横穿到梯轴，顶棚仅包住梯头，不在斜跑上留原来的水平底板或长椅。
+    const far=start-dir*(id==='north'?1.2:1.68);
+    box(name+'屋面接入板',ledge-.09,-96.99,roof-.275,roof-.001,far,start+.016*dir,stone);
+    const a=Math.min(far,start),b=Math.max(far,start);
+    for(const [j,k] of [[lo,a],[b,hi]])if(k-j>.02)rail(name+'屋面临空',[-97.98,j],[-97.98,k],roof);
+    box(name+'上平台端栏板',ledge-.1,-98.02,roof,roof+1.05,far-.073,far+.073,tile);
+    railSide(far,start,roof,ledge);
+    descent(name+'上段',x,start,roof,turn,half,width,26);
+    box(name+'横接半层平台',ledge-.08,inside+width/2+.08,half-.24,half,turn,split,stone);
+    for(const edge of [ledge,inside+width*.5])railSide(turn,split,half,edge);
+    box(name+'半平台内侧栏墙',inside-width*.5,inside+width*.5,half-.18,half+1.04,turn-.08,turn+.08);
+    box(name+'半平台外侧栏墙',ledge,x+width*.5,half-.18,half+1.04,split-.08,split+.08);
+    descent(name+'下段',inside,split,half,deck,hall,width,26);
+    // 31 号可见灰色梯底和斜板，横向开口保留在脚部。外场一面以实墙保护梯底。
+    box(name+'梯下侧墙',inside-1.41,inside-1.27,ground,half,turn,split,concrete);
+    box(name+'场内侧端墙',inside-1.42,inside+1.42,-.10,half-.23,turn-.079,turn+.079,wall);
+    box(name+'底层封边',inside-1.4,inside-1.26,ground,hall+.13,split,deck,concrete);
+    // 31 号 3.8 秒能透视到梯板背面。梯下凹位有铺装，外侧仅端部实墙。
+    box(name+'梯下铺装',inside-1.37,inside+1.46,hall-.146,hall,split,deck,windPaint(0x92b1ad,'concrete'));
+    box(name+'梯下封边',inside-1.39,inside-1.27,hall,1.79,split,deck,tile);
+    box(name+'梯底踢脚',inside+1.345,inside+1.466,hall,hall+.19,split,deck,tile).userData.noSupport=true;
+    box(name+'梯底端柱',inside+1.23,inside+1.48,hall,half,split-.124,split+.124,tile);
+    runMember(name+'深色斜底',inside,split,deck,half-.341,hall-.341,width-.09,.11,concrete);
+    // 平台侧外挑柱完结在墙后。横梁位置与两扇门宽均为推估。
+    for(const offset of [-1,1]){
+      const uz=c+offset*1.125;
+      box(name+'敞开门端',-95.81,-95.69,hall,hall+2.18,uz-.022,uz+.022,steel);
+      for(const y of [.19,.71,1.82,2.15])
+        box(name+'敞开门横档',-95.78,-94.59,y,y+.029,uz-.021,uz+.021,steel);
+      for(let j=0;j<=10;j++){
+        const ux=-95.78+j*.118;
+        box(name+'敞开门竖管',ux,ux+.018,hall+.126,2.19,uz-.013,uz+.013,steel);
+      }
+    }
+    box(name+'穿墙平台',ledge-.09,-93.99,hall-.242,hall-.001,c-1.37,c+1.37,stone);
+    railSide(deck,cross,hall,ledge);
+    descent(name+'落地段',x,cross,hall,bottom,ground,width,28,true);
+    for(const s of [-1,1]){
+      const z=c+s*1.307;
+      box(name+'门洞白边',-96.05,-95.36,hall,2.8,z-.06,z+.06);
+      if(s===dir)box(name+'门口收边',x+1.42,-95.87,hall,hall+1.035,z-.07,z+.07);
+    }
+    if(id==='north'){
+      // 31 号后段和 34 开头可辨灰棚、端部立杆和透空三角边架。8.mp4 51.16 仅露出靠小场的窄顶。
+      // 只按斜梯一侧能追踪到的范围收边，坡度和净空为推估。
+      const shade=cross-.03,outer=bottom+.35;
+      const a=hall+3.52,b=ground+3.42,rod=mat(0x8f9392,'metal');
+      runMember('小学部北梯外侧薄雨棚',x,shade,outer,a,b,3.32,.102,campusRoofFinish('pale'));
+      for(const edge of [x-1.53,x+1.53]){
+        for(const y of [.075,.324])runMember('北梯棚纵向边杆',edge,shade,outer,a-y,b-y,.046,.055,rod);
+        for(let i=0;i<14;i++){
+          const t=i/14,v=(i+1)/14;
+          campusBeam(group,'北梯雨棚斜腹杆',[edge,a+(b-a)*t-(i%2?.324:.075),shade+(outer-shade)*t],
+            [edge,a+(b-a)*v-(i%2?.075:.324),shade+(outer-shade)*v],.042,rod);
+        }
+        for(const t of [0,.5,1]){
+          const u=shade+(outer-shade)*t;
+          box('小学部北梯檐下短柱',edge-.047,edge+.047,ground,a+(b-a)*t-.05,u-.047,u+.047,rod);
+        }
+      }
+    }
+    // 顶棚跨度据 8 号片西沿两端房架，山墙网面由原屋顶围网在棚前断开。
+    box(name+'薄顶',-101.62,-96.65,roof+2.99,roof+3.19,lo-.30,hi+.30,campusRoofFinish('dark'));
+    for(const side of [-101.28,-96.91]){
+      box(name+'顶棚白檐',side-.13,side+.13,roof+2.72,roof+3.065,lo,hi);
+      for(let i=0;i<=bays;i++){
+        const z=lo+(hi-lo)*i/bays;
+        box(name+'棚柱',side-.128,side+.128,side<-100?ground:roof,roof+3.05,z-.15,z+.15);
+      }
+      if(side<-100)box(name+'棚侧实栏板',side-.074,side+.074,roof-.44,roof+.98,lo,hi);
+    }
+    for(const z of [turn,split]){
+      for(const u of [ledge,x+1.4])box(name+'半层承托柱',u-.113,u+.113,ground,half-.225,z-.11,z+.11);
+    }
+    const a1=[-93.9,hall,c],a2=[x,hall,c],a3=[x,ground,bottom+.73*dir];
+    const low=[inside,hall,c],m=(turn+split)/2;
+    routes[id]=[[-96.14,roof,startZ],[x,roof,startZ],[x,half,m],[inside,half,m],low,a2,a3,[-105,ground,a3[2]]];
+    routes[id+'Door']=[a1,low,a2,a3,[-105,ground,a3[2]]];
+    starts['primary-'+id]=[V(...routes[id][0]),V(...routes[id][1])];
+  }
+  // 9 号片 56.8 秒两梯之间的实栏板与立柱。两端在梯段外缘收口。
+  for(let i=0;i<=9;i++){
+    const z=-20.2+i*3.56,u=-101.22;
+    box('小场侧外廊白柱',u-.125,u+.125,ground,8.78,z-.133,z+.133);
+    box('小场侧廊下窗间柱',-98.14,-97.84,ground,8.80,z-.125,z+.125);
+    if(i===9)continue;
+    box('小学部侧长廊板梁',u,-97.94,1.96,2.27,z,z+3.56,wall);
+    box('小场柱廊侧红脚线',u-.082,u+.071,ground+.01,ground+.32,z,z+3.56,rubber);
+    box('小场柱廊白檐',u-.10,-97.97,8.45,9.02,z,z+3.56,tile);
+    box('小学部临场展板边框',u-.014,u+.038,ground+.51,ground+2.52,z+.33,z+3.23,concrete);
+    box('小学部临场展板',u-.038,u-.009,ground+.59,ground+2.43,z+.42,z+3.14,infill);
+  }
+  // 西面阶梯栏板后的连接带。9.mp4 56.80，前沿白色字带在斜栏前方连续经过两座梯亭。
+  // 只在实面上绘字，梯段和上下可见的开口仍由几何决定。
+  const fasciaX=-101.54;
+  box('两梯间通长栏板',fasciaX,fasciaX+.17,1.98,3.74,-36.1,31.70);
+  box('两梯间白色栏板压顶',fasciaX-.042,fasciaX+.208,3.74,3.81,-36.1,31.70,top);
+  for(const [str,start,pitch]of [['发展体育运动',-33.24,4.34],['增强人民体质',2.16,4.67]]){
+    const board=makeTex(3072,192,(g,w,h)=>{
+      g.fillStyle='#eee9dc';g.fillRect(0,0,w,h);
+      g.fillStyle='#9f2b39';g.font='bold 150px "Microsoft YaHei",sans-serif';
+      g.textAlign='center';g.textBaseline='middle';
+      Array.from(str).forEach((letter,i)=>g.fillText(letter,w*(i+.5)/6,h*.52));
+    });
+    const line=new THREE.Mesh(new THREE.PlaneGeometry(6*pitch,1.57),new THREE.MeshLambertMaterial({map:board}));
+    line.rotation.y=-Math.PI/2;line.position.set(fasciaX-.009,2.86,start+pitch*2.5);
+    line.name='小场两梯间红字 · '+str;line.userData.noCollision=true;group.add(line);
+  }
+  // 校门侧斜梯和有顶通廊在平层互通。内侧原两段分别接场内与门厅前坪。
+  const gate=WF.roofStairX,mid=WF.mezzanineY,head=WF.z1+2,join=head+26*.30,leave=join+2.36,foot=leave+24*.30;
+  descent('校门侧外梯上段',gate,head,roof,join,mid,WF.stairWidth,26);
+  box('校门侧外梯转入平台',-49.24,gate+1.47,mid-.23,mid,join,leave,stone);
+  box('校门侧平台侧栏板',gate+1.39,gate+1.55,mid-.22,mid+1.04,join,leave);
+  for(const z of [join+.19,leave-.19])for(const dx of [-1.33,1.33])
+    box('校门侧梯台柱',gate+dx-.13,gate+dx+.13,-.02,mid-.20,z-.13,z+.13);
+  descent('校门侧外梯下段',gate,leave,mid,foot,-.02,WF.stairWidth,24);
+  // 2.mp4 23.77 秒、8.mp4 15.40 秒，深色折坡顶横跨内廊及外段，在脚部接续平檐。
+  const shade=campusRoofFinish('dark'),rim=mat(0xe6e4db),gateTop=[
+    [head-.48,12.30],[head+1.12,12.30],[join,10.10],[leave,10.10],[foot,8.52]
+  ];
+  const xLeft=-53.1,xRight=-46.02;
+  for(let i=1;i<gateTop.length;i++){
+    const [a,u]=gateTop[i-1],[b,v]=gateTop[i];
+    runMember('校门连廊分坡深色屋面',(xLeft+xRight)*.5,a,b,u,v,xRight-xLeft,.217,shade);
+    for(const x of [xLeft,xRight]){
+      runMember('校门梯折线白色封檐',x,a,b,u-.105,v-.105,.19,.409,rim);
+      runMember('校门梯屋面边条',x,a,b,u+.139,v+.139,.109,.094,concrete);
+      box('校门梯口白框',x-.101,x+.101,-.02,v-.124,b-.124,b+.124);
+    }
+  }
+  runMember('校门外梯下口小雨棚',gate,foot,foot+1.65,8.52,8.52,3.36,.216,shade);
+  const midZ=(join+leave)/2;
+  routes.gate=[[gate,roof,head-1],[gate,mid,midZ],[gate,-.02,foot+1]];
+  routes.hall=[routes.gate[1],[-51,mid,midZ],[-51,mid,45.5],[-51,.06,34.5]];
+  starts['primary-gate']=[V(...routes.gate[0]),V(...routes.gate[2])];
+  for(const [id,r]of Object.entries(routes))routes[id]=r.map(p=>V(...p));
+  starts['primary-ramp']=[routes.ramp[0],routes.ramp[2]];
+  group.userData.layout={estimated:true,primary:P,stairs,gateTop};
+  batchStaticBoxes(group);
+  return {routes,starts,stairs,group,gateTop};
+})();

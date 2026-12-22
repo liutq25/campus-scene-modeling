@@ -85,7 +85,7 @@ function createWalkingWorld() {
     return found;
   }
   function support(x,z,maxY,minY=-100,onlyTreads=false) {
-    let y=!onlyTreads&&minY<=-0.06&&maxY>=-0.06?-0.06:-Infinity;
+    let y=!onlyTreads&&!belowSportsDeck(x,z)&&minY<=-0.06&&maxY>=-0.06?-0.06:-Infinity;
     for(const t of query(x,z,0.001,minY,maxY)) {
       // 栏杆的细横档和底座参与碰撞，但脚底的前探不应把它们当成新一级踏步。
       if(t.noSupport||t.n.y<0.67||(onlyTreads&&!t.tread))continue;

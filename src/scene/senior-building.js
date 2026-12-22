@@ -222,9 +222,13 @@ const CAMPUS_LINK = {
   [-1, 1].forEach(side => {
     const a = C.start.clone().addScaledVector(right, side * C.width / 2);
     const b = C.end.clone().addScaledVector(right, side * C.width / 2);
-    [0.58, 1.06].forEach(h => campusBeam(group, '连廊水平扶手', [a.x, C.level + h, a.z], [b.x, C.level + h, b.z], 0.055, metal));
+    // 仅在接入风雨操场横移平台的一侧断开栏杆，保持与原校舍相接的另一端。
+    const edge=z=>a.clone().lerp(b,(z-a.z)/(b.z-a.z));
+    for(const [p,q]of side<0?[[a,b]]:[[a,edge(58.82)],[edge(61.14),b]])
+      for(const h of [.58,1.06])campusBeam(group,'连廊水平扶手',[p.x,C.level+h,p.z],[q.x,C.level+h,q.z],.055,metal);
     for (let i = 0; i <= 12; i++) {
       const p = a.clone().lerp(b, i / 12);
+      if(side>0&&p.z>58.82&&p.z<61.14)continue;
       campusBox(group, '', p.x, C.level + 0.52, p.z, 0.055, 1.04, 0.055, metal);
       if (i % 3 === 0) {
         campusBox(group, '架空连廊落地柱', p.x, (C.level - 0.24) / 2, p.z, 0.28, C.level - 0.24, 0.28, white);
