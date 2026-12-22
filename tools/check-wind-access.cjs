@@ -10,6 +10,48 @@ scene.traverse(o=>{
  for(const p of o.userData.parts||[o])if(names.includes(p.name))totals[p.name]=(totals[p.name]||0)+1;
 });
 assert.deepEqual(names.map(k=>totals[k]),[35,70,12,12,12,6,1,11]);
+// 只按真实网格读取窗洞边框、贴墙细柱、跑道侧牌面。不能让对得上的窗角落在柱子背后。
+const structural=['贴墙窄窗间柱','西道贴砖边柱','近墙红褐窗框','近墙灰色窗框','东侧直道近柱红牌','直道红牌浅色圆标','直道圆标深色内带','直道牌面浅字色带'];
+const result=Object.fromEntries(structural.map(s=>[s,[]])),m=new T.Matrix4();
+const frame=scene.getObjectByName('风雨场实拍柱网与梁板');
+frame.traverse(o=>{
+ if(!o.isMesh||o.userData.renderBatch)return;
+ for(let i=0;i<(o.isInstancedMesh?o.count:1);i++){
+  const n=o.userData.parts?.[i]?.name??o.name;
+  if(!structural.includes(n))continue;
+  if(o.isInstancedMesh){o.getMatrixAt(i,m);m.premultiply(o.matrixWorld);}else m.copy(o.matrixWorld);
+  o.geometry.computeBoundingBox();
+  result[n].push(o.geometry.boundingBox.clone().applyMatrix4(m));
+ }
+});
+assert.deepEqual(structural.slice(1).map(n=>result[n].length),[35,2,1,2,2,2,8]);
+const jambs=result['贴墙窄窗间柱'],center=q=>q.getCenter(new T.Vector3());
+const nearPost=jambs.filter(q=>Math.abs(center(q).z+72.18)<.005);
+assert.equal(nearPost.length,1);assert(Math.abs(nearPost[0].min.y-H.cap)<.001);
+for(const c of result['西道贴砖边柱'])assert(H.axis.some(z=>Math.abs(center(c).z-z)<.002));
+assert.deepEqual(result['近墙红褐窗框'].map(q=>Math.round(center(q).z*100)).sort((a,b)=>a-b),[-6849,-6258]);
+const grey=result['近墙灰色窗框'][0],gc=center(grey);
+assert(Math.abs(gc.z+78.55)<.005);
+let sight=0;
+for(const start of [[-88.516,1.614,-65.049],[-88.543,1.604,-65.096],[-88.133,1.609,-65.217]]){
+ const eye=new T.Vector3(...start);
+ for(const dx of [-.29,0,.29])for(const dy of [-.45,0,.45]){
+  const target=gc.clone().add(new T.Vector3(0,dy,dx));
+  const ray=new T.Ray(eye,target.clone().sub(eye).normalize());
+  for(const col of [...jambs,...result['西道贴砖边柱']]){
+   const hit=ray.intersectBox(col,new T.Vector3());
+   assert(!hit||hit.distanceTo(eye)>target.distanceTo(eye),'灰窗被遮挡 '+[start,dx,dy,center(col).toArray()]);
+  }
+  sight++;
+ }
+}
+assert.equal(sight,27);
+for(const sign of result['东侧直道近柱红牌']){
+ const p=center(sign),s=sign.getSize(new T.Vector3());
+ assert([6,8].some(i=>Math.abs(p.z-H.axis[i]-.012)<.001));
+ assert(Math.abs(p.y-2.39)<.001&&Math.abs(s.z-.902)<.001&&Math.abs(s.y-.758)<.001&&p.x>H.front+.47);
+}
+console.log('贴墙细柱复查',sight,'条视线，三扇外窗，两块朝跑道红牌。');
 const starts=get('firstPerson.starts');
 for(const k of [...Object.keys(W.starts),...Object.keys(links.starts)]){
  const p=starts[k][0],b=world.createBody(p);b.position.y=world.support(p.x,p.z,p.y+.21,p.y-.30);world.resolve(b.position);
