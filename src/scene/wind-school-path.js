@@ -1,0 +1,271 @@
+/* 微信图片_20261222161459：视线从大操场往西，右手为风雨操场。
+ * 入口下阶、缓坡和末端折接二楼由使用者核实。踏步数量、坡率、短桥长度无法从单张照片实测。
+ * 9.mp4 57.53 的小学部外景可分辨斜梯和上面直通二楼的栏板。两者不共用地面。 */
+const windSchoolWalk=(()=>{
+  const p=CAMPUS_PLAN.schoolPath,P=CAMPUS_PLAN.primary,Y=p.end;
+  const g=new THREE.Group();g.name='高中部大场至小学部二楼通道';scene.add(g);
+  const wall=windPaint(0xe7d5b9,'paint',0x443422),post=windPaint(0xefeadc,'tile',0x383125);
+  const cold=windPaint(0xd8d7cc,'tile',0x302d26),plaster=windPaint(0xe1ddd5,'paint',0x392f24);
+  const cover=windPaint(0xb7a99a,'concrete',0x2c2720),stair=windPaint(0xc8c2b6,'concrete',0x31302c);
+  const rail=windPaint(0x797770,'metal'),iron=windPaint(0x4a4c4b,'metal');
+  const edge=windPaint(0xc9b897,'polishedStone',0x463327),tread=windPaint(0x8d8675,'paint');
+  const warm=windPaint(0xdcd3bd,'paint',0x705c3e),red=windPaint(0x8d4341,'paint');
+  const box=(name,...a)=>campusBox(g,name,...a);
+  const {north:n,south:s,z,door,exit,first}=p,W=s-n;
+  const landing=p.start-p.steps*p.run;
+  const slope=(Y-first)/(exit-door);
+  function level(x){return x<exit?Y:x>door?first:first+slope*(x-door);}
+  function pitchBox(name,x1,x2,y1,y2,depth,center,height,m){
+    const a=Math.atan((y2-y1)/(x2-x1));
+    const f=box(name,(x1+x2)/2+Math.sin(a)*height/2,(y1+y2)/2-Math.cos(a)*height/2,
+      center,Math.hypot(x1-x2,y1-y2),height,depth,m);
+    f.rotation.z=a;return f;
+  }
+  function deck(name,x1,x2,width,center,mat){
+    return pitchBox(name,x1,x2,level(x1),level(x2),width,center,.26,mat);
+  }
+  // 半墙与入口两侧的挡墙直接夹住结构板，前坪和原地形在这里都已开洞。
+  const trackY=.14,drop=(trackY-first)/p.steps;
+  // 填满跑道外缘和第一级间的 34 cm 缝。站在边线上也必须有实体支撑。
+  box('跑道与小路踏步交接石',p.start+.17,.054,z,.34,.172,W,stair);
+  // 公共仓库保留原有主场直段长度。入口收边逐点跟随该弯道，不改主场或既有道线。
+  const fan=[new THREE.Vector2(p.start+.335,-n)];
+  for(let i=0;i<=24;i++){
+    const v=n+(s-n)*i/24,curve=Math.sqrt(TRACK.RO**2-Math.max(0,v-TRACK.L/2)**2);
+    fan.push(new THREE.Vector2(-curve+.025,-v));
+  }
+  fan.push(new THREE.Vector2(p.start+.335,-s));
+  const apronGeo=new THREE.ExtrudeGeometry(new THREE.Shape(fan),{depth:.158,bevelEnabled:false});
+  apronGeo.rotateX(-Math.PI*.5);
+  const apron=new THREE.Mesh(apronGeo,stair);apron.name='入口沿跑道弧线收边';
+  apron.position.y=trackY-.159;g.add(apron);
+  for(let i=0;i<p.steps;i++){
+    const x=p.start-(i+.5)*p.run,y=trackY-drop*i;
+    const st=box('小学部小路入口踏步',x,y-.126,z,p.run+.001,.252,W,stair);
+    st.userData.stair={index:p.steps-i,topY:y};
+    for(const k of [0,1,2])box('小路踏步防滑刻槽',x-.111+k*.024,y-.002,z,.009,.006,W-.06,tread).userData.noSupport=true;
+  }
+  deck('低廊门前缓步台',landing,door,W,z,stair);
+  const r=deck('低廊连续缓坡',door,exit,W,z,cover);
+  r.userData.grade=slope;
+  const length=door-exit;
+  // 视轴内看得见浅灰方砖和两条收边，按净宽估计横向分格。坡面只有一个碰撞层。
+  const fleck=makeTex(448,4096,(c,w,h)=>{
+    c.fillStyle='#c8bfb2';c.fillRect(0,0,w,h);
+    const inset=w*.047;
+    for(const u of [0,w-inset]){c.fillStyle='#ae9077';c.fillRect(u,0,inset,h);}
+    const step=h/79;
+    for(let j=0;j<79;j++)for(let k=0;k<6;k++){
+      const x=inset+k*(w-2*inset)/6,sw=(w-inset*2)/6;
+      const fade=((j*7+k*11)%17)*.003;
+      c.fillStyle='rgba(77,58,51,'+fade+')';c.fillRect(x,j*step,sw,step);
+      c.strokeStyle='rgba(78,65,61,.39)';c.lineWidth=.75;c.strokeRect(x,j*step,sw,step);
+    }
+    const b=c.getImageData(0,0,w,h);
+    let key=5744;
+    for(let i=0;i<b.data.length;i+=4){
+      key=(Math.imul(key,1664525)+1013904223)>>>0;
+      const sand=((key>>>24)-128)*.22;
+      for(let d=0;d<3;d++)b.data[i+d]+=sand;
+    }
+    c.putImageData(b,0,0);
+    // 北面开口低，直段只有两端正面采光，中心按遮蔽渐暗。
+    const dim=c.createLinearGradient(0,0,0,h);
+    for(const [a,v]of [[0,.01],[.085,.19],[.26,.44],[.76,.56],[.97,.24],[1,.14]])
+      dim.addColorStop(a,'rgba(24,20,19,'+v+')');
+    c.fillStyle=dim;c.fillRect(0,0,w,h);
+  });
+  const stone=new THREE.MeshLambertMaterial({map:fleck,emissive:0x28241e});
+  const floorTex=new THREE.Mesh(new THREE.PlaneGeometry(Math.hypot(length,Y-first),W),stone);
+  const uv=floorTex.geometry.attributes.uv;
+  for(let j=0;j<uv.count;j++){const a=uv.getX(j);uv.setXY(j,uv.getY(j),1-a);}
+  floorTex.name='小路坡面石砖与两侧褐边';floorTex.rotation.order='ZXY';
+  floorTex.rotation.x=-Math.PI/2;floorTex.rotation.z=Math.atan(slope);
+  floorTex.position.set((exit+door)/2,(first+Y)/2+.003,z);floorTex.userData.noCollision=true;g.add(floorTex);
+  for(const side of [-1,1]){
+    const sideZ=side<0?n-.10:s+.10;
+    // 入口台阶侧墙，收低至主场脚下。网护栏终止在门框外。
+    const x0=door,x1=p.start;
+    box('下沉口两侧挡沿',(x0+x1)*.5,-.531,sideZ,x1-x0,1.432,.202,post).userData.noSupport=true;
+    box('侧沿压顶',(x0+x1)*.5,.208,sideZ,x1-x0,.054,.22,cold).userData.noSupport=true;
+    for(const h of [.56,1.01])box('入口金属护栏横管',(x0+x1)/2,h,sideZ,x1-x0,.038,.042,rail).userData.noSupport=true;
+    for(let i=0;i<=18;i++)box('小路栏杆竖管',x0+(x1-x0)*i/18,.625,sideZ,.025,.789,.025,rail);
+    const topA=first+1.392,topB=side<0?.268:Y+1.392;
+    // 墙脚沿缓坡板底收齐，不让薄饰缝或墙体垂出下方车道。
+    const profile=new THREE.Shape([new THREE.Vector2(door,first-.258),new THREE.Vector2(exit,Y-.258),
+      new THREE.Vector2(exit,topB),new THREE.Vector2(door,topA)]);
+    const geo=new THREE.ExtrudeGeometry(profile,{depth:.203,steps:1,bevelEnabled:false});
+    const panel=new THREE.Mesh(geo,wall);panel.position.z=sideZ-.1015;
+    panel.name='小路浅色半墙';panel.userData.noSupport=true;g.add(panel);
+    pitchBox('小路石质窗台压顶',door,exit,topA+.036,topB+.036,.232,sideZ,.047,edge);
+    for(let j=1;j<=6;j++){
+      const ofs=j*.193;
+      pitchBox('低廊横缝',door,exit,topA-ofs,topB-ofs,.204,sideZ,.0035,cover).userData.noCollision=true;
+    }
+  }
+  // 左侧金属方格网，深处为贴砖墙。右侧留贯通长孔，可以从低廊向上看红跑道和西侧立柱。
+  box('南端长孔外红胶收边',-51.38,.043,44.203,2.95,.095,1.21,windPaint(0x994939));
+  box('南端长孔口上沿',-75.55,1.221,n-.246,41.3,.087,.112,cold);
+  box('南端长孔口下沿',-75.55,.343,n-.188,41.3,.135,.241,cold);
+  const wireTex=makeTex(48,48,(c,w,h)=>{
+    c.clearRect(0,0,w,h);c.fillStyle='#464644';c.fillRect(0,0,1.9,h);c.fillRect(0,0,w,1.9);
+  },[length/.052,1.03/.052]);
+  const lattice=new THREE.Mesh(new THREE.PlaneGeometry(length,1.03),
+    new THREE.MeshLambertMaterial({map:wireTex,side:THREE.DoubleSide,alphaTest:.28}));
+  lattice.position.set((door+exit)/2,.877,s+.062);lattice.name='小路南侧金属防护网';g.add(lattice);
+  box('小路南侧网后贴砖墙',(door+exit)/2,1.03,s+.315,length,2.41,.14,cold);
+  box('低通道白色天花',(door+exit)/2,1.61,z,length,.236,W+.49,plaster);
+  // 上方与室内南端低长孔、护栏及路侧实墙是一组实体，留出光带。
+  for(const sideZ of [n-.125,s+.125]){
+    box('低廊窗上纵梁',(door+exit)/2,1.409,sideZ,length,.395,.525,plaster);
+    box('南端带窗上方压梁',(door+exit)/2,1.813,sideZ,length,.248,.318,post);
+  }
+  box('南端蓝灰挑檐',(door+exit)/2,1.715,s+.97,length,.129,1.65,windPaint(0x939998,'concrete'));
+  // 外立面在低通道后侧继续封到窗台，保持路上连续带窗。
+  box('外路端部白色墙体',(-96.35-54.08)/2,2.02,49.12,42.27,4.38,.36,post);
+  box('外路带窗顶梁',(-96.35-54.08)/2,7.74,49.12,42.27,1.52,.54,plaster);
+  for(let k=0;k<=8;k++){
+    const x=-54.08-k*42.27/8;
+    box('南面顶梁下白窗间柱',x,5.585,49.12,.535,2.87,.539,post);
+  }
+  const pitch=length/11;
+  for(let j=0;j<=11;j++){
+    const x=door-j*pitch,y=level(x);
+    for(const sideZ of [n-.11,s+.11]){
+      box('低廊方柱',j===0?x-.132:x,(y+1.55)/2,sideZ,j===0?.33:.275,1.55-y,.221,post);
+      if(sideZ<n&&j>0){
+        box('小路上部托梁短柱',x,2.121,sideZ,.25,.742,.21,plaster);
+        box('南端低带横栏',x+pitch/2,2.365,sideZ,pitch,.055,.075,rail);
+      }
+    }
+    const bottom=j===0?first+p.clear:1.069;
+    box(j===0?'通道入口贴砖门楣':'小路横梁',j===0?x-.132:x,(1.662+bottom)/2,z,j===0?.334:.311,1.662-bottom,W+.93,j===0?post:plaster);
+    if(j<11&&j%2===0){
+      box('通道细长灯具背板',x-pitch*.43,1.468,z,.151,.06,1.03,rail);
+      box('通道条灯',x-pitch*.43,1.436,z,.086,.04,.999,warm);
+    }
+  }
+  for(const sign of [-1,1]){
+    box('小路贴砖入口门框',door-.132,.313,z+sign*(W/2+.207),.337,2.712,.414,post);
+    box('小路门框内角瓷条',door-.119,.047,z+sign*(W/2+.018),.40,2.18,.043,cold);
+  }
+  box('入口侧小开关盒',door+.176,.306,s-.112,.121,.08,.147,edge);
+  // 文字逐字照录门楣，没有把照片本身做成门洞。
+  const sign=makeTex(1024,128,(c,w,h)=>{
+    c.clearRect(0,0,w,h);c.fillStyle='#b71418';c.textAlign='center';c.textBaseline='middle';
+    c.font='bold 84px "Microsoft YaHei", sans-serif';
+    for(const [i,ch] of [...'禁止跳跃小心碰头'].entries())c.fillText(ch,w*.09+i*112+(i>=4?64:0),h*.51);
+  });
+  const label=new THREE.Mesh(new THREE.PlaneGeometry(2.64,.27),new THREE.MeshLambertMaterial({map:sign,emissive:0x690000,alphaTest:.35,side:THREE.FrontSide}));
+  label.name='禁止跳跃 小心碰头';label.position.set(door+.048,1.302,z-.12);label.rotation.y=Math.PI/2;
+  label.userData.noCollision=true;g.add(label);
+
+  // 西南转角。9 号 57.53 秒能区分架空连廊、栏板和从下面穿出的落地梯。
+  // 进院的方向取 8 号 52.64 秒。端点由临小场长楼自身局部坐标变换而来。
+  const school=scene.getObjectByName('西南临场长楼');
+  school.updateWorldMatrix(true,false);
+  const at=(u,v)=>{
+    const q=school.localToWorld(new THREE.Vector3(u-school.userData.galleryOffset,3.4,v));
+    return [q.x,q.z];
+  };
+  const A=[-101.90,s],B=[-98.41,s],C=at(62,-11.90),D=at(57.5,-11.90);
+  const slab=(id,points,top,h,m)=>{
+    const profile=new THREE.Shape(points.map(([x,v])=>new THREE.Vector2(x,-v)));
+    const geom=new THREE.ExtrudeGeometry(profile,{depth:h,steps:1,bevelEnabled:false});
+    geom.rotateX(-Math.PI/2);
+    const f=new THREE.Mesh(geom,m);f.name=id;f.position.y=top-h;g.add(f);
+  };
+  const segment=(id,p,q,low,high,t,m)=>{
+    const dx=q[0]-p[0],dz=q[1]-p[1];
+    const f=box(id,(p[0]+q[0])/2,(low+high)/2,(p[1]+q[1])/2,Math.hypot(dx,dz)+.009,high-low,t,m);
+    f.rotation.y=-Math.atan2(dz,dx);return f;
+  };
+  const parapet=(a,b)=>{
+    segment('小学部二楼接桥实栏板',a,b,Y-.255,Y+1.03,.175,post);
+    segment('白色栏板压顶',a,b,Y+1.03,Y+1.092,.215,cold);
+    segment('桥上圆扶手',a,b,Y+1.53,Y+1.584,.05,rail);
+    const count=Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/1.57);
+    for(let i=0;i<=count;i++){
+      const t=i/count;
+      box('短廊栏板支托',a[0]+(b[0]-a[0])*t,Y+1.28,a[1]+(b[1]-a[1])*t,.056,.55,.056,rail);
+    }
+  };
+  deck('小路转角平台',exit,A[0],W,z,stair);
+  slab('转向二楼斜接板',[A,B,C,D],Y,.26,stair);
+  parapet(A,D);parapet(B,C);
+  parapet([exit,n],[A[0],n]);parapet(B,[exit,s]);
+  const endX=A[0];
+  // 照片远端挡墙与左侧栏段。折向校舍的内侧不设跨路栏杆。
+  box('小路转角正面挡墙',endX,Y+1.222,z,.20,2.78,W,plaster);
+  box('转角顶板',(exit+endX)/2,1.36,z,exit-endX,.208,W+.05,plaster);
+  for(let i=0;i<9;i++)box('转角短栏杆',endX+.27,Y+.547,s-.14-i*.132,.037,1.093,.04,iron);
+  box('转角短扶手',endX+.27,Y+1.096,s-.668,.064,.067,1.139,iron);
+  for(const [x,z0]of [A,B,C,D,[A[0],n]]){
+    box('转角下部实体撑柱',x,(Y-.26+P.paving)/2,z0,.303,Y-.26-P.paving,.33,cold);
+  }
+  // 连廊跨过小场，墙端停在局部格网 57.5。面向小场的原二层暗色贴面在 west-campus.js 已改为真外廊。
+  // 8 号 52.64 秒和 9 号 57.53 秒，白色字带在屋梯右端下折再转向红栏。
+  // 补可见边梁和扶手。后方遮挡，不据此另建有入口的通道。
+  const lip0=[-101.49,31.69],lip1=[-102.06,44.83],lip2=[-102.06,s];
+  function cheek(a,b,low,high){
+    const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),delta=high-low;
+    const strip=(label,l,h,depth,mat)=>{
+      const shape=new THREE.Shape([new THREE.Vector2(-len/2,low+l),new THREE.Vector2(len/2,high+l),
+        new THREE.Vector2(len/2,high+h),new THREE.Vector2(-len/2,low+h)]);
+      const geo=new THREE.ExtrudeGeometry(shape,{bevelEnabled:false,depth});
+      geo.translate(0,0,-depth/2);
+      const obj=new THREE.Mesh(geo,mat);obj.name=label;
+      obj.rotation.y=-Math.atan2(dz,dx);obj.position.set(a[0]+dx/2,0,a[1]+dz/2);g.add(obj);
+    };
+    strip('小学部白栏板折坡段',0,1.68,.192,post);
+    strip('小学部斜连廊下挂边梁',-.165,0,.241,cold);
+    strip('小学部斜连廊压顶',1.68,1.755,.231,cold);
+    campusBeam(g,'折廊护栏横管',[a[0],low+2.515,a[1]],[b[0],high+2.515,b[1]],.049,rail);
+    const count=Math.ceil(len/2.34);
+    for(let i=0;i<count;i++){
+      const t=i/count;
+      box('斜廊栏杆竖杆',a[0]+dx*t,low+t*delta+2.119,a[1]+dz*t,.065,.813,.065,rail);
+    }
+  }
+  cheek(lip0,lip1,2.058,.10);cheek(lip1,lip2,.10,Y+.51);
+  // 9.mp4 57.53 s 转角后仍沿教学楼外廊延伸至蓝牌立柱，位置由牌尾 X 反推。
+  // 在 8 号远景无法分辨栏板拼缝，转角后的白色包边长度仍为推估。
+  const faceEnd=at(46,-11.99),panelStart=at(49.39,-12.154),panelEnd=at(46.66,-12.154);
+  cheek([lip2[0]-.121,lip2[1]+.041],[D[0]-.02,D[1]-.08],Y+.51,Y-.246);
+  segment('二楼桥头外包白边',D,faceEnd,Y-.364,Y+1.175,.255,post);
+  segment('二楼桥头白色压边',D,faceEnd,Y+1.175,Y+1.221,.285,cold);
+  segment('二楼转角外侧深蓝牌',panelStart,panelEnd,Y+.156,Y+.842,.041,windPaint(0x28385f));
+  box('二楼通道末端托柱',faceEnd[0],(P.paving+Y)/2,faceEnd[1],.404,Y-P.paving,.36,post);
+  segment('接廊转角加高护栏',D,faceEnd,Y+1.835,Y+1.896,.047,rail);
+  for(let i=0;i<=6;i++){
+    const x=D[0]+(faceEnd[0]-D[0])*i/6,vz=D[1]+(faceEnd[1]-D[1])*i/6;
+    box('接廊护栏短柱',x,Y+1.517,vz,.055,.681,.053,rail);
+  }
+  for(const [x,z0,h] of [[-101.68,36.31,1.34],[-101.94,42.13,.46],[lip1[0],lip1[1],.10]]){
+    box('外侧略斜段托梁立柱',x,(P.paving+h)/2,z0,.297,h-P.paving,.316,post);
+  }
+  // 照片的窄窗位于右手。24 的室内反向画面，长孔有低腰挡边和横向双管。
+  box('低窗外侧双管上沿',-75.55,2.05,n-.237,41.3,.102,.12,rail);
+  box('低窗外侧双管下沿',-75.55,1.874,n-.237,41.3,.083,.092,rail);
+  for(let j=1;j<=11;j++){
+    const x=door-j*pitch;
+    box('小路临跑道窗下砖收口',x+.1,.735,n-.139,.175,1.11,.323,post);
+  }
+  const steps=[];
+  for(let i=0;i<p.steps;i++)steps.push([p.start-(i+.5)*p.run,trackY-i*drop,z]);
+  const route=[
+    [-43.72,trackY,z],[p.start+.115,trackY,z],[landing-.47,first,z],[door-.406,level(door-.406),z],
+    [-68,level(-68),z],[-93.74,level(-93.74),z],[-99.91,Y,z],
+    [-100.25,Y,48.53],[-103.19,Y,51.58],
+    ...[59.20,55.32,49.32,40.7].map(u=>{const [x,pz]=at(u,-10.417);return [x,Y,pz];})];
+  g.userData.route={route,steps,bridge:[A,B,C,D],faceEnd,corridor:[at(34,-10.4),at(62,-10.4)],slope,width:W,
+    headroom:p.clear,estimate:true};
+  const vec=a=>new THREE.Vector3(...a),pts=route.map(vec);
+  const starts={
+    'wind-route':[pts[0],pts[3]],'wind-finish':[pts.at(-1),pts.at(-2)],
+    'wind-lanes':[vec([-88.91,.06,-94.15]),vec([-88.91,.06,-12])],
+    'wind-court':[vec([-83.41,.06,20.85]),vec([-59.62,.06,22.5])]
+  };
+  batchStaticBoxes(g);
+  return {group:g,route:pts,starts,level};
+})();

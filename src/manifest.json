@@ -26,6 +26,7 @@
     "scene/senior-gate.js",
     "scene/west-campus.js",
     "scene/primary-links.js",
+    "scene/wind-school-path.js",
     "scene/trees.js",
     "scene/landscape.js",
     "scene/botanical-detail.js",

@@ -50,18 +50,20 @@ function paintBasketCourt(g,x,z,w,d,key) {
   g.restore();
 }
 
-// 限制开挖到风雨场和下沉校舍所在的轮廓内。校舍对接段落在沉降后的场坪上方。
+// 限制开挖到风雨场和下沉校舍所在的轮廓内。斜廊与下穿道路共用真实地表洞口。
 function belowSportsDeck(x,z){
   const {primary:p,schoolPath:v}=CAMPUS_PLAN;
   return x>p.west&&x<p.east&&z>p.north&&z<p.south||
-    x>p.pocketSide&&x<p.east&&z>p.northPocket&&z<=p.north;
+    x>p.pocketSide&&x<p.east&&z>p.northPocket&&z<=p.north||
+    x>=p.east&&x<v.start&&z>v.north&&z<v.south;
 }
 function campusGroundGeometry(width,depth,cx,y){
   const hz=depth/2;
   const pointsToPath=(points,ctor)=>new ctor(points.map(([x,z])=>new THREE.Vector2(x,-z)));
   const shape=pointsToPath([[cx-width/2,-hz],[cx+width/2,-hz],[cx+width/2,hz],[cx-width/2,hz]],THREE.Shape);
   const p=CAMPUS_PLAN.primary,v=CAMPUS_PLAN.schoolPath;
-  shape.holes.push(pointsToPath([[p.east,p.northPocket],[p.east,p.south],[p.west,p.south],
+  shape.holes.push(pointsToPath([[p.east,p.northPocket],[p.east,v.north],[v.start,v.north],
+     [v.start,v.south],[p.east,v.south],[p.east,p.south],[p.west,p.south],
      [p.west,p.north],[p.pocketSide,p.north],[p.pocketSide,p.northPocket]],THREE.Path));
   const geo=new THREE.ShapeGeometry(shape);geo.rotateX(-Math.PI/2);geo.translate(0,y,0);
   const xyz=geo.attributes.position,uv=geo.attributes.uv;

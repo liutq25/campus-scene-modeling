@@ -10,11 +10,20 @@
   rb('下穿通长路面',-76,s.y-.10,midZ,42,.2,roadLen,pavement);
 
   for(const x of [-86,-82,-74,-70])for(let z=s.north+4;z<s.south-4;z+=8)
-    rb('下穿车道标线',x,s.y+.013,z,.14,.024,3.6,line);
+    rb('下穿车道标线',x,s.y+.001,z,.14,.001,3.6,line);
+  // 南端低廊从顶板穿过，不能让挡土墙和车道顶板横切步行空间。
+  const pathCut=CAMPUS_PLAN.schoolPath;
   for(const [x,z0,z1] of [[s.west,s.north,s.south],[s.east,s.north,s.south]]){
-    rb('下沉道路侧挡墙',x,s.y/2,(z0+z1)/2,.40,-s.y,z1-z0,gray);
+    const cut=z0<pathCut.north&&z1>pathCut.south;
+    for(const [a,b] of cut?[[z0,pathCut.north],[pathCut.south,z1]]:[[z0,z1]])
+      rb('下沉道路侧挡墙',x,s.y/2,(a+b)/2,.40,-s.y,b-a,gray);
+    if(cut){
+      const end=x===-97?pathCut.end:-1.106;
+      rb('低廊梁下挡墙',x,(end-.24+s.y)/2,pathCut.z,.40,end-.24-s.y,pathCut.south-pathCut.north,gray);
+    }
   }
-  rb('风雨操场架空路顶板',-76,-.29,midZ,42,.48,roadLen,white);
+  for(const [a,b] of [[-113,pathCut.north],[pathCut.south,51]])
+    rb('风雨操场架空路顶板',-76,-.29,(a+b)/2,42,.48,b-a,white);
   for(let z=-110;z<51;z+=10){
     rb('下穿横梁',-76,-.7,z,42,.43,.67,slab);
     for(const x of [-90.3,-78,-64.75]){

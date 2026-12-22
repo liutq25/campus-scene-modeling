@@ -138,8 +138,20 @@ addGroundShadow(0, 112, 120, 18, 0.10);
   const innerCurb = new THREE.Mesh(ig, curbMat);
   innerCurb.position.y = 0.14;
   trackGroup.add(innerCurb);
-  const outerShape = new THREE.Shape(stadiumPts(TRACK.L, TRACK.RO + 0.3, 30));
-  outerShape.holes.push(new THREE.Path(stadiumPts(TRACK.L, TRACK.RO - 0.06, 30).reverse()));
+  // 保留其余外路缘的原折线，仅在小路同宽范围内切开一段，避免脚下多出 14 cm 高坎。
+  function outsideArc(r){
+    const pts=stadiumPts(TRACK.L,r,30),route=CAMPUS_PLAN.schoolPath;
+    const row=[...pts.slice(0,-1)];
+    const side=z=>{
+      const i=row.findIndex((p,i)=>i>0&&p.y>0&&row[i-1].x<=-z&&p.x>=-z);
+      if(i<1)throw Error('小路未与跑道外路缘相交');
+      const a=row[i-1],b=row[i];
+      return {i,q:a.clone().lerp(b,(-z-a.x)/(b.x-a.x))};
+    };
+    const a=side(route.north-.14),b=side(route.south+.14);
+    return [a.q,...row.slice(a.i),...row.slice(0,b.i),b.q];
+  }
+  const outerShape=new THREE.Shape([...outsideArc(TRACK.RO+.3),...outsideArc(TRACK.RO-.06).reverse()]);
   const og = new THREE.ExtrudeGeometry(outerShape, { depth: 0.14, bevelEnabled: false });
   og.rotateX(-Math.PI / 2);
   const outerCurb = new THREE.Mesh(og, curbMat);
