@@ -236,4 +236,47 @@ function buildWindStructure(){
   }
   for(const m of [post,face,ceiling,concrete,beam,tile,metal])m.userData.windBounce='frame';
   batchStaticBoxes(g);
+  makeWindBaskets(h);
+}
+
+function makeWindBaskets(H){
+  // 21、27、36 的蓝色折臂，41 的透明板、红圈与红白网兜。
+  const g=new THREE.Group();g.name='风雨场横向篮球组';scene.add(g);
+  const blue=windPaint(0x218ec7,'metal',0x103553),trim=windPaint(0x1f6595,'paint',0x102236);
+  const pad=windPaint(0x454c3b,'paint',0x12140c),seam=windPaint(0x292f2a,'paint');
+  const red=windPaint(0xdc3921,'metal',0x572010),white=windPaint(0xf2f1df,'paint',0x43403a);
+  const board=new THREE.MeshLambertMaterial({color:0xc3d7df,transparent:true,opacity:.218,depthWrite:false});
+  for(const m of [blue,trim,pad,red,white])m.userData.windBounce='frame';
+  const ring=new THREE.TorusGeometry(.226,.018,6,28);
+  const tubeGeo=new THREE.CylinderGeometry(.118,.118,2.52,16);
+  const netMat=courtNet.mat.clone();netMat.color.setHex(0xf4aa88);
+  const box=(name,...args)=>campusBox(g,name,...args);
+  for(const z of H.courts) for(const r of [1,-1]){
+    const pole=r===1?H.back-.405:H.front+.20,bx=pole+r*2.26;
+    const len=r===1?2.11:1.63,base=pole+(r===1?-.664:.277);
+    box('室内篮球架包覆配重底座',base,.282,z,len,.444,1.04,pad);
+    for(const s of [-1,1]){
+      box('篮架压边',base,.496,z+s*.492,len,.047,.045,seam);
+      box('篮架护垫包角',base+s*(len*.5-.026),.275,z,.039,.422,1.032,seam);
+    }
+    const tube=new THREE.Mesh(tubeGeo,blue);
+    tube.position.set(pole,1.74,z);tube.name='风雨场圆管蓝立柱';g.add(tube);
+    const axes=[[pole,2.88,z],[pole+r*.876,3.55,z],[bx,3.55,z]];
+    for(let j=0;j<2;j++)campusBeam(g,'室内篮架蓝折臂',axes[j],axes[j+1],.19,blue);
+    campusBeam(g,'室内篮架斜撑',[pole,2.35,z],[pole+1.1*r,3.5,z],.054,trim);
+    box('室内篮球透明有机板',bx,3.59,z,.054,1.06,1.82,board);
+    for(const d of [-1,1]){
+      box('室内篮板边纵框',bx,3.59,z+d*.88,.09,1.08,.046,trim);
+      box('室内篮板蓝包边',bx,3.59+d*.50,z,.09,.055,1.82,trim);
+      box('篮板瞄准框竖线',bx+.033*r,3.39,z+d*.287,.014,.444,.036,white);
+      box('篮板瞄准框横线',bx+.033*r,3.39+d*.205,z,.014,.034,.607,white);
+      campusBeam(g,'场内篮板背杆',axes[1],[bx-r*.024,4.061,z+d*.881],.045,blue);
+    }
+    box('室内篮圈托板',bx+r*.1,3.096,z,.225,.064,.166,red);
+    const rim=new THREE.Mesh(ring,red);rim.name='室内篮圈';rim.rotation.x=-Math.PI/2;
+    rim.position.set(bx+r*.387,3.11,z);g.add(rim);
+    const net=new THREE.Mesh(courtNet.geo,netMat);net.name='室内红白篮网';
+    net.position.set(bx+r*.387,2.902,z);g.add(net);
+  }
+  batchStaticBoxes(g);
 }
