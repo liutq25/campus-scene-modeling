@@ -18,6 +18,8 @@ function createWalkingWorld() {
   function addGeometry(geometry,matrix,name,part) {
     const p=geometry.attributes.position;if(!p)return;
     const points=Array.from({length:p.count},(_,i)=>new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(matrix));
+    // 沿原压顶的内侧面向上封至护栏下横杆。只影响碰撞，踏步、渲染和导出保持原样。
+    if(part?.guardFill)for(let i=0;i<p.count;i++)if(p.getY(i)>0)points[i].y+=part.guardFill;
     const ix=geometry.index;const length=ix?ix.count:p.count;
     const tread=!!(part?.flightTread||part?.stair?.topY);
     for(let i=0;i<length;i+=3){const a=points[ix?ix.getX(i):i],b=points[ix?ix.getX(i+1):i+1],c=points[ix?ix.getX(i+2):i+2];addTriangle(a,b,c,name,part?.noSupport,tread);}

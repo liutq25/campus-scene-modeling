@@ -92,7 +92,12 @@ const schoolStairs=(()=>{
         const w=parapet?.145:.119;
         const m=rake(parapet?'梯段连续斜栏板':'楼梯斜侧瓷砖挡板',x,w,-.086,wall-.04,parapet?panel:white);
         if(parapet)m.userData.stairPanel={id,floor,lane};
-        rake('楼梯侧边压顶',x,w+.035,wall-.043,wall+.006,exterior?cap:white);
+        const coping=rake('楼梯侧边压顶',x,w+.035,wall-.043,wall+.006,exterior?cap:white);
+        // 主梯栏板的压顶与下横杆之间有密排栏杆。侧身抵住时不能当作踏面。
+        if(id==='senior-center'){
+          m.userData.noSupport=coping.userData.noSupport=true;
+          coping.userData.guardFill=.895+rise*.5-(wall+.006);
+        }
         if(parapet){
           rake('梯段斜栏板内侧踢脚',x-sign*(w/2+.005),.012,.04,.211,ash);
           rake('白压顶下缘滴水线',x+sign*(w/2+.004),.011,wall-.068,wall-.044,joint);
