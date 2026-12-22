@@ -46,6 +46,27 @@ function itinerary(start){
  }
  return {steps,arc:start==='senior'?e.steps:0,count:n*20};
 }
+function hallItinerary(start){
+ const actor=firstPerson.getBody();window.student=actor;
+ const V=(...a)=>new THREE.Vector3(...a);
+ const points=windSchoolWalk.route;
+ const routes={
+  'wind-route':points,
+  'wind-finish':points.slice().reverse(),
+  'wind-lanes':[actor.position.clone(),V(-88.91,.06,-103.40),V(-96.76,.058,-103.4),V(-99.42,-.02,-103.4),
+     V(-96.76,.058,-103.4),V(-88.91,.06,-103.4),V(-88.91,.06,20.35),V(-55.36,.06,20.35),V(-55.36,.06,-94)],
+  'wind-court':[actor.position.clone(),V(-81.59,.06,22.5),V(-72,.06,22.5),V(-72,.06,-84.5)],
+  'primary-north':primaryLinks.routes.north,
+  'primary-south':primaryLinks.routes.south,
+  'primary-gate':primaryLinks.routes.gate,
+  'primary-ramp':primaryLinks.routes.ramp
+ };
+ const list=routes[start];
+ const steps=list.map((v,i)=>({p:v.toArray(),id:i===0||i===list.length-1?'pos-'+i:'',t:list[i+1]?.toArray(),h:-.1}));
+ steps.push(...list.slice(0,-1).reverse().map(v=>({p:v.toArray()})));
+ const count=({'primary-north':80,'primary-south':80,'primary-gate':50,'wind-route':6,'wind-finish':6})[start]??0;
+ return {steps,count,arc:0};
+}
 function go({p:target,t,id,h}){
  const b=firstPerson.getBody(),p=b.position,world=firstPerson.getWorld();
  const ok=()=>b===window.student&&b.grounded&&firstPerson.active&&document.pointerLockElement===el&&
@@ -95,12 +116,14 @@ async function run(){
    await page.goto(pathToFileURL(path.join(root,'校园运动场场景还原.html')).href+'?perf=high#stair-center');
    await page.waitForFunction(()=>typeof firstPerson!=='undefined'&&firstPerson?.starts&&
     (!document.getElementById('campusLoading')||document.getElementById('campusLoading').hidden));
-   for(const key of ['stair-center','senior']){
+   const wind=process.argv.includes('--wind');
+   const tests=wind?['wind-route','wind-finish','wind-lanes','wind-court','primary-north','primary-south','primary-gate','primary-ramp']:['stair-center','senior'];
+   for(const key of tests){
      await guard(page);
      await page.selectOption('#walkStart',key);
      await guard(page);await page.click('#walkButton');
      await page.waitForFunction(()=>firstPerson.active&&document.pointerLockElement===el);
-     const plan=await page.evaluate(itinerary,key),records=[];
+     const plan=await page.evaluate(wind?hallItinerary:itinerary,key),records=[];
      for(const item of plan.steps){
        const {pixels,...record}=await page.evaluate(go,item);
        if(pixels){
@@ -119,7 +142,7 @@ async function run(){
      await guard(page);await page.keyboard.press('Escape');await page.waitForFunction(()=>!firstPerson.active);
    }
    assert.deepEqual(errors,[]);assert.equal(app(),data.app);
-   fs.writeFileSync(path.join(out,'walk.json'),JSON.stringify(data,null,1)+'\n');
+   fs.writeFileSync(path.join(out,wind?'wind-walk.json':'walk.json'),JSON.stringify(data,null,1)+'\n');
  }finally{await browser.close();}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});
