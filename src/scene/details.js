@@ -348,7 +348,11 @@ addLampPost(70, -40, 6);
     addP(-32 + Math.random() * 27, 0.09, 78 + Math.random() * 13, Math.random() * 6.283, shirts[Math.floor(Math.random() * shirts.length)]);
   }
 
-  const n = people.length;
+  // 旧版场内随机占位人物会在每次启动时拦住不同的球区通道。
+  // 只跳过场内地面上的这两批，屋顶及其他区域保留原坐标和随机序列。
+  const inHall = p => p.y === WIND_GRID.base && p.x > WIND_GRID.west && p.x < WIND_GRID.east &&
+    p.z >= WIND_GRID.axis.at(-1) && p.z <= WIND_GRID.axis[0];
+  const n = people.filter(p => !inHall(p)).length;
   const dm = new THREE.Object3D();
   // 双腿
   const legGeo = new THREE.CylinderGeometry(0.062, 0.075, 0.76, 5);
@@ -374,8 +378,11 @@ addLampPost(70, -40, 6);
     n
   );
   const col = new THREE.Color();
-  people.forEach((p, i) => {
+  let index = 0;
+  people.forEach(p => {
     const s = 0.92 + Math.random() * 0.16;
+    if (inHall(p)) return;
+    const i = index++;
     const ca = Math.cos(p.ry), sa = Math.sin(p.ry);
     // 左右腿
     dm.rotation.set(0, p.ry, 0);
