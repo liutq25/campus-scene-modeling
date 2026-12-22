@@ -1,6 +1,63 @@
 /* 微信图片_20261222161459：视线从大操场往西，右手为风雨操场。
  * 入口下阶、缓坡和末端折接二楼由使用者核实。踏步数量、坡率、短桥长度无法从单张照片实测。
  * 9.mp4 57.53 的小学部外景可分辨斜梯和上面直通二楼的栏板。两者不共用地面。 */
+// 阴影平面沿校园原地坪铺设。低廊下沉后，旧平面可能切过外廊的眼高。
+// 逐边裁掉与走廊和折桥重叠的部分。裁完沿用原世界坐标到 UV 的映射，不移动场外阴影。
+function clipSchoolPathShadow(mesh,footprints,walkingY){
+  const {width:w,height:h}=mesh.geometry.parameters;
+  const {x,y,z}=mesh.position;
+  if(y<=walkingY||y>=walkingY+1.74)return false;
+  const rect=[[x-w/2,z-h/2],[x+w/2,z-h/2],[x+w/2,z+h/2],[x-w/2,z+h/2]];
+  let pieces=[rect],changed=false;
+  const signed=(p,q,a)=>(q[0]-p[0])*(a[1]-p[1])-(q[1]-p[1])*(a[0]-p[0]);
+  for(const mask of footprints){
+    if(mask.every(a=>a[0]<=x-w/2)||mask.every(a=>a[0]>=x+w/2)||
+       mask.every(a=>a[1]<=z-h/2)||mask.every(a=>a[1]>=z+h/2))continue;
+    const next=[];
+    // 每个遮罩都是按校园 X、Z 正向绕行的凸四边形。每次保留边线外部，内部交给下一边。
+    for(const poly of pieces){
+      let inside=poly;
+      const fragments=[];
+      for(let i=0;i<mask.length&&inside.length>=3;i++){
+        const a=mask[i],b=mask[(i+1)%mask.length],keep=[],rest=[];
+        for(let j=0;j<inside.length;j++){
+          const p=inside[j],q=inside[(j+1)%inside.length],dp=signed(a,b,p),dq=signed(a,b,q);
+          if(dp>=0)rest.push(p);
+          if(dp<=0)keep.push(p);
+          if(dp*dq<0){
+            const t=dp/(dp-dq),cut=[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
+            rest.push(cut);keep.push(cut);
+          }
+        }
+        if(keep.length>=3)fragments.push(keep);
+        inside=rest;
+      }
+      if(inside.length>=3){changed=true;next.push(...fragments);}
+      else next.push(poly);
+    }
+    pieces=next;
+  }
+  if(!changed)return false;
+  const uv=[],pos=[];
+  for(const poly of pieces){
+    for(let j=1;j<poly.length-1;j++){
+      const a=poly[0],b=poly[j],c=poly[j+1];
+      if(signed(a,b,c)<1e-8)continue;
+      for(const [u,v]of [a,c,b]){
+        pos.push(u-x,z-v,0);
+        uv.push(.5+(u-x)/w,.5+(z-v)/h);
+      }
+    }
+  }
+  if(!pos.length){mesh.removeFromParent();return true;}
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geo.computeVertexNormals();
+  mesh.geometry=geo;
+  return true;
+}
+
 const windSchoolWalk=(()=>{
   const p=CAMPUS_PLAN.schoolPath,P=CAMPUS_PLAN.primary,Y=p.end;
   const g=new THREE.Group();g.name='高中部大场至小学部二楼通道';scene.add(g);
@@ -195,6 +252,16 @@ const windSchoolWalk=(()=>{
     return [q.x,q.z];
   };
   const A=[-101.90,s],B=[-98.41,s],C=at(62,-11.90),D=at(57.5,-11.90);
+  const shadowMasks=[
+    [[A[0],n],[exit,n],[exit,s],A],
+    [A,B,C,D],
+    [at(34,-11.90),C,at(62,-8.52),at(34,-8.52)]
+  ];
+  for(const layer of scene.children.slice()){
+    if(layer.isMesh&&!layer.isInstancedMesh&&layer.geometry.type==='PlaneGeometry'&&
+       layer.material.map===softShadowTex&&Math.abs(layer.rotation.x+Math.PI/2)<1e-6)
+      clipSchoolPathShadow(layer,shadowMasks,Y);
+  }
   const slab=(id,points,top,h,m)=>{
     const profile=new THREE.Shape(points.map(([x,v])=>new THREE.Vector2(x,-v)));
     const geom=new THREE.ExtrudeGeometry(profile,{depth:h,steps:1,bevelEnabled:false});
@@ -293,7 +360,7 @@ const windSchoolWalk=(()=>{
     'wind-court':[vec([-83.41,.06,20.85]),vec([-59.62,.06,22.5])]
   };
   batchStaticBoxes(g);
-  return {group:g,route:pts,starts,level};
+  return {group:g,route:pts,starts,level,shadowMasks};
 })();
 
 // 下沉小路的侧窗在半墙上。以实际开口、墙间距和进深估计遮蔽，门外和二楼走廊沿用室外采光。
