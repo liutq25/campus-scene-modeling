@@ -708,7 +708,6 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:1.0,z1:20.6,
       campusBox(group,'二排走廊中轴LED灯管',xm,midCeilY-0.16,26.3,1.65,0.05,0.14,midLedMat);
       const isCentralBay=(xm>-22.2&&xm<-13.8);
       const isWestStairBay=(xm>-29.6&&xm<-22.5);
-      const isSouthStairBay=(xm>-13.5&&xm<-6.0);
       if(!isCentralBay&&!isWestStairBay){
         const bz=23.2;
         campusBox(group,'二排柱间石条长凳座板',xm,courtY+0.34,bz,bw-0.46,0.06,0.42,midBenchTop);
@@ -716,26 +715,6 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:1.0,z1:20.6,
       }
       if(isCentralBay){
         campusBox(group,'二排中轴透光后门过梁',xm,courtY+2.68,35.7,bw+0.54,0.68,0.22,white);
-      }else if(isSouthStairBay){
-        // 二排南侧楼梯间标准门洞（门净宽 2.24m，避免整跨 7.2m 敞口，右侧其余墙面恢复标准走廊实墙与嵌墙宣传栏）
-        const sDoorW=2.24,sDoorH=2.56,sDoorX=prev+0.32+sDoorW/2,sWallX0=sDoorX+sDoorW/2,sWallX1=cx;
-        campusBox(group,'二排南侧楼梯间后封墙',xm,(courtY+midCeilY)/2,35.7,bw+0.54,midCeilY-courtY,0.22,white);
-        campusBox(group,'二排南侧楼梯间门上过梁墙',sDoorX,(courtY+sDoorH+midCeilY)/2,30.8,sDoorW+0.24,midCeilY-courtY-sDoorH,0.22,white);
-        for(const sxJ of [sDoorX-sDoorW/2-0.08,sDoorX+sDoorW/2+0.08]){
-          campusBox(group,'二排南侧楼梯间暗色门框柱',sxJ,courtY+sDoorH/2,30.8,0.16,sDoorH,0.24,dark);
-          campusBox(group,'二排南侧楼梯间侧隔墙',sxJ,(courtY+midCeilY)/2,33.25,0.18,midCeilY-courtY,4.9,white);
-        }
-        campusBox(group,'二排南侧楼梯间顶门楣',sDoorX,courtY+sDoorH+0.07,30.8,sDoorW+0.32,0.14,0.25,dark);
-        const sExit=new THREE.Mesh(new THREE.PlaneGeometry(0.68,0.26),exitSignMat);
-        sExit.position.set(sDoorX,courtY+sDoorH+0.28,30.67);sExit.rotation.y=Math.PI;sExit.name='二排楼梯口安全出口牌';group.add(sExit);
-        for(let st=0;st<9;st++){
-          campusBox(group,'二排南侧楼梯踏步',sDoorX,courtY+0.12+st*0.24,31.6+st*0.42,sDoorW-0.08,0.24,0.44,white);
-        }
-        // 楼梯门东侧恢复平整走廊内墙与壁挂光荣榜（不伸入走廊或花圃）
-        const remW=sWallX1-sWallX0,remCX=(sWallX0+sWallX1)/2;
-        campusBox(group,'二排一楼内侧实墙',remCX,(courtY+midCeilY)/2,30.8,remW+0.28,midCeilY-courtY,0.22,white);
-        const sBrd=new THREE.Mesh(new THREE.PlaneGeometry(remW-0.65,1.52),brightShowMat);
-        sBrd.position.set(remCX,courtY+1.45,30.67);sBrd.rotation.y=Math.PI;sBrd.name='二排走廊浅金边框宣传栏';group.add(sBrd);
       }else{
         campusBox(group,'二排一楼内侧实墙',xm,(courtY+midCeilY)/2,30.8,bw+0.54,midCeilY-courtY,0.22,white);
         campusBox(group,'二排一楼后侧墙体',xm,(courtY+midCeilY)/2,35.7,bw+0.54,midCeilY-courtY,0.22,white);
