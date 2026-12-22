@@ -160,7 +160,9 @@ function buildWindStructure(){
     box('边门支脚',-94.57,.143,z,.18,.17,.126,metal);
   }
   // 34 的红窗和白色竖缝板贴在半墙之外。只补看得到的短立面，未向墙后扩建房间。
-  const sheet=windPaint(0xe8e5dd,'paint'),red=windPaint(0x8b5541,'paint'),dark=windPaint(0x76605a,'metal');
+  const sheet=windPaint(0xe8e5dd,'paint'),red=windPaint(0x97604f,'paint',0x4a3026);
+  const grey=windPaint(0x898783,'paint',0x323036),reveal=windPaint(0x413f38,'paint');
+  const rose=windPaint(0xc99187,'paint',0x8c554f),pale=windPaint(0xc9c5bf,'paint',0x696563);
   const first=-82.78,last=-53.8,dim=last-first;
   box('西侧临近白色短墙',-100.68,1.82,(first+last)/2,.18,3.68,dim,sheet);
   box('西沿白墙窄压檐',-100.61,3.687,(first+last)*.5,.32,.086,dim+.19,windPaint(0xd9d5ca,'metal'));
@@ -168,11 +170,20 @@ function buildWindStructure(){
     const z=first+j*dim/140;
     box('短墙浅色竖缝',-100.574,1.81,z,.038,3.62,.022,sheet);
   }
-  for(const z of [-62.48,-73.9]){
-    box('近墙红褐窗框',-100.51,1.777,z,.105,1.451,.976,red);
-    box('近墙窄窗凹入面',-100.433,1.777,z,.056,1.294,.836,dark);
-    for(let i=-3;i<=3;i++)box('近墙红色窗棂',-100.384,1.78,z+.114*i,.036,1.31,.029,red);
-    for(const h of [1.237,2.136])box('近墙横格',-100.376,h,z,.033,.044,.881,red);
+  // 微信视频尾号 34，1.47 秒一根柱子左右同时见红窗。3.60 秒灰窗另在北段。
+  // 用柱脚与铺装边复原机位，墙面距离沿用原值。窗宽和纵向位置为投影估值。
+  for(const [z,cy,w,d,greyEnd] of [[-62.58,1.43,1.07,1.55,false],
+      [-68.49,1.46,1.07,1.55,false],[-78.55,1.649,.78,1.286,true]]){
+    const frame=greyEnd?grey:red,face=greyEnd?pale:rose,top=cy+d/2;
+    box(greyEnd?'近墙灰色窗框':'近墙红褐窗框',-100.51,cy,z,.105,d,w,frame);
+    box('近墙窄窗凹入面',-100.451,cy,z,.015,d-.096,w-.084,reveal);
+    for(const side of [-1,1]){
+      box('近墙窄窗分扇',-100.438,cy-.071,z+side*(w-.069)/4,.017,d-.245,(w-.14)/2,face);
+    }
+    for(let i=-3;i<=3;i++)box(greyEnd?'近墙灰色窗棂':'近墙红色窗棂',
+      -100.398,cy-.015,z+(w-.1)*i/8,.031,d-.127,i?.016:.042,frame);
+    for(const h of [top-.177,top-.426])box('近墙横格',-100.384,h,z,.026,.038,w-.046,frame);
+    box('近墙外窗下槛',-100.422,cy-d/2+.02,z,.145,.061,w+.04,sheet);
   }
   // 北端高窗和角部活动空间，低处实墙。西北角外侧口对应 34、36 号片末、首的校舍。
   for(const [a,b]of [[-95.94,-87.7],[-87.7,-60.1],[-60.1,-48]]){
