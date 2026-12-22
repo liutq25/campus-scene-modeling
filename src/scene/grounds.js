@@ -419,3 +419,19 @@ const infieldTex = makeTex(2048, 1280, (g, w, h) => {
   balls.instanceMatrix.needsUpdate = true;
   scene.add(balls);
 }
+
+// 篮网采用实际网眼，供雨棚下和屋面球场共用。
+function basketNet(){
+  const map=makeTex(256,96,(c,w,h)=>{
+    c.clearRect(0,0,w,h);c.strokeStyle='#f9f8e8';c.lineWidth=2.2;
+    for(let i=-8;i<=24;i++){
+      c.beginPath();c.moveTo(i*16,0);c.lineTo(i*16+64,h);
+      c.moveTo(i*16,0);c.lineTo(i*16-64,h);c.stroke();
+    }
+    c.fillStyle='#f5f4e8';c.fillRect(0,0,w,3);
+  });
+  const geo=new THREE.CylinderGeometry(.22,.136,.405,16,1,true);
+  const mat=new THREE.MeshLambertMaterial({map,alphaTest:.32,side:THREE.DoubleSide});
+  return {geo,mat};
+}
+const courtNet=basketNet();

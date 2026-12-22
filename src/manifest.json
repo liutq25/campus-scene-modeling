@@ -2,6 +2,7 @@
   "entry": "校园运动场场景还原.html",
   "scripts": [
     "core/runtime.js",
+    "scene/campus-plan.js",
     "scene/grounds.js",
     "scene/wind-rain-hall.js",
     "scene/junior-school.js",
