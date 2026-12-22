@@ -332,7 +332,41 @@ function windHallBounce(floor){
     ' lightGate*=smoothstep(-55.,-44.,trans)*(1.-smoothstep(33.,43.,trans));',
     ' lightGate*=1.-.77*(1.-smoothstep(1.20,1.8,abs(trans+40.20)));',
     ' lightGate*=1.-.92*smoothstep(17.2,22.6,W.z);',
-    ' reflectedLight.indirectDiffuse+=material.diffuseColor*(vec3(.06,.063,.08)+vec3(1.02,.80,.61)*lightGate);'
+    ' reflectedLight.indirectDiffuse+=material.diffuseColor*(vec3(.06,.063,.08)+vec3(1.02,.80,.61)*lightGate);',
+    // 12.mp4 8.53 s 低机位近景可分出不规则胶粒。毫米尺度为柱线反算的估计值。
+    // 只在两条跑道采样。用世界坐标固定颗粒，屏幕足迹大于胶粒后退回原漫反射贴图。
+    ' vec2 rubberUV=mat2(.8,.6,-.6,.8)*(W.xz+vec2(73.,29.));',
+    ' float footprint=max(length(dFdx(rubberUV)),length(dFdy(rubberUV)));',
+    ' float narrow=min(length(dFdx(rubberUV)),length(dFdy(rubberUV)));',
+    ' float clarity=(1.-smoothstep(.005,.025,footprint))*(1.-smoothstep(.00061,.0036,narrow));',
+    ' float rubber=step(-93.56,W.x)*(1.-step(-85.58,W.x))+step(-59.26,W.x)*(1.-step(-52.68,W.x));',
+    ' if(clarity*rubber>.001){',
+    '  vec2 cr=rubberUV*279.;',
+    '  cr+=.115*vec2(sin(cr.y*3.82+cr.x*.7),sin(cr.x*3.43+cr.y*.3));',
+    '  cr+=.034*vec2(sin(cr.y*12.82-cr.x*2.7),cos(cr.x*13.73-cr.y*1.3));',
+    '  vec2 cell=floor(cr);',
+    '  vec2 local=fract(cr);',
+    '  float grainTone=.0,glint=.0;',
+    '  for(int gx=-1;gx<=1;gx++)for(int gz=-1;gz<=1;gz++){',
+    '   vec2 off=vec2(float(gx),float(gz));',
+    '   vec3 seed=fract((cell+off).xyx*vec3(.1031,.1030,.0973));',
+    '   seed+=dot(seed,seed.yxz+33.33);',
+    '   vec3 jitter=fract((seed.xxy+seed.yzz)*seed.zyx);',
+    '   vec2 uv=local-off-mix(vec2(.055),vec2(.945),jitter.xy);',
+    '   float r2=dot(uv,uv);',
+    '   float pressure=1.-smoothstep(.015,.49+.3*jitter.x,r2);',
+    '   float shade=clamp(.93-.96*uv.y+uv.x*.53,0.,1.51);',
+    '   pressure*=pressure;',
+    '   grainTone+=pressure*shade*(.44+1.07*jitter.z);',
+    '   glint+=pressure*smoothstep(.63,.98,jitter.z)*smoothstep(.001,.335,uv.y-.51*uv.x);',
+    '  }',
+    '  float chip=campusNoise(vec3(floor(rubberUV*540.),2.));',
+    '  float micro=.46+grainTone*.68+.13*chip;',
+    '  glint*=4.57;',
+    '  vec3 grainShade=mix(vec3(1.),vec3(.74,.89,1.0)*micro+vec3(.30,.66,.75)*glint,clarity);',
+    '  reflectedLight.indirectDiffuse*=grainShade;reflectedLight.directDiffuse*=grainShade;',
+    '  totalEmissiveRadiance*=grainShade;',
+    ' }'
   );
   return daylight.join('\n');
 }
