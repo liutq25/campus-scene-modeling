@@ -248,6 +248,27 @@ const primaryLinks=(()=>{
       }
       if(side<-100)box(name+'棚侧实栏板',side-.074,side+.074,roof-.44,roof+.98,lo,hi);
     }
+    // 9 号 57.53 秒。两亭下方仍是浅色柱间格，不能把栏板以上留成无边框开洞。
+    const sill=north?7.85:7.16;
+    box(name+'梯亭下挂白梁',-101.39,-101.16,sill,roof-.425,lo,hi,tile);
+    for(let i=0;i<=bays*2;i++){
+      const z=lo+(hi-lo)*i/(2*bays);
+      if(i%2)box(name+'外侧梯窗立梃',-101.401,-101.19,3.73,sill,z-.158,z+.158,tile);
+      if(i%2===0)box(name+'梯亭外沿封柱',-101.434,-101.378,3.73,roof+.98,z-.156,z+.156,tile);
+    }
+    // 斜栏上方在暗部可见线状扶手和短支杆。只做影像可定位的一侧。
+    const railX=west+.041;
+    for(const [u,v,head,foot]of [[start,turn,roof,half],[turn,split,half,half],[split,deck,half,hall]]){
+      const side=u===start?ledge+.041:railX;
+      runMember(name+'小场侧上扶管',side,u,v,head+1.826,foot+1.826,.05,.055,steel);
+      const spans=Math.ceil(Math.abs(v-u)/2.08);
+      for(let j=0;j<spans;j++){
+        const z=THREE.MathUtils.lerp(u,v,j/spans),base=THREE.MathUtils.lerp(head,foot,j/spans);
+        box(name+'小场侧扶手支杆',side-.027,side+.027,base+1.013,base+1.826,z-.027,z+.027,steel);
+      }
+    }
+    box(name+'小场侧扶管端杆',railX-.027,railX+.027,hall+1.016,hall+1.827,deck-.027,deck+.027,steel);
+    if(!north)box(name+'上扶管换段收边',ledge,railX,half+1.801,half+1.851,turn-.026,turn+.026,steel);
     for(const z of [turn,split]){
       for(const u of [ledge,east])box(name+'半层承托柱',u-.113,u+.113,ground,half-.225,z-.11,z+.11);
     }
