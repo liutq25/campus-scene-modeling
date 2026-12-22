@@ -129,6 +129,11 @@ hall.traverse(o=>{
 });
 for(const k of ['南端局部平台实体踏步','南端楼梯栏杆立柱','南端局部平台楼梯扶手','南端斜梯外缘贴砖栏板'])assert.equal(ends[k]||0,0,k);
 assert.equal(ends['南端平台北缘连续栏杆'],2);
+const nDoor=links.routes.northDoor,down=links.stairs['小学部北梯落地段'];
+assert.equal(down.axis,'x');assert.equal(down.z,-45.13);
+assert(down.x1<down.x0&&nDoor[0].x>down.x0&&down.x1>nDoor[2].x);
+assert(Math.abs(nDoor[0].z-down.z)<.001&&nDoor[2].z===down.z);
+assert.deepEqual(['上段','下段','落地段'].map(part=>links.stairs['小学部北梯'+part].count),[20,32,28]);
 for(const x of [-51.93,-51,-50.07]){
  const body=world.createBody(vec(x,G.hall.mezzanineY,44.31));
  for(let j=0;j<58;j++)world.move(body,0,-.04,.01);

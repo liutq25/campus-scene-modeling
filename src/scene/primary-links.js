@@ -53,6 +53,7 @@ const primaryLinks=(()=>{
     const rise=(hall-ground)/count,a=z-width*.5,b=z+width*.5,id=name+'落地段';
     const corner=[inside,hall,z],toe=[foot-.65,ground,z];
     box(name+'转西平台',x,-95.45,hall-.23,hall-.001,a-.08,c-1.368,stone);
+    box(name+'灰棚洞口地坪',-95.46,-94.20,hall-.22,hall-.001,a,b,stone);
     box(name+'转西平台外缘',x-.08,x+.08,hall-.18,hall+1.04,b,c-1.26);
     box(name+'转西平台北栏',x,-95.67,hall-.21,hall+1.04,a-.085,a+.085);
     box(name+'转西平台南侧收口',-101.1,x,hall-.18,hall+1.04,c-1.37,c-1.20);
@@ -86,12 +87,26 @@ const primaryLinks=(()=>{
     const h=3.34,blue=windPaint(0x94b7c7,'metal'),rod=windPaint(0x78858b,'metal');
     // 浅弧形板、窄边和洞口桁架。固定白墙上的小雨棚不能与梯口的长棚混用。
     const crown=offset=>h-.22*(offset/1.66)**2;
-    const ribs=12;
-    for(let j=0;j<ribs;j++){
-      const l=-1.66+j*3.32/ribs,u=l+3.32/ribs;
-      const f=slope('小学部北梯外侧薄雨棚',z+(l+u)*.5,Math.hypot(u-l,crown(u)-crown(l))+.004,(crown(u)+crown(l))/2,.057,blue);
-      f.rotation.x=-Math.atan((crown(u)-crown(l))/(u-l));
+    // 用同一断面沿斜坡挤出完整弧板。横断面相邻条带共享顶点，入口平段接到临跑道门架。
+    const contour=[];
+    for(let i=0;i<=16;i++){
+      const off=-1.66+i*3.32/16;
+      contour.push(new THREE.Vector2(off,crown(off)));
     }
+    const outline=contour.concat([...contour].reverse().map(p=>new THREE.Vector2(p.x,p.y-.063)));
+    function awning(n,u,v,y1,y2){
+      const geo=new THREE.ExtrudeGeometry(new THREE.Shape(outline),{depth:1,bevelEnabled:false});
+      const attr=geo.attributes.position;
+      for(let i=0;i<attr.count;i++){
+        const t=attr.getZ(i);
+        attr.setXYZ(i,u+(v-u)*t,y1+(y2-y1)*t+attr.getY(i),z+attr.getX(i));
+      }
+      geo.computeVertexNormals();
+      const plate=new THREE.Mesh(geo,blue);
+      plate.name=n;group.add(plate);
+    }
+    awning('小学部北梯外侧薄雨棚',x,foot,hall,ground);
+    awning('北梯洞口雨棚平段',-95.80,x,hall,hall);
     for(const v of [z-1.54,z+1.54]){
       for(const y of [.077,.341])slope('北梯棚纵向边杆',v,.065,crown(1.54)-y,.061,rod);
       for(let j=0;j<14;j++){
@@ -104,8 +119,8 @@ const primaryLinks=(()=>{
         box('小学部北梯檐下短柱',u-.053,u+.053,ground,y+crown(1.54)-.046,v-.054,v+.054,rod);
       }
     }
-    for(const i of [0,14,28]){
-      const u=x-i*run,y=hall-i*rise;
+    for(const i of [-1,0,14,28]){
+      const u=i<0?-95.86:x-i*run,y=i<0?hall:hall-i*rise;
       box('北梯棚口横弦',u-.038,u+.038,y+2.81,y+2.88,z-1.54,z+1.54,rod);
       for(let j=0;j<8;j++){
         const from=-1.54+j*.385,to=from+.385;
@@ -151,10 +166,10 @@ const primaryLinks=(()=>{
   // 21、24、31 的低栏斜板贴着场内侧柱列，而 8、9 号片中的顶棚压在外侧。
   // 北侧短平台外缘在‘发展’之间，内跑从平台到直道，续行一跨转西。不可把雨棚沿 Z 展开。
   const x=-99.68,inside=-96.82,width=2.80,ledge=x-width/2;
-  const configs=[['north','北',-40.67,-1,-30.8,-20.4,2],['south','南',33.35,1,12.1,30.3,4]];
+  const configs=[['north','北',-40.12,-1,-30.8,-20.4,2],['south','南',33.35,1,12.1,30.3,4]];
   for(const [id,label,c,dir,lo,hi,bays] of configs){
     const name='小学部'+label+'梯',deck=c-dir*1.31,north=id==='north';
-    const half=north?5.58:4.54,split=north?-30.36:deck-7.748;
+    const half=north?5.48:4.54,split=north?-30.36:deck-7.748;
     const turn=north?-27.90:split-1.76,start=north?-21.634:turn-7.748;
     const nUp=north?20:26,nDown=52-nUp;
     const cross=c+1.31*dir,bottom=cross+28*.300*dir;
@@ -184,8 +199,9 @@ const primaryLinks=(()=>{
     box(name+'梯底端柱',inside+1.23,inside+1.48,hall,half,split-.124,split+.124,tile);
     runMember(name+'深色斜底',inside,split,deck,half-.341,hall-.341,width-.09,.11,concrete);
     // 平台侧外挑柱完结在墙后。横梁位置与两扇门宽均为推估。
+    const entry=north?-45.13:c;
     for(const offset of [-1,1]){
-      const uz=c+offset*1.125;
+      const uz=entry+offset*1.125;
       box(name+'敞开门端',-95.81,-95.69,hall,hall+2.18,uz-.022,uz+.022,steel);
       for(const y of [.19,.71,1.82,2.15])
         box(name+'敞开门横档',-95.78,-94.59,y,y+.029,uz-.021,uz+.021,steel);
@@ -194,7 +210,7 @@ const primaryLinks=(()=>{
         box(name+'敞开门竖管',ux,ux+.018,hall+.126,2.19,uz-.013,uz+.013,steel);
       }
     }
-    box(name+'穿墙平台',ledge-.09,-93.99,hall-.242,hall-.001,c-1.37,c+1.37,stone);
+    box(name+'穿墙平台',ledge-.09,north?-95.43:-93.99,hall-.242,hall-.001,c-1.37,c+1.37,stone);
     railSide(deck,cross,hall,ledge);
     let tail;
     if(north)tail=northTurn(name,inside,c);
@@ -203,7 +219,7 @@ const primaryLinks=(()=>{
       tail=[[x,hall,c],[x,ground,bottom+.73*dir],[-105,ground,bottom+.73*dir]];
     }
     for(const s of [-1,1]){
-      const z=c+s*1.307;
+      const z=entry+s*1.307;
       box(name+'门洞白边',-96.05,-95.36,hall,2.8,z-.06,z+.06);
       if(!north&&s===dir)box(name+'门口收边',x+1.42,-95.87,hall,hall+1.035,z-.07,z+.07);
     }
@@ -220,10 +236,10 @@ const primaryLinks=(()=>{
     for(const z of [turn,split]){
       for(const u of [ledge,x+1.4])box(name+'半层承托柱',u-.113,u+.113,ground,half-.225,z-.11,z+.11);
     }
-    const a1=[-93.9,hall,c];
+    const a1=[-93.18,hall,entry];
     const low=[inside,hall,c],m=(turn+split)/2;
     routes[id]=[[-96.14,roof,startZ],[x,roof,startZ],[x,half,m],[inside,half,m],low,...tail];
-    routes[id+'Door']=[a1,low,...tail];
+    routes[id+'Door']=north?[a1,...tail]:[a1,low,...tail];
     starts['primary-'+id]=[V(...routes[id][0]),V(...routes[id][1])];
   }
   // 9 号片 56.8 秒两梯之间的实栏板与立柱。两端在梯段外缘收口。
