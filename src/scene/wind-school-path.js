@@ -317,10 +317,18 @@ const windSchoolWalk=(()=>{
     incline('转角斜栏板浅色压顶',side,.192,1.00,1.066,cold);
     box('转角斜栏板平头',(endX+topX)/2,Y+.42,side,endX-topX,1.28,.159,post);
   }
-  // 盲端的低三角空间用侧裙和短撑封边，避免从场坪挤进踏步下面。
-  const cheekShape=new THREE.Shape([[topX,P.paving-.04],[footX,P.paving-.04],[topX,Y-.18]].map(v=>new THREE.Vector2(...v)));
-  const base=new THREE.Mesh(new THREE.ExtrudeGeometry(cheekShape,{depth:sw-.36,steps:1,bevelEnabled:false}),cover);
-  base.name='小路直梯内收支承';base.position.z=a+.18;g.add(base);
+  // 小场回望，斜板下面透空，靠地一小段有红色脚边。保留上端的净空。
+  const leg=topX-2.97,legTop=Y-2.97*stepH/run-.213;
+  for(const edgeZ of [a+.148,b-.148])
+    box('小路直梯板底短撑',leg,(legTop+P.paving)/2,edgeZ,.286,legTop-P.paving,.215,cold);
+  const cheekShape=new THREE.Shape([[leg,P.paving-.04],[footX,P.paving-.04],[leg,legTop]].map(v=>new THREE.Vector2(...v)));
+  const base=new THREE.Mesh(new THREE.ExtrudeGeometry(cheekShape,{depth:.245,steps:1,bevelEnabled:false}),
+    windPaint(0x736964,'concrete'));
+  base.name='小路直梯内收支承';base.position.z=az-.122;g.add(base);
+  for(const edgeZ of [a-.032,b+.032]){
+    box('直梯末端红色踢脚',footX+.59,P.paving+.094,edgeZ,1.26,.188,.109,red);
+    box('直梯坡脚短立面',footX+.056,P.paving+.477,edgeZ,.126,.948,.086,cold);
+  }
   box('转角顶板',(exit+endX)/2,1.36,z,exit-endX,.208,W+.05,plaster);
   for(let i=0;i<9;i++)box('转角短栏杆',endX+.27,Y+.547,s-.14-i*.132,.037,1.093,.04,iron);
   box('转角短扶手',endX+.27,Y+1.096,s-.668,.064,.067,1.139,iron);
@@ -351,10 +359,13 @@ const windSchoolWalk=(()=>{
       box('斜廊栏杆竖杆',a[0]+dx*t,low+t*delta+2.119,a[1]+dz*t,.065,.813,.065,rail);
     }
   }
-  cheek(lip0,lip1,2.058,.10);
+  cheek(lip0,lip1,2.058,.865);
   // 顶板以下的跨口底缘不能切断新直梯，折坡段沿两侧墙垛收头。
   cheek(lip1,[lip1[0],b+.10],.865,.865);
-  cheek([lip1[0],b+.10],lip2,.865,Y+.51);
+  // 在洞口外垛竖直收边，不能用一块陡斜板压进过梁。
+  box('小路外侧转角竖向收边',lip2[0],.811,(b+.10+s)/2,.221,3.655,s-b-.10,post);
+  box('立面上缘转角短横管',lip2[0],3.38,(b+.10+s)/2,.049,.049,s-b-.10,rail);
+  box('斜廊栏杆尽端竖杆',lip2[0],3.0,s,.065,.82,.065,rail);
   // 9.mp4 57.53 s 转角后仍沿教学楼外廊延伸至蓝牌立柱，位置由牌尾 X 反推。
   // 在 8 号远景无法分辨栏板拼缝，转角后的白色包边长度仍为推估。
   const faceEnd=at(46,-11.99),panelStart=at(49.39,-12.154),panelEnd=at(46.66,-12.154);

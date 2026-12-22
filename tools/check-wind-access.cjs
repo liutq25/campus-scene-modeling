@@ -161,6 +161,7 @@ travel('弯道至小学部二楼',[vec(-38,.14,G.schoolPath.z),...W.route],6);
 travel('弯道经直梯到小场',W.direct,26);
 for(const offset of [-.66,.66])
  travel('小路直梯偏移 '+offset,W.direct.slice(7,11).map(q=>q.clone().add(vec(0,0,offset))),20);
+travel('转角直梯下方横向穿行',[vec(-103.14,G.primary.paving,44.18),vec(-103.14,G.primary.paving,48.1)],0);
 travel('篮球区实际转向路线',[W.starts['wind-court'][0],vec(-81.59,.06,22.5),vec(-72,.06,22.5),vec(-72,.06,-84.5)],0);
 for(const off of [-1.18,1.18])travel('沿墙 '+off,W.route.slice(0,7).map(q=>q.clone().add(vec(0,0,off))),6);
 for(const x of [-82,-71])travel('桥下 '+x,[vec(x,-5.4,-95),vec(x,-5.4,49)],0);
@@ -180,5 +181,5 @@ for(const z of H.courts){
 }
 // 沿墙窄边道正反各走一遍，防止低处柱脚把红窗到灰窗的直路堵死。
 travel('红窗至灰窗边道',[vec(-94.88,.06,-61.68),vec(-94.88,.06,-81.52)],0);
-assert.equal(routes.length,34);assert.equal(stops,12);
+assert.equal(routes.length,35);assert.equal(stops,12);
 console.log('风雨操场和小路',routes.length,'组往返',stops,'处架座',routes.reduce((a,v)=>a+v.ticks,0),'步行更新。');
