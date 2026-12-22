@@ -50,12 +50,31 @@ for(const start of [[-88.516,1.614,-65.049],[-88.543,1.604,-65.096],[-88.133,1.6
  }
 }
 assert.equal(sight,27);
+// 两个相反的机位透过同一跨。检查近柱位置和两樘红窗的上半开口，不可被横向柱距吞没。
+const nearWindow=jambs.filter(b=>Math.abs(center(b).z+64.10)<.005);
+assert.equal(nearWindow.length,1);assert(Math.abs(center(nearWindow[0]).x+95.728)<.005);
+assert(Math.abs(nearWindow[0].min.y-H.cap)<.001);
+let redChecks=0;
+for(const [pos,z]of [[[-88.81676,.13273,-58.90104],-68.49],[[-87.97933,1.23657,-71.42863],-62.58]]){
+ const eye=new T.Vector3(...pos),frame=result['近墙红褐窗框'].find(b=>Math.abs(center(b).z-z)<.005);
+ for(const dz of [-.25,0,.25]){
+   const target=new T.Vector3(frame.max.x,frame.max.y-.105,z+dz);
+   const ray=new T.Ray(eye,target.clone().sub(eye).normalize());
+   for(const col of [...jambs,...result['西道贴砖边柱']]){
+    const hit=ray.intersectBox(col,new T.Vector3());
+    assert(!hit||hit.distanceTo(eye)>target.distanceTo(eye),'红窗被遮挡 '+[pos,z,dz,center(col).toArray()]);
+   }
+   const atWall=ray.at((-95.4-eye.x)/ray.direction.x,new T.Vector3());
+   assert(atWall.y>H.cap&&atWall.y<H.lip);redChecks++;
+ }
+}
+assert.equal(redChecks,6);
 for(const sign of result['东侧直道近柱红牌']){
  const p=center(sign),s=sign.getSize(new T.Vector3());
  assert([6,8].some(i=>Math.abs(p.z-H.axis[i]-.012)<.001));
  assert(Math.abs(p.y-2.39)<.001&&Math.abs(s.z-.902)<.001&&Math.abs(s.y-.758)<.001&&p.x>H.front+.47);
 }
-console.log('贴墙细柱复查',sight,'条视线，三扇外窗，两块朝跑道红牌。');
+console.log('贴墙细柱复查',sight+redChecks,'条视线，三扇外窗，两块朝跑道红牌。');
 const starts=get('firstPerson.starts');
 for(const k of [...Object.keys(W.starts),...Object.keys(links.starts)]){
  const p=starts[k][0],b=world.createBody(p);b.position.y=world.support(p.x,p.z,p.y+.21,p.y-.30);world.resolve(b.position);
