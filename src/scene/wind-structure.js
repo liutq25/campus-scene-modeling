@@ -101,6 +101,8 @@ function buildWindStructure(){
   const rim=windPaint(0x858784,'metal'),wire=windPaint(0x66655c,'metal'),pipe=windPaint(0xa99d8f,'paint');
   const metal=windPaint(0x566369,'metal');
   const placard=windPaint(0xaa2e2b);
+  // 朝东一面有入口天光。补偿梁下偏暗，只作用于这两块牌，不改全场曝光。
+  const eastNotice=windPaint(0xaa2e2b,'paint',0xb97a7f);
   const box=(name,...args)=>campusBox(g,name,...args);
   const prism=(name,x,y,z,w,top,d,m)=>box(name,x,(y+top)/2,z,w,top-y,d,m);
   const north=-110.78,south=44.74,length=south-north,mid=(south+north)/2;
@@ -211,12 +213,14 @@ function buildWindStructure(){
           // 牌面宽高用柱边标定，沿长轴按远处侧梯和蓝色架座估计，字样未辨清。
           if(j===6||j===8){
             const cx=x+.481,cy=2.39,cz=line+.012;
-            box('东侧直道近柱红牌',cx,cy,cz,.019,.758,.902,placard).userData.noCollision=true;
+            box('东侧直道近柱红牌',cx,cy,cz,.019,.758,.902,eastNotice).userData.noCollision=true;
             const disc=new THREE.Mesh(new THREE.CircleGeometry(.134,24),ceiling);
             disc.name='直道红牌浅色圆标';disc.rotation.y=Math.PI/2;
             disc.position.set(cx+.012,cy+.104,cz);disc.userData.noCollision=true;g.add(disc);
             box('直道圆标深色内带',cx+.015,cy+.095,cz,.004,.081,.218,metal).userData.noCollision=true;
-            box('直道牌面浅字色带',cx+.013,cy-.161,cz,.004,.063,.408,ceiling).userData.noCollision=true;
+            // 可见四处浅色笔画间隙，无法读出全称。
+            for(const k of [-1.5,-.5,.5,1.5])
+              box('直道牌面浅字色带',cx+.013,cy-.161,cz+k*.103,.004,.066,.064,ceiling).userData.noCollision=true;
           }
         }
       }
