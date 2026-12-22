@@ -887,6 +887,8 @@ function buildWindStructure(){
   const rim=windPaint(0x858784,'metal'),wire=windPaint(0x66655c,'metal'),pipe=windPaint(0xa99d8f,'paint');
   const metal=windPaint(0x566369,'metal');
   const placard=windPaint(0xaa2e2b);
+  // 朝东一面有入口天光。补偿梁下偏暗，只作用于这两块牌，不改全场曝光。
+  const eastNotice=windPaint(0xaa2e2b,'paint',0xb97a7f);
   const box=(name,...args)=>campusBox(g,name,...args);
   const prism=(name,x,y,z,w,top,d,m)=>box(name,x,(y+top)/2,z,w,top-y,d,m);
   const north=-110.78,south=44.74,length=south-north,mid=(south+north)/2;
@@ -944,7 +946,9 @@ function buildWindStructure(){
     box('边门支脚',-94.57,.143,z,.18,.17,.126,metal);
   }
   // 34 的红窗和白色竖缝板贴在半墙之外。只补看得到的短立面，未向墙后扩建房间。
-  const sheet=windPaint(0xe8e5dd,'paint'),red=windPaint(0x8b5541,'paint'),dark=windPaint(0x76605a,'metal');
+  const sheet=windPaint(0xe8e5dd,'paint'),red=windPaint(0x97604f,'paint',0x4a3026);
+  const grey=windPaint(0x898783,'paint',0x323036),reveal=windPaint(0x413f38,'paint');
+  const rose=windPaint(0xc99187,'paint',0x8c554f),pale=windPaint(0xc9c5bf,'paint',0x696563);
   const first=-82.78,last=-53.8,dim=last-first;
   box('西侧临近白色短墙',-100.68,1.82,(first+last)/2,.18,3.68,dim,sheet);
   box('西沿白墙窄压檐',-100.61,3.687,(first+last)*.5,.32,.086,dim+.19,windPaint(0xd9d5ca,'metal'));
@@ -952,11 +956,20 @@ function buildWindStructure(){
     const z=first+j*dim/140;
     box('短墙浅色竖缝',-100.574,1.81,z,.038,3.62,.022,sheet);
   }
-  for(const z of [-62.48,-73.9]){
-    box('近墙红褐窗框',-100.51,1.777,z,.105,1.451,.976,red);
-    box('近墙窄窗凹入面',-100.433,1.777,z,.056,1.294,.836,dark);
-    for(let i=-3;i<=3;i++)box('近墙红色窗棂',-100.384,1.78,z+.114*i,.036,1.31,.029,red);
-    for(const h of [1.237,2.136])box('近墙横格',-100.376,h,z,.033,.044,.881,red);
+  // 微信视频尾号 34，1.47 秒一根柱子左右同时见红窗。3.60 秒灰窗另在北段。
+  // 用柱脚与铺装边复原机位，墙面距离沿用原值。窗宽和纵向位置为投影估值。
+  for(const [z,cy,w,d,greyEnd] of [[-62.58,1.43,1.07,1.55,false],
+      [-68.49,1.46,1.07,1.55,false],[-78.55,1.649,.78,1.286,true]]){
+    const frame=greyEnd?grey:red,face=greyEnd?pale:rose,top=cy+d/2;
+    box(greyEnd?'近墙灰色窗框':'近墙红褐窗框',-100.51,cy,z,.105,d,w,frame);
+    box('近墙窄窗凹入面',-100.451,cy,z,.015,d-.096,w-.084,reveal);
+    for(const side of [-1,1]){
+      box('近墙窄窗分扇',-100.438,cy-.071,z+side*(w-.069)/4,.017,d-.245,(w-.14)/2,face);
+    }
+    for(let i=-3;i<=3;i++)box(greyEnd?'近墙灰色窗棂':'近墙红色窗棂',
+      -100.398,cy-.015,z+(w-.1)*i/8,.031,d-.127,i?.016:.042,frame);
+    for(const h of [top-.177,top-.426])box('近墙横格',-100.384,h,z,.026,.038,w-.046,frame);
+    box('近墙外窗下槛',-100.422,cy-d/2+.02,z,.145,.061,w+.04,sheet);
   }
   // 北端高窗和角部活动空间，低处实墙。西北角外侧口对应 34、36 号片末、首的校舍。
   for(const [a,b]of [[-95.94,-87.7],[-87.7,-60.1],[-60.1,-48]]){
@@ -978,7 +991,14 @@ function buildWindStructure(){
   for(const [j,z]of h.axis.entries()){
     if(j===7)prism('西道双柱副柱',h.west,-.04,z+1.54,.61,6.42,.511,post);
     prism('西道贴砖边柱',h.west,-.04,z,.73,6.42,.714,post);
-    if(h.openings.every(([a,b])=>z<a-.2||z>b+.2))prism('贴墙窄窗间柱',-95.67,h.cap,z,.45,6.64,.362,tile);
+    if(h.openings.every(([a,b])=>z<a-.2||z>b+.2)){
+      // 34 号 2.03～4.50 秒。红窗到灰窗间连续可见两根贴墙细柱，
+      // 柱脚伸到铺装，略凸出半墙，不与跑道主柱共轴。位置约有半米误差。
+      // 12 号贴地朝北和 15 号反向跑步画面共定邻跨。此柱在半墙后沿，窗前留出视线。
+      if(j===24)prism('贴墙窄窗间柱',-95.728,h.cap,-64.10,.242,6.64,.224,tile);
+      else if(j===25||j===26)prism('贴墙窄窗间柱',-95.52,.01,j===25?-68.12:-72.12,.33,6.64,.25,tile);
+      else prism('贴墙窄窗间柱',-95.67,h.cap,z,.45,6.64,.362,tile);
+    }
     for(const [x,w] of [[-90.52,10.69],[xe,7.39]]){
       prism('直道上方白色横梁',x,h.bottom,z,w,h.top,.315,beam);
     }
@@ -993,6 +1013,19 @@ function buildWindStructure(){
         if(x===h.front){
           box('内柱红底小牌',x-.486,2.32,line,.024,.78,.77,placard);
           box('小牌白色横条',x-.501,2.09,line,.014,.063,.51,ceiling);
+          // 16.mp4 23.53 秒从东直道朝北，球场侧原牌保留。只补能对上的近侧两跨。
+          // 牌面宽高用柱边标定，沿长轴按远处侧梯和蓝色架座估计，字样未辨清。
+          if(j===6||j===8){
+            const cx=x+.481,cy=2.39,cz=line+.012;
+            box('东侧直道近柱红牌',cx,cy,cz,.019,.758,.902,eastNotice).userData.noCollision=true;
+            const disc=new THREE.Mesh(new THREE.CircleGeometry(.134,24),ceiling);
+            disc.name='直道红牌浅色圆标';disc.rotation.y=Math.PI/2;
+            disc.position.set(cx+.012,cy+.104,cz);disc.userData.noCollision=true;g.add(disc);
+            box('直道圆标深色内带',cx+.015,cy+.095,cz,.004,.081,.218,metal).userData.noCollision=true;
+            // 可见四处浅色笔画间隙，无法读出全称。
+            for(const k of [-1.5,-.5,.5,1.5])
+              box('直道牌面浅字色带',cx+.013,cy-.161,cz+k*.103,.004,.066,.064,ceiling).userData.noCollision=true;
+          }
         }
       }
     }
@@ -1088,7 +1121,67 @@ function windHallBounce(floor){
     ' lightGate*=smoothstep(-55.,-44.,trans)*(1.-smoothstep(33.,43.,trans));',
     ' lightGate*=1.-.77*(1.-smoothstep(1.20,1.8,abs(trans+40.20)));',
     ' lightGate*=1.-.92*smoothstep(17.2,22.6,W.z);',
-    ' reflectedLight.indirectDiffuse+=material.diffuseColor*(vec3(.06,.063,.08)+vec3(1.02,.80,.61)*lightGate);'
+    ' reflectedLight.indirectDiffuse+=material.diffuseColor*(vec3(.06,.063,.08)+vec3(1.02,.80,.61)*lightGate);',
+    // 12.mp4 8.53 s 低机位近景可分出不规则胶粒。毫米尺度为柱线反算的估计值。
+    // 只在两条跑道采样。用世界坐标固定颗粒，屏幕足迹大于胶粒后退回原漫反射贴图。
+    ' float toe=1.-smoothstep(.18,1.26,westGap);',
+    ' float shadowOnStrip=mix(.35,.76,1.-toe);',
+    ' shadowOnStrip=mix(shadowOnStrip,1.,smoothstep(1.79,1.88,westGap));',
+    ' reflectedLight.indirectDiffuse*=shadowOnStrip;',
+    ' reflectedLight.indirectSpecular*=shadowOnStrip;',
+    ' vec2 rubberUV=mat2(.8,.6,-.6,.8)*(W.xz+vec2(73.,29.));',
+    ' float footprint=max(length(dFdx(rubberUV)),length(dFdy(rubberUV)));',
+    ' float narrow=min(length(dFdx(rubberUV)),length(dFdy(rubberUV)));',
+    ' float clarity=(1.-smoothstep(.005,.025,footprint))*(1.-smoothstep(.00061,.0036,narrow));',
+    ' float rubber=step(-93.56,W.x)*(1.-step(-85.58,W.x))+step(-59.26,W.x)*(1.-step(-52.68,W.x));',
+    ' if(clarity*rubber>.001){',
+    '  vec2 cr=rubberUV*279.;',
+    '  cr+=.115*vec2(sin(cr.y*3.82+cr.x*.7),sin(cr.x*3.43+cr.y*.3));',
+    '  cr+=.034*vec2(sin(cr.y*12.82-cr.x*2.7),cos(cr.x*13.73-cr.y*1.3));',
+    '  vec2 cell=floor(cr);',
+    '  vec2 local=fract(cr);',
+    '  float grainTone=.0,glint=.0;',
+    '  for(int gx=-1;gx<=1;gx++)for(int gz=-1;gz<=1;gz++){',
+    '   vec2 off=vec2(float(gx),float(gz));',
+    '   vec3 seed=fract((cell+off).xyx*vec3(.1031,.1030,.0973));',
+    '   seed+=dot(seed,seed.yxz+33.33);',
+    '   vec3 jitter=fract((seed.xxy+seed.yzz)*seed.zyx);',
+    '   vec2 uv=local-off-mix(vec2(.055),vec2(.945),jitter.xy);',
+    '   float r2=dot(uv,uv);',
+    '   float pressure=1.-smoothstep(.015,.49+.3*jitter.x,r2);',
+    '   float shade=clamp(.93-.96*uv.y+uv.x*.53,0.,1.51);',
+    '   pressure*=pressure;',
+    '   grainTone+=pressure*shade*(.44+1.07*jitter.z);',
+    '   glint+=pressure*smoothstep(.63,.98,jitter.z)*smoothstep(.001,.335,uv.y-.51*uv.x);',
+    '  }',
+    '  float chip=campusNoise(vec3(floor(rubberUV*540.),2.));',
+    '  float micro=.46+grainTone*.68+.13*chip;',
+    '  glint*=4.57;',
+    '  vec3 grainShade=mix(vec3(1.),vec3(.74,.89,1.0)*micro+vec3(.30,.66,.75)*glint,clarity);',
+    '  reflectedLight.indirectDiffuse*=grainShade;reflectedLight.directDiffuse*=grainShade;',
+    '  totalEmissiveRadiance*=grainShade;',
+    ' }'
+  );
+  // 侧光来自两条长边，屋面下的开口越窄，顶板底面和交角受光越少。
+  // 按 12、16 号和微信 27、41 号的明暗关系约束，只调馆内结构的漫射和反光。
+  if(!floor)daylight.push(
+    ' float soffit=1.-smoothstep(-.94,-.17,vCampusWNormal.y);',
+    ' float ribSpace=abs(fract((W.z-44.14)/'+h.step.toFixed(5)+'+.5)-.5)*'+h.step.toFixed(5)+';',
+    ' float ceilingBand=smoothstep(5.15,6.35,W.y);',
+    ' float recess=1.-smoothstep(.12,.72,ribSpace);',
+    ' float receiving=mix(.148+.29*opening,.235+.44*opening,1.-soffit);',
+    ' float innerFace=max(0.,vCampusWNormal.x)*exp(-westGap*.34)+max(0.,-vCampusWNormal.x)*exp(-eastGap*.34);',
+    ' receiving+=.095*(1.-ceilingBand);',
+    ' receiving*=1.-.275*recess*ceilingBand;',
+    ' float lowWall=(1.-smoothstep(.32,.84,westGap))*(1.-smoothstep(1.05,1.23,W.y));',
+    ' innerFace*=1.-.68*lowWall;',
+    ' receiving*=1.-.79*innerFace;',
+    ' receiving*=.75+.25*smoothstep(.055,.64,W.y);',
+    ' reflectedLight.indirectDiffuse*=receiving*mix(vec3(1.,.98,.965),vec3(.95,1.03,1.08),ceilingBand);',
+    ' reflectedLight.directDiffuse*=1.-.63*innerFace;',
+    ' reflectedLight.directSpecular*=1.-.63*innerFace;',
+    ' reflectedLight.indirectSpecular*=receiving;',
+    ' totalEmissiveRadiance*=mix(1.,receiving,.92);'
   );
   return daylight.join('\n');
 }
