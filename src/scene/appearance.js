@@ -59,7 +59,7 @@ const campusAppearance=(()=>{
    m.emissive?m.emissive.getHexString()+':'+(m.emissiveIntensity||1):'',
    m.side,m.transparent?1:0,m.opacity,m.alphaTest||0,m.vertexColors?1:0,m.depthWrite?1:0,
    m.polygonOffset?m.polygonOffsetFactor+','+m.polygonOffsetUnits:'',
-   m.name==='实拍蓝灰陶瓦'?'bt':''
+   m.name==='实拍蓝灰陶瓦'?'bt':'',m.userData.windBounce||''
   ].join('|');
   if(cache.has(key))return cache.get(key);
   if(m.isMeshBasicMaterial){const n=m.clone();n.color.copy(color);n.userData={...m.userData,campusSurface:'unlit',physicallyLinear:true};cache.set(key,n);return n;}
@@ -119,8 +119,12 @@ const campusAppearance=(()=>{
      '}'
     ].join('\n');
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+detail);
+    if(m.userData.windBounce){
+      const light=windHallBounce(m.userData.windBounce==='floor');
+      shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>','#include <aomap_fragment>\n'+light);
+    }
    };
-   n.customProgramCacheKey=()=>'campus-pbr-v3';
+   n.customProgramCacheKey=()=>'campus-pbr-v3'+(m.userData.windBounce||'');
   }
   report.materials++;report.surfaces[surface]=(report.surfaces[surface]||0)+1;return n;
  }

@@ -280,3 +280,29 @@ function makeWindBaskets(H){
   }
   batchStaticBoxes(g);
 }
+// 原有遮蔽图只按正上方是否有楼板取样。场馆两侧是通高开口，补入侧向天空漫射。
+// 仅标记本馆材质。按 24、27 号柱影估入射方向，不作为日照时刻或辐照度的测量。
+function windHallBounce(floor){
+  const h=WIND_GRID;
+  const daylight=[
+    ' vec3 W=vCampusSurface;',
+    ' float westGap=clamp(W.x+95.4,0.,43.);',
+    ' float eastGap=clamp(-52.48-W.x,0.,43.);',
+    ' float opening=max(exp(-westGap*.116),exp(-eastGap*.097));',
+    ' float wd=0.14+0.23*opening;',
+    ' reflectedLight.indirectDiffuse+=material.diffuseColor*vec3(1.,.96,.91)*wd;'
+  ];
+  if(floor)daylight.push(
+    ' float trans=W.z+.19*(W.x+94.);',
+    ' float shade=abs(fract((trans-44.14)/'+h.step.toFixed(5)+'+.5)-.5)*'+h.step.toFixed(5)+';',
+    ' float blur=.025+westGap*.012;',
+    ' float lightGate=smoothstep(.39-blur,.39+blur,shade);',
+    ' float fromWall=westGap*.54;',
+    ' lightGate*=smoothstep(1.05,1.16,fromWall)*(1.-smoothstep(5.72,6.25,fromWall));',
+    ' lightGate*=smoothstep(-55.,-44.,trans)*(1.-smoothstep(33.,43.,trans));',
+    ' lightGate*=1.-.77*(1.-smoothstep(1.20,1.8,abs(trans+40.20)));',
+    ' lightGate*=1.-.92*smoothstep(17.2,22.6,W.z);',
+    ' reflectedLight.indirectDiffuse+=material.diffuseColor*(vec3(.06,.063,.08)+vec3(1.02,.80,.61)*lightGate);'
+  );
+  return daylight.join('\n');
+}
