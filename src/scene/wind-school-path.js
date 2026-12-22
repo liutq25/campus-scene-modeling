@@ -288,8 +288,39 @@ const windSchoolWalk=(()=>{
   parapet(A,D);parapet(B,C);
   parapet([exit,n],[A[0],n]);parapet(B,[exit,s]);
   const endX=A[0];
-  // 照片远端挡墙与左侧栏段。折向校舍的内侧不设跨路栏杆。
-  box('小路转角正面挡墙',endX,Y+1.222,z,.20,2.78,W,plaster);
+  // 9.mp4 57.53 秒的底部斜栏由小学部望向东。转弯进二楼，直行继续沿 −X 下场。
+  // 原来整幅端墙封住了第二条路，保留短栏与侧垛。约 3.43 米高差，级数和宽度为估计。
+  const spur={z:46.135,width:2.28,topX:endX-.39,run:.408,count:20,top:Y,bottom:P.paving};
+  const {z:az,width:sw,topX,run,count}=spur;
+  const footX=topX-count*run,stepH=(Y-P.paving)/count;
+  const plaza=windPaint(0x983f38,'paint');
+  const a=az-sw*.5,b=az+sw*.5;
+  box('小路转角短墙垛',endX,Y+1.23,(s+b)/2,.20,2.79,s-b,plaster);
+  box('小路直梯口白色过梁',endX,Y+2.50,az,.26,.425,sw+.18,plaster);
+  deck('直梯第一步前沿',endX,topX,sw+.09,az,stair);
+  for(let i=0;i<count;i++){
+    const x=topX-(i+.5)*run,y=Y-i*stepH;
+    const part=box('小路转角直下操场踏步',x,y-stepH*.5-.043,az,run,stepH+.086,sw,i>=count-4?plaza:stair);
+    part.userData.stair={index:count-i,topY:y};
+    box('转角下梯踏面止滑带',x-run*.5+.054,y-.004,az,.042,.012,sw-.15,tread).userData.noSupport=true;
+  }
+  // 斜面侧边使用竖向端截面，首末端不伸入上层通道或场坪。
+  function incline(id,z0,w,lo,hi,m){
+    const x0=topX,x1=footX,y0=Y,y1=P.paving;
+    const shape=new THREE.Shape([[x0,y0+lo],[x1,y1+lo],[x1,y1+hi],[x0,y0+hi]].map(v=>new THREE.Vector2(...v)));
+    const f=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:w,steps:1,bevelEnabled:false}),m);
+    f.name=id;f.position.z=z0-w/2;g.add(f);return f;
+  }
+  incline('转角直梯底板',az,sw+.09,-.26,-.04,cover);
+  for(const side of [a,b]){
+    incline('小路直梯白色斜栏板',side,.155,-.268,1.00,post);
+    incline('转角斜栏板浅色压顶',side,.192,1.00,1.066,cold);
+    box('转角斜栏板平头',(endX+topX)/2,Y+.42,side,endX-topX,1.28,.159,post);
+  }
+  // 盲端的低三角空间用侧裙和短撑封边，避免从场坪挤进踏步下面。
+  const cheekShape=new THREE.Shape([[topX,P.paving-.04],[footX,P.paving-.04],[topX,Y-.18]].map(v=>new THREE.Vector2(...v)));
+  const base=new THREE.Mesh(new THREE.ExtrudeGeometry(cheekShape,{depth:sw-.36,steps:1,bevelEnabled:false}),cover);
+  base.name='小路直梯内收支承';base.position.z=a+.18;g.add(base);
   box('转角顶板',(exit+endX)/2,1.36,z,exit-endX,.208,W+.05,plaster);
   for(let i=0;i<9;i++)box('转角短栏杆',endX+.27,Y+.547,s-.14-i*.132,.037,1.093,.04,iron);
   box('转角短扶手',endX+.27,Y+1.096,s-.668,.064,.067,1.139,iron);
@@ -320,7 +351,10 @@ const windSchoolWalk=(()=>{
       box('斜廊栏杆竖杆',a[0]+dx*t,low+t*delta+2.119,a[1]+dz*t,.065,.813,.065,rail);
     }
   }
-  cheek(lip0,lip1,2.058,.10);cheek(lip1,lip2,.10,Y+.51);
+  cheek(lip0,lip1,2.058,.10);
+  // 顶板以下的跨口底缘不能切断新直梯，折坡段沿两侧墙垛收头。
+  cheek(lip1,[lip1[0],b+.10],.865,.865);
+  cheek([lip1[0],b+.10],lip2,.865,Y+.51);
   // 9.mp4 57.53 s 转角后仍沿教学楼外廊延伸至蓝牌立柱，位置由牌尾 X 反推。
   // 在 8 号远景无法分辨栏板拼缝，转角后的白色包边长度仍为推估。
   const faceEnd=at(46,-11.99),panelStart=at(49.39,-12.154),panelEnd=at(46.66,-12.154);
@@ -351,8 +385,10 @@ const windSchoolWalk=(()=>{
     [-68,level(-68),z],[-93.74,level(-93.74),z],[-99.91,Y,z],
     [-100.25,Y,48.53],[-103.19,Y,51.58],
     ...[59.20,55.32,49.32,40.7].map(u=>{const [x,pz]=at(u,-10.417);return [x,Y,pz];})];
+  const direct=[...route.slice(0,7),[endX+.40,Y,az],[topX+.09,Y,az],[footX-.66,P.paving,az],
+    [footX-2,P.paving,az],[footX-2,P.paving,42.65],[-116.38,P.paving,42.65]];
   g.userData.route={route,steps,bridge:[A,B,C,D],faceEnd,corridor:[at(34,-10.4),at(62,-10.4)],slope,width:W,
-    headroom:p.clear,estimate:true};
+    headroom:p.clear,estimate:true,spur:{...spur,footX,stepH,direct}};
   const vec=a=>new THREE.Vector3(...a),pts=route.map(vec);
   const starts={
     'wind-route':[pts[0],pts[3]],'wind-finish':[pts.at(-1),pts.at(-2)],
@@ -360,7 +396,7 @@ const windSchoolWalk=(()=>{
     'wind-court':[vec([-83.41,.06,20.85]),vec([-59.62,.06,22.5])]
   };
   batchStaticBoxes(g);
-  return {group:g,route:pts,starts,level,shadowMasks};
+  return {group:g,route:pts,direct:direct.map(vec),starts,level,shadowMasks};
 })();
 
 // 下沉小路的侧窗在半墙上。以实际开口、墙间距和进深估计遮蔽，门外和二楼走廊沿用室外采光。
