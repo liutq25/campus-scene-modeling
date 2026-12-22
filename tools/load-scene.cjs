@@ -1,6 +1,6 @@
 /* Execute the offline scene with deterministic Canvas textures, without a browser. */
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const {createCanvas}=require('C:/Users/liutq/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/@napi-rs/canvas');
+const {createCanvas}=require('./review-dependencies.cjs').reviewModule('@napi-rs/canvas');
 module.exports=function loadScene(file,appearance='original'){
  const elements=new Map(),events=new Map();
  const target=id=>({style:{},classList:{add(){},remove(){}},appendChild(){},setPointerCapture(){},releasePointerCapture(){},addEventListener(type,fn){events.set(id+':'+type,fn);}});
