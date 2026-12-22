@@ -335,6 +335,11 @@ function windHallBounce(floor){
     ' reflectedLight.indirectDiffuse+=material.diffuseColor*(vec3(.06,.063,.08)+vec3(1.02,.80,.61)*lightGate);',
     // 12.mp4 8.53 s 低机位近景可分出不规则胶粒。毫米尺度为柱线反算的估计值。
     // 只在两条跑道采样。用世界坐标固定颗粒，屏幕足迹大于胶粒后退回原漫反射贴图。
+    ' float toe=1.-smoothstep(.18,1.26,westGap);',
+    ' float shadowOnStrip=mix(.35,.76,1.-toe);',
+    ' shadowOnStrip=mix(shadowOnStrip,1.,smoothstep(1.79,1.88,westGap));',
+    ' reflectedLight.indirectDiffuse*=shadowOnStrip;',
+    ' reflectedLight.indirectSpecular*=shadowOnStrip;',
     ' vec2 rubberUV=mat2(.8,.6,-.6,.8)*(W.xz+vec2(73.,29.));',
     ' float footprint=max(length(dFdx(rubberUV)),length(dFdy(rubberUV)));',
     ' float narrow=min(length(dFdx(rubberUV)),length(dFdy(rubberUV)));',
@@ -367,6 +372,27 @@ function windHallBounce(floor){
     '  reflectedLight.indirectDiffuse*=grainShade;reflectedLight.directDiffuse*=grainShade;',
     '  totalEmissiveRadiance*=grainShade;',
     ' }'
+  );
+  // 侧光来自两条长边，屋面下的开口越窄，顶板底面和交角受光越少。
+  // 按 12、16 号和微信 27、41 号的明暗关系约束，只调馆内结构的漫射和反光。
+  if(!floor)daylight.push(
+    ' float soffit=1.-smoothstep(-.94,-.17,vCampusWNormal.y);',
+    ' float ribSpace=abs(fract((W.z-44.14)/'+h.step.toFixed(5)+'+.5)-.5)*'+h.step.toFixed(5)+';',
+    ' float ceilingBand=smoothstep(5.15,6.35,W.y);',
+    ' float recess=1.-smoothstep(.12,.72,ribSpace);',
+    ' float receiving=mix(.148+.29*opening,.235+.44*opening,1.-soffit);',
+    ' float innerFace=max(0.,vCampusWNormal.x)*exp(-westGap*.34)+max(0.,-vCampusWNormal.x)*exp(-eastGap*.34);',
+    ' receiving+=.095*(1.-ceilingBand);',
+    ' receiving*=1.-.275*recess*ceilingBand;',
+    ' float lowWall=(1.-smoothstep(.32,.84,westGap))*(1.-smoothstep(1.05,1.23,W.y));',
+    ' innerFace*=1.-.68*lowWall;',
+    ' receiving*=1.-.79*innerFace;',
+    ' receiving*=.75+.25*smoothstep(.055,.64,W.y);',
+    ' reflectedLight.indirectDiffuse*=receiving*mix(vec3(1.,.98,.965),vec3(.95,1.03,1.08),ceilingBand);',
+    ' reflectedLight.directDiffuse*=1.-.63*innerFace;',
+    ' reflectedLight.directSpecular*=1.-.63*innerFace;',
+    ' reflectedLight.indirectSpecular*=receiving;',
+    ' totalEmissiveRadiance*=mix(1.,receiving,.92);'
   );
   return daylight.join('\n');
 }
