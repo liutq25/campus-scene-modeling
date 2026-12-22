@@ -1,0 +1,125 @@
+/* 同一个第一人称身体完成正门、折返、逐层进出、二排平廊与原路返回。
+ * 仅在脚本层模拟指针锁。整个过程不修改摄像机或人物位置。 */
+'use strict';
+const {reviewModule,chromePath}=require('./review-dependencies.cjs');
+const {pathToFileURL}=require('node:url');
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+const root=path.resolve(process.argv[2]||path.join(__dirname,'..')),out=path.resolve(process.argv[3]||path.join(root,'campus-review/senior-recover'));
+const digest=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+const app=()=>digest(path.join(root,'dist/campus.js'));
+const guard=async page=>assert(await page.evaluate(()=>window.__virtualPointerLockInstalled===true&&
+  [Element.prototype.requestPointerLock,Document.prototype.exitPointerLock,
+   Object.getOwnPropertyDescriptor(Document.prototype,'pointerLockElement')?.get]
+    .every(f=>typeof f==='function'&&!Function.prototype.toString.call(f).includes('[native code]'))));
+function itinerary(start){
+ const e=SENIOR_ENTRY,y=e.landingY,v=seniorWorldPoint,c=schoolStairs.flights.filter(h=>h.id==='senior-center');
+ const body=firstPerson.getBody();window.student=body;
+ const dest=[],add=(p,id='',t=null,h=-.097)=>dest.push({p:p.toArray(),id,t:t?.toArray(),h});
+ const d=(x,z,h=y)=>v(x,h,z);
+ if(start==='senior'){
+  add(body.position,'gate',d(-18,-9));
+  add(d(-18,-17.3),'door',d(-18,6));
+  add(d(-18,1.87),'axis',d(-18,16));
+  add(d(-18,10.74),'approach',d(-23,13));
+  add(d(-18,13),'jamb',d(-27.45,13),.018);
+ }else add(body.position,'start',d(-27,13));
+ add(d(-23.33,13));
+ const n=start==='senior'?6:1;
+ for(let i=0;i<n;i++){
+  const a=c[i*2],b=c[i*2+1],m=a.end[1],t=b.end[1],q=i===0||i===5;
+  add(d(-28.2,13,m),q?'half-'+i:'',d(-28.2,15.48,m),-.32);
+  add(d(-28.2,15.48,m),q?'turn-'+i:'',d(-22,15.48,t),.107);
+  add(d(-23.33,15.48,t));
+  add(d(-20.3,15.48,t),q?'join-'+i:'',d(-16,21,t));
+  add(d(-20.3,13,t),q?'level-'+i:'',d(-26.5,13,t));
+  if(i!==n-1)add(d(-23.33,13,t));
+ }
+ const steps=dest.concat(dest.slice(0,-1).reverse().map(({p})=>({p})));
+ if(start==='senior'){
+   const entry=steps.splice(steps.length-4,4);
+   add(d(-18,21.86),'through',d(-18,31));
+   add(d(-18,26.17),'rear',d(6,26.17));
+   add(d(-11.952,26.17),'wall',d(-11.952,30.8));
+   add(d(-11.952,29.16),'flat',d(-11.952,30.8));
+   const last=dest.slice(-4);
+   steps.push(...last,...last.slice(0,-1).reverse().map(({p})=>({p})),{p:d(-18,13).toArray()},...entry);
+ }
+ return {steps,arc:start==='senior'?e.steps:0,count:n*20};
+}
+function go({p:target,t,id,h}){
+ const b=firstPerson.getBody(),p=b.position,world=firstPerson.getWorld();
+ const ok=()=>b===window.student&&b.grounded&&firstPerson.active&&document.pointerLockElement===el&&
+  Math.abs(p.y+1.62-camera.position.y)<.0001&&window.__virtualPointerLockInstalled;
+ const look=(q,pitch)=>{
+   const d=camera.rotation.y-Math.atan2(p.x-q[0],p.z-q[2]);
+   document.dispatchEvent(new MouseEvent('mousemove',{movementX:Math.round(Math.atan2(Math.sin(d),Math.cos(d))/.0022),
+    movementY:Math.round((camera.rotation.x-pitch)/.0022)}));
+ };
+ let time=0,ticks=0,up=0,down=0,peak=0,loss=0,distance=0;
+ const gap=()=>Math.hypot(p.x-target[0],p.z-target[2]);
+ const max=Math.ceil(gap()/.04)+20;
+ firstPerson.tick(0);
+ document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}));
+ try{
+   for(;ticks<max&&gap()>.002;ticks++){
+     if(ticks%8===0)look(target,Math.atan2(target[1]-p.y,gap())*.48-.114);
+     const prev=p.clone(),d=Math.min(.04,gap());
+     firstPerson.tick(time+=d*250);
+     const dy=p.y-prev.y,moved=Math.hypot(p.x-prev.x,p.z-prev.z);
+     if(dy>.11)up++;if(dy<-.11)down++;
+     peak=Math.max(peak,Math.abs(dy));loss=Math.max(loss,Math.abs(moved-d));distance+=moved;
+     if(!ok()||!Number.isFinite(world.support(p.x,p.z,p.y+.03,p.y-.24))||Math.abs(dy)>.22)
+       throw Error('落脚异常 '+JSON.stringify({prev,p,target,ticks,dy}));
+   }
+ }finally{document.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}));}
+ if(t)look(t,h);
+ const offset=gap(),level=Math.abs(p.y-target[1]);
+ if(!ok()||offset>.012||level>.048||loss>.015)throw Error('通行异常 '+JSON.stringify({p,target,offset,level,loss}));
+ let pixels;
+ if(id){
+   sceneOptimization.update();camera.updateMatrixWorld(true);
+   renderer.render(scene,camera);pixels=renderer.domElement.toDataURL('image/jpeg',.917).split(',')[1];
+ }
+ return {target,id:id||'',feet:p.toArray(),eye:camera.position.toArray(),view:camera.getWorldDirection(new THREE.Vector3()).toArray(),
+    ticks,up,down,peak,loss,offset,level,distance,pixels};
+}
+async function run(){
+ fs.mkdirSync(out,{recursive:true});
+ const browser=await reviewModule('playwright').chromium.launch({headless:true,executablePath:chromePath(),args:['--enable-unsafe-swiftshader']});
+ const data={app:app(),virtualPointerLock:true,realPointerLock:false,eye:1.62,paths:[]},errors=[];
+ try{
+   const page=await browser.newPage({viewport:{width:1024,height:640},deviceScaleFactor:1});
+   page.setDefaultTimeout(120000);
+   page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url());});
+   await page.addInitScript(()=>{let seed=341219;Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};});
+   await page.goto(pathToFileURL(path.join(root,'校园运动场场景还原.html')).href+'?perf=high#stair-center');
+   await page.waitForFunction(()=>typeof firstPerson!=='undefined'&&firstPerson?.starts&&
+    (!document.getElementById('campusLoading')||document.getElementById('campusLoading').hidden));
+   for(const key of ['stair-center','senior']){
+     await guard(page);
+     await page.selectOption('#walkStart',key);
+     await guard(page);await page.click('#walkButton');
+     await page.waitForFunction(()=>firstPerson.active&&document.pointerLockElement===el);
+     const plan=await page.evaluate(itinerary,key),records=[];
+     for(const item of plan.steps){
+       const {pixels,...record}=await page.evaluate(go,item);
+       if(pixels){
+         record.file=key+'-'+item.id+'.jpg';
+         const f=path.join(out,record.file);
+         fs.writeFileSync(f,Buffer.from(pixels,'base64'));record.sha256=digest(f);
+       }
+       records.push(record);
+     }
+     const sum=k=>records.reduce((n,s)=>n+s[k],0),max=k=>Math.max(...records.map(r=>r[k]));
+     const summary={arc:plan.arc,count:plan.count,up:sum('up'),down:sum('down'),distance:sum('distance'),ticks:sum('ticks'),maxStep:max('peak'),
+       drift:max('loss'),level:max('level'),closure:Math.hypot(...records[0].feet.map((v,i)=>v-records.at(-1).feet[i]))};
+     console.log(key,summary);
+     assert.equal(summary.up,plan.arc+plan.count);assert.equal(summary.down,summary.up);assert(summary.closure<.018);
+     data.paths.push({key,summary,records});
+     await guard(page);await page.keyboard.press('Escape');await page.waitForFunction(()=>!firstPerson.active);
+   }
+   assert.deepEqual(errors,[]);assert.equal(app(),data.app);
+   fs.writeFileSync(path.join(out,'walk.json'),JSON.stringify(data,null,1)+'\n');
+ }finally{await browser.close();}
+}
+run().catch(e=>{console.error(e);process.exitCode=1;});

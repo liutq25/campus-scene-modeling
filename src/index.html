@@ -15,6 +15,11 @@
 <body>
 <div id="campusLoading" role="status" aria-live="polite"><div><strong>正在准备校园</strong><p id="campusLoadingText">正在载入建筑、树木和光影，首次打开请稍候。</p><div class="campusLoadingTrack" aria-hidden="true"><span></span></div></div></div>
 <div id="app"></div>
+<select id="walkStart" aria-label="第一人称出发点">
+  <option value="resume">默认位置</option>
+  <option value="senior">高三 · 正门弧阶</option>
+  <option value="stair-center">高三 · 中轴连廊主梯</option>
+</select>
 <button id="walkButton">进入第一人称</button>
 <div id="crosshair" aria-hidden="true"></div>
 <div id="walkStatus" role="status" aria-live="polite"></div>

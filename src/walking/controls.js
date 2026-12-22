@@ -18,10 +18,27 @@ function createFirstPersonController() {
     try {const result=el.requestPointerLock();if(result&&result.catch)result.catch(()=>{if(active)status.textContent='鼠标锁定未成功，请点击场景重试；Esc 退出';});}
     catch(error){status.textContent='浏览器未锁定鼠标，请点击场景重试；Esc 退出';}
   }
+  // 门厅中轴和主梯入口。其余位置仍可从上次退出处继续。
+  const walkStart=document.getElementById('walkStart');
+  const starts={
+    senior:[seniorWorldPoint(-18,.078,-29),seniorWorldPoint(-18,2.035,-14)],
+    'stair-center':[seniorWorldPoint(-19.92,SENIOR_ENTRY.landingY,13),seniorWorldPoint(-27.49,SENIOR_ENTRY.landingY,13)]
+  };
+  if(walkStart?.options&&starts[location.hash.slice(1)])walkStart.value=location.hash.slice(1);
   function enter() {
     if(active){leave();return;}
     if(!world)world=createWalkingWorld();
-    if(!body){body=world.createBody(new THREE.Vector3(16,0.14,20));body.position.y=world.support(16,20,1);}
+    const route=starts[walkStart?.value];
+    if(route){
+      const [origin,look]=route;
+      body=world.createBody(origin);
+      const level=world.support(origin.x,origin.z,origin.y+.23,origin.y-.32);
+      if(Number.isFinite(level))body.position.y=level;
+      yaw=Math.atan2(origin.x-look.x,origin.z-look.z);
+      pitch=walkStart.value==='stair-center'?.037:0;
+      walkStart.value='resume';
+      walkStart.options[0].textContent='继续上次位置';
+    }else if(!body){body=world.createBody(new THREE.Vector3(16,0.14,20));body.position.y=world.support(16,20,1);}
     saved={target:view.target.clone(),radius:view.radius,theta:view.theta,phi:view.phi,position:camera.position.clone(),quaternion:camera.quaternion.clone()};
     active=true;locked=false;clearKeys();endDrag();document.body.classList.add('walking');
     button.textContent='退出第一人称（Esc）';status.textContent=instruction;
@@ -50,6 +67,6 @@ function createFirstPersonController() {
     const speed=keys.has('ShiftLeft')||keys.has('ShiftRight')?7.0:4.0;
     world.move(body,(-Math.sin(yaw)*forward+Math.cos(yaw)*right)*speed*dt,(-Math.cos(yaw)*forward-Math.sin(yaw)*right)*speed*dt,dt);syncCamera();
   }
-  return {enter,leave,tick,get active(){return active;},getWorld(){if(!world)world=createWalkingWorld();return world;},getBody(){return body;}};
+  return {enter,leave,tick,starts,get active(){return active;},getWorld(){if(!world)world=createWalkingWorld();return world;},getBody(){return body;}};
 }
 firstPerson=createFirstPersonController();
