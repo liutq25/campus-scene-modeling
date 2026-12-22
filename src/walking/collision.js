@@ -4,10 +4,10 @@ function createWalkingWorld() {
   const cellSize=6,cells=new Map(),triangles=[];
   const v=new THREE.Vector3(),im=new THREE.Matrix4(),bounds=new THREE.Box3();
   const unitBox=new THREE.BoxGeometry(1,1,1);
-  function addTriangle(a,b,c,name) {
+  function addTriangle(a,b,c,name,noSupport=false,tread=false) {
     const n=new THREE.Vector3().subVectors(b,a).cross(new THREE.Vector3().subVectors(c,a));
     if(n.lengthSq()<1e-14)return;n.normalize();
-    const t={a,b,c,n,name,minX:Math.min(a.x,b.x,c.x),maxX:Math.max(a.x,b.x,c.x),
+    const t={a,b,c,n,name,noSupport,tread,minX:Math.min(a.x,b.x,c.x),maxX:Math.max(a.x,b.x,c.x),
       minZ:Math.min(a.z,b.z,c.z),maxZ:Math.max(a.z,b.z,c.z),minY:Math.min(a.y,b.y,c.y),maxY:Math.max(a.y,b.y,c.y)};
     const id=triangles.length;triangles.push(t);
     for(let x=Math.floor(t.minX/cellSize);x<=Math.floor(t.maxX/cellSize);x++)
@@ -15,11 +15,12 @@ function createWalkingWorld() {
         const key=x+','+z;let bucket=cells.get(key);if(!bucket)cells.set(key,bucket=[]);bucket.push(id);
       }
   }
-  function addGeometry(geometry,matrix,name) {
+  function addGeometry(geometry,matrix,name,part) {
     const p=geometry.attributes.position;if(!p)return;
     const points=Array.from({length:p.count},(_,i)=>new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(matrix));
     const ix=geometry.index;const length=ix?ix.count:p.count;
-    for(let i=0;i<length;i+=3){const a=points[ix?ix.getX(i):i],b=points[ix?ix.getX(i+1):i+1],c=points[ix?ix.getX(i+2):i+2];addTriangle(a,b,c,name);}
+    const tread=!!(part?.flightTread||part?.stair?.topY);
+    for(let i=0;i<length;i+=3){const a=points[ix?ix.getX(i):i],b=points[ix?ix.getX(i+1):i+1],c=points[ix?ix.getX(i+2):i+2];addTriangle(a,b,c,name,part?.noSupport,tread);}
   }
   function proxy(box,name){const size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
     addGeometry(unitBox,new THREE.Matrix4().compose(center,new THREE.Quaternion(),size),name);}
@@ -28,11 +29,12 @@ function createWalkingWorld() {
   const statue=scene.getObjectByName('高三楼前孔子石像');
   if(statue)proxy(worldBounds(statue),'孔子石像实体');
   scene.traverse(o=>{
-    if(!o.isMesh||!o.visible||!o.geometry||o.userData.renderBatch||o.material.isShaderMaterial)return;
+    if(!o.isMesh||!o.visible||!o.geometry||o.userData.noCollision||o.userData.renderBatch||o.material.isShaderMaterial)return;
     for(let p=o.parent;p;p=p.parent)if(p===statue||!p.visible)return;
     if(o===statue||/扇形叶片/.test(o.name))return;
     const geometry=o.userData.foliageCollisionGeometry||o.geometry;geometry.computeBoundingBox();
     for(let k=0;k<(o.isInstancedMesh?o.count:1);k++) {
+      if(o.userData.parts?.[k]?.noCollision)continue;
       const matrix=o.matrixWorld.clone();if(o.isInstancedMesh){o.getMatrixAt(k,im);matrix.multiply(im);}
       bounds.copy(geometry.boundingBox).applyMatrix4(matrix);
       // The infinite-looking ground is analytic. All raised floors and transparent fences remain solid.
@@ -47,7 +49,7 @@ function createWalkingWorld() {
         const extent=new THREE.Vector3(Math.hypot(e[0],e[4],e[8]),Math.hypot(e[1],e[5],e[9]),Math.hypot(e[2],e[6],e[10])).multiplyScalar(sphere.radius);
         bounds.set(center.clone().sub(extent),center.clone().add(extent));proxy(bounds,name||'树冠与景物实体');
       }
-      else addGeometry(geometry,matrix,name);
+      else addGeometry(geometry,matrix,name,o.userData.parts?.[k]||o.userData);
     }
     if(o.userData.lake) {
       const lake=o.userData.lake,outline=lake.outline;
@@ -82,10 +84,11 @@ function createWalkingWorld() {
       }
     return found;
   }
-  function support(x,z,maxY,minY=-100) {
-    let y=minY<=-0.06&&maxY>=-0.06?-0.06:-Infinity;
+  function support(x,z,maxY,minY=-100,onlyTreads=false) {
+    let y=!onlyTreads&&minY<=-0.06&&maxY>=-0.06?-0.06:-Infinity;
     for(const t of query(x,z,0.001,minY,maxY)) {
-      if(t.n.y<0.67)continue;
+      // 栏杆的细横档和底座参与碰撞，但脚底的前探不应把它们当成新一级踏步。
+      if(t.noSupport||t.n.y<0.67||(onlyTreads&&!t.tread))continue;
       const ax=t.a.x,az=t.a.z,bx=t.b.x,bz=t.b.z,cx=t.c.x,cz=t.c.z;
       const det=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(Math.abs(det)<1e-10)continue;
       const u=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/det,w=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/det;
@@ -144,7 +147,15 @@ function createWalkingWorld() {
       const p=body.position,old=p.clone();p.x+=sx;p.z+=sz;
       let floor=support(p.x,p.z,old.y+stepHeight,old.y-0.4);
       if(body.grounded&&distance){const ahead=support(p.x+dirX*(radius+0.025),p.z+dirZ*(radius+0.025),old.y+stepHeight,old.y-0.12);
-        if(ahead>floor)floor=ahead;}
+        if(ahead>floor)floor=ahead;
+        // 下楼时脚跟仍压在上一级，过早下降会使胶囊与踢面相交，被推出额外一段。
+        // 只延续紧邻的真实踏面。没铺板的边缘和超过一级的落差仍按原有规则处理。
+        if(floor<old.y-.025&&floor>=old.y-stepHeight){
+          const back=radius+.005;
+          const heel=support(p.x-dirX*back,p.z-dirZ*back,old.y+.012,old.y-.22,true);
+          if(heel>floor)floor=heel;
+        }
+      }
       if(body.grounded&&floor>old.y&&floor<=old.y+stepHeight)p.y=floor;
       if(!body.grounded){body.velocityY-=18*st;p.y+=body.velocityY*st;}
       const hitCeiling=resolve(p);if(hitCeiling&&body.velocityY>0)body.velocityY=0;
