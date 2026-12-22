@@ -66,6 +66,9 @@ html, body {
   #views button:hover { background: rgba(20, 70, 95, .55); }
   @media (max-width: 760px) { #views { top: 52px; max-width: calc(100vw - 32px); } }
 
+  #walkStart { position:fixed;right:18px;bottom:76px;max-width:calc(100vw - 36px);z-index:5;
+    border:1px solid #a3bfc4;border-radius:6px;padding:9px 13px;background:#fff;color:#14393c;font:14px "Microsoft YaHei",sans-serif; }
+  body.walking #walkStart { display:none }
   #walkButton { position:fixed; right:18px; bottom:18px; z-index:5; padding:12px 20px;
     border:1px solid rgba(255,255,255,.6); border-radius:12px; background:#174c61; color:white;
     font:600 14px "Microsoft YaHei",sans-serif; cursor:pointer; box-shadow:0 3px 18px #102e4566; }
