@@ -352,39 +352,73 @@ function forestHeight(x, z) {
   const blue = new THREE.MeshLambertMaterial({ color: 0x4b879e });
   const metal = new THREE.MeshLambertMaterial({ color: 0xb8c6c0 });
   const red = new THREE.MeshLambertMaterial({ color: 0xb55b42 });
+  const darkFrame=new THREE.MeshLambertMaterial({color:0x414c47});
   const floorY = WF.h + 0.52;
   const netTex = makeTex(128, 64, (g, w, h) => {
-    g.clearRect(0, 0, w, h); g.strokeStyle = '#7f9b85'; g.lineWidth = 1.15;
+    g.clearRect(0, 0, w, h); g.strokeStyle = '#323e35'; g.lineWidth = .74;
     for (let x = 0; x <= w; x += 8) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
     for (let y = 0; y <= h; y += 8) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
   }, [6, 1]);
   const netMat = new THREE.MeshLambertMaterial({ map: netTex, transparent: true, alphaTest: 0.25, side: THREE.DoubleSide });
-  [[WF.x0 - 2, WF.z0 - 2, WF.x1 + 2, WF.z0 - 2],
-   [WF.x0 - 2, WF.z1 + 2, -83.1, WF.z1 + 2], [-76.9, WF.z1 + 2, WF.x1 + 2, WF.z1 + 2],
-   [WF.x0 - 2, WF.z0 - 2, WF.x0 - 2, WF.z1 + 2], [WF.x1 + 2, WF.z0 - 2, WF.x1 + 2, WF.z1 + 2]].forEach(([x0, z0, x1, z1]) => {
+  const [[a,b],[c,d0]]=FIELD_PLAN.roofShelters;
+  [[WF.x0 - 2, WF.z0 - 2, WF.northStairX-1.24, WF.z0 - 2],
+   [WF.northStairX+1.24,WF.z0-2,WF.x1+2,WF.z0-2],
+   [WF.x0 - 2, WF.z1 + 2, WF.roofStairX-1.53, WF.z1 + 2],
+   [WF.x0-2,WF.z0-2,WF.x0-2,c],[WF.x0-2,d0,WF.x0-2,a],[WF.x0-2,b,WF.x0-2,WF.z1+2],
+   [WF.x1 + 2, WF.z0 - 2, WF.x1 + 2, WF.z1 + 2]].forEach(([x0, z0, x1, z1]) => {
     const len = Math.hypot(x1 - x0, z1 - z0), yaw = -Math.atan2(z1 - z0, x1 - x0);
-    const panel = new THREE.Mesh(new THREE.PlaneGeometry(len, 2.4), netMat);
-    panel.position.set((x0 + x1) / 2, floorY + 1.2, (z0 + z1) / 2); panel.rotation.y = yaw;
+    const height=4.65;
+    const net=netMat.clone();net.map=netTex.clone();net.map.repeat.set(len/1.83,height/.90);net.map.center.set(.5,.5);net.map.rotation=Math.PI/4;net.map.needsUpdate=true;
+    net.opacity=.49;net.alphaTest=.019;
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(len,height),net);
+    panel.position.set((x0 + x1) / 2, floorY + height*.5, (z0 + z1) / 2); panel.rotation.y = yaw;
     panel.name = '屋顶球场通透围网'; group.add(panel);
     const count = Math.ceil(len / 5);
     for (let i = 0; i <= count; i++) campusBox(group, '', x0 + (x1 - x0) * i / count,
-      floorY + 1.2, z0 + (z1 - z0) * i / count, 0.08, 2.4, 0.08, metal);
-    campusBeam(group, '屋顶围网水平压杆', [x0, floorY + 2.4, z0], [x1, floorY + 2.4, z1], 0.06, metal);
+      floorY + height*.5, z0 + (z1 - z0) * i / count, 0.08, height, 0.08, darkFrame);
+    campusBeam(group, '屋顶围网水平压杆', [x0, floorY + height, z0], [x1, floorY + height, z1], 0.06, darkFrame);
   });
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) {
-    const x0 = -106 + c * 28, x1 = x0 + 24, z = 24.5 + r * 21;
-    [[x0, 1], [x1, -1]].forEach(([x, sign]) => {
-      campusBox(group, '屋顶篮球架立柱', x - sign * 0.85, floorY + 1.7, z, 0.13, 3.4, 0.13, blue);
-      campusBox(group, '屋顶篮球架横臂', x - sign * 0.15, floorY + 3.3, z, 1.5, 0.09, 0.09, metal);
-      campusBox(group, '屋顶篮球板', x + sign * 0.6, floorY + 3.45, z, 0.075, 1.0, 1.7, white);
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.025, 6, 12), red);
-      rim.rotation.x = -Math.PI / 2; rim.position.set(x + sign * 0.92, floorY + 3.0, z); group.add(rim);
-    });
+  const backboard=new THREE.MeshLambertMaterial({color:0x95cfcf,transparent:true,opacity:.36,depthWrite:false});
+  const frameTurquoise=new THREE.MeshLambertMaterial({color:0x268fa1});
+  for(const c of FIELD_PLAN.roofBasket){
+    for(const sign of [-1,1]){
+      const z=c.z+sign*c.d/2;
+      campusBox(group,'屋顶篮球架立柱',c.x,floorY+1.50,z+sign*.69,.16,3.0,.16,frameTurquoise);
+      const zBoard=z-sign*1.20;
+      campusBeam(group,'屋顶篮架斜臂',[c.x,floorY+2.70,z+sign*.69],[c.x,floorY+3.23,z-sign*.06],.156,frameTurquoise);
+      campusBox(group,'屋顶篮球架横臂',c.x,floorY+3.23,z-sign*.62,.154,.15,1.16,frameTurquoise);
+      campusBox(group,'屋顶篮球板',c.x,floorY+3.45,zBoard,1.80,1.05,.03,backboard);
+      for(const h of [2.93,3.97])campusBox(group,'屋顶球板边框',c.x,floorY+h,zBoard,1.82,.049,.065,frameTurquoise);
+      for(const s of [-1,1]){
+        campusBox(group,'屋顶球板竖边',c.x+s*.88,floorY+3.45,zBoard,.049,1.05,.066,frameTurquoise);
+        campusBeam(group,'篮球板背面斜撑',[c.x+s*.79,floorY+3.9,zBoard],[c.x,floorY+3.27,z-sign*.04],.031,frameTurquoise);
+      }
+      for(const d of [-1,1]){
+        campusBox(group,'屋顶篮板投篮框横边',c.x,floorY+3.265+.212*d,zBoard-.022*sign,.60,.039,.022,white);
+        campusBox(group,'屋顶篮板投篮框竖边',c.x+d*.28,floorY+3.265,zBoard-.022*sign,.039,.45,.022,white);
+      }
+      campusBox(group,'屋顶篮圈底座',c.x,floorY+3.038,zBoard-.087*sign,.15,.054,.188,red);
+      const rim=new THREE.Mesh(new THREE.TorusGeometry(.226,.018,7,24),red);
+      rim.rotation.x=Math.PI/2;rim.position.set(c.x,floorY+3.05,z-sign*1.575);rim.name='屋顶红色篮圈';group.add(rim);
+      const net=new THREE.Mesh(courtNet.geo,courtNet.mat);
+      net.name='屋顶网眼篮网';net.position.copy(rim.position);net.position.y-=.209;group.add(net);
+    }
   }
-  [-54.5, 7.5].forEach(z => {
-    [-83.5, -76.5].forEach(x => campusBox(group, '屋顶足球门立柱', x, floorY + 1.15, z, 0.10, 2.3, 0.10, white));
-    campusBox(group, '屋顶足球门横梁', -80, floorY + 2.3, z, 7.2, 0.10, 0.10, white);
-  });
+  for(const x of [-56,-72,-88]){
+    const a=FIELD_PLAN.roofBasket[0].z+14+.69,b=FIELD_PLAN.roofBasket[1].z-14-.69;
+    campusBox(group,'屋顶共用篮架联结',x,floorY+2.64,(a+b)/2,.16,.27,b-a+.12,frameTurquoise);
+  }
+  const P=FIELD_PLAN.roofPitch;
+  for(const sign of [-1,1]){
+    const z=P.z+sign*P.depth/2;
+    for(const dx of [-3,3]){
+      campusBox(group,'屋顶足球门立柱',P.x+dx,floorY+1.1,z,.10,2.2,.10,white);
+      campusBeam(group,'屋顶球门支撑',[P.x+dx,floorY+2.18,z],[P.x+dx,floorY,z+sign*1.1],.065,white);
+    }
+    campusBox(group,'屋顶足球门横梁',P.x,floorY+2.2,z,6.1,.10,.10,white);
+    const net=new THREE.Mesh(new THREE.PlaneGeometry(6,2.2),netMat);
+    net.position.set(P.x,floorY+1.1,z+sign*.5);net.rotation.x=-sign*.42;net.name='屋顶球门网';group.add(net);
+  }
   // 正面实拍为蓝色坡檐，移除旧航拍估算的南翼屋顶格架。
   const B = EAST_SCHOOL;
   [96, 100].forEach(x => {

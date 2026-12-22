@@ -4,6 +4,7 @@
     "core/runtime.js",
     "scene/campus-plan.js",
     "scene/grounds.js",
+    "scene/wind-structure.js",
     "scene/wind-rain-hall.js",
     "scene/junior-school.js",
     "scene/north-platform.js",

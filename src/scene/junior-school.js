@@ -82,7 +82,9 @@ function buildJuniorGrounds() {
     const mesh=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z1-z0),material);mesh.rotation.x=-Math.PI/2;mesh.position.set((x0+x1)/2,y+.005,(z0+z1)/2);mesh.name=name+'磨损面层';group.add(mesh);return floor;
   }
   const lowMat=new THREE.MeshLambertMaterial({map:juniorConcreteTexture(50,31,91)});
-  rectangle('白楼前低位水泥篮球场',-88,-38,-113,-82,J.lowerCourtY,lowMat);
+  // 老版低坪延伸到场馆室内，在屋檐外按原标高收口。白楼、带棚楼梯和连廊保持位置。
+  rectangle('白楼前低位水泥篮球场',WF.x1+2,-38,-113,-82,J.lowerCourtY,lowMat);
+  rectangle('低坪临风雨操场侧收边',-88,WF.x1+2,-113,WF.z0,J.lowerCourtY,lowMat);
   const topMat=new THREE.MeshLambertMaterial({map:juniorConcreteTexture(108,38,74)});
   // The notch is real geometry; its retaining wall must not close the covered stair flight.
   rectangle('高一楼前保留后侧连通院坪',-38,70,-121,-116,2.6,topMat);

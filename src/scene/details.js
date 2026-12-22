@@ -292,22 +292,22 @@ addLampPost(70, -40, 6);
   // 风雨操场：底层跑道与屋顶足球场（保留 z=0 东侧入口直行净空）
   for (let k = 0; k < 30; k++) {
     let pz = -36 + Math.random() * 72; if (Math.abs(pz) < 1.2) pz = pz < 0 ? -1.4 : 1.4;
-    addP(-100 + Math.random() * 42, 0.07, pz, Math.random() * 6.283, shirts[Math.floor(Math.random() * shirts.length)]);
+    addP(-83 + Math.random() * 19, .06, pz, Math.random() * 6.283, shirts[Math.floor(Math.random() * shirts.length)]);
   }
   for (let k = 0; k < 14; k++) {
-    addP(-100 + Math.random() * 42, WF.h + 0.55, -36 + Math.random() * 72, Math.random() * 6.283, shirts[Math.floor(Math.random() * shirts.length)]);
+    addP(-91 + Math.random() * 38, WF.h + 0.52, -76 + Math.random() * 55, Math.random() * 6.283, shirts[Math.floor(Math.random() * shirts.length)]);
   }
   // 屋顶篮球场与足球区的活动人群。
   for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) {
-    for (let k = 0; k < 6; k++) addP(-104 + c * 28 + Math.random() * 20,
-      WF.h + 0.55, 19 + r * 21 + Math.random() * 11, Math.random() * 6.283, 0xf1f2ee);
+    for (let k = 0; k < 6; k++) addP(-93.5 + r * 16 + Math.random() * 10,
+      WF.h + 0.52, -11 + c * 30.4 + Math.random() * 21, Math.random() * 6.283, 0xf1f2ee);
   }
-  for (let k = 0; k < 18; k++) addP(-101 + Math.random() * 42, WF.h + 0.55,
-    -51 + Math.random() * 56, Math.random() * 6.283, shirts[Math.floor(Math.random() * shirts.length)]);
+  for (let k = 0; k < 18; k++) addP(-93 + Math.random() * 41, WF.h + 0.52,
+    -72 + Math.random() * 47, Math.random() * 6.283, shirts[Math.floor(Math.random() * shirts.length)]);
   // 风雨操场单层活动空间
   for (let k = 0; k < 8; k++) {
     let pz = -30 + Math.random() * 60; if (Math.abs(pz) < 1.2) pz = pz < 0 ? -1.4 : 1.4;
-    addP(-62 + Math.random() * 8, 0.07, pz, Math.random() * 6.283, shirts[Math.floor(Math.random() * shirts.length)]);
+    addP(-77 + Math.random() * 10, .06, pz, Math.random() * 6.283, shirts[Math.floor(Math.random() * shirts.length)]);
   }
   // 跑道上的跑步者
   for (let k = 0; k < 24; k++) {
@@ -403,6 +403,7 @@ addLampPost(70, -40, 6);
     dm.updateMatrix();
     shadows.setMatrixAt(i, dm.matrix);
   });
+  shadows.name='行人脚下阴影';
   [legsL, legsR, torsos, armsL, armsR, heads, shadows].forEach(m => {
     m.instanceMatrix.needsUpdate = true;
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
