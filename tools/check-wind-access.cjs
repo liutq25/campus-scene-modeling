@@ -75,6 +75,47 @@ for(const sign of result['东侧直道近柱红牌']){
  assert(Math.abs(p.y-2.39)<.001&&Math.abs(s.z-.902)<.001&&Math.abs(s.y-.758)<.001&&p.x>H.front+.47);
 }
 console.log('贴墙细柱复查',sight+redChecks,'条视线，三扇外窗，两块朝跑道红牌。');
+// 一张旧地面阴影片可能悬在下沉通道内。只在真实台面轮廓裁切，并保持外侧原 UV。
+const shadowMap=get('softShadowTex'),clipShadow=get('clipSchoolPathShadow');
+const shadows=scene.children.filter(q=>q.isMesh&&!q.isInstancedMesh&&q.material.map===shadowMap);
+assert(shadows.length>0);
+function above(mesh,x,z,y){
+ const ray=new T.Raycaster(new T.Vector3(x,y+1.74,z),new T.Vector3(0,-1,0),0,1.74);
+ return ray.intersectObject(mesh,false).length>0;
+}
+const testSheet=(x,z,w,h)=>{
+ const o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial());
+ o.rotation.x=-Math.PI/2;o.position.set(x,.009,z);o.updateMatrixWorld();return o;
+};
+const dummy=testSheet(-171,57,147,20);
+const pad=G.schoolPath.end;
+const meta=dummy.geometry.parameters;
+const samples=[];
+for(let i=6;i<W.route.length;i++){
+ const a=W.route[i-1],b=W.route[i],num=Math.ceil(a.distanceTo(b)/.035);
+ for(let j=1;j<=num;j++){
+  const p=a.clone().lerp(b,j/num);
+  if(p.x>=G.schoolPath.exit)continue;
+  for(const offset of [-.23,0,.23]){
+   const v=new T.Vector3(b.z-a.z,0,a.x-b.x).normalize().multiplyScalar(offset);
+   samples.push([p.x+v.x,p.z+v.z]);
+  }
+ }
+}
+const hits=sheet=>samples.reduce((s,[x,z])=>s+Number(above(sheet,x,z,pad)),0);
+const previous=hits(dummy);
+assert(previous>900,'未覆盖阴影与二楼接廊的交集');
+assert.equal(clipShadow(dummy,W.shadowMasks,pad),true);
+assert.equal(hits(dummy),0);assert(above(dummy,-171,57,pad));
+for(const sheet of shadows)assert.equal(hits(sheet),0);
+const position=dummy.geometry.attributes.position,uv=dummy.geometry.attributes.uv;
+for(let i=0;i<position.count;i++){
+ assert(Math.abs(uv.getX(i)-.5-position.getX(i)/meta.width)<.000002);
+ assert(Math.abs(uv.getY(i)-.5-position.getY(i)/meta.height)<.000002);
+}
+const adjacent=testSheet(-146,15,22,96),untouched=adjacent.geometry;
+assert.equal(clipShadow(adjacent,W.shadowMasks,pad),false);assert.equal(adjacent.geometry,untouched);
+console.log('穿过二楼的阴影重叠复测',samples.length,'次，示例前后',previous,0,'实际残留 0。');
 const starts=get('firstPerson.starts');
 for(const k of [...Object.keys(W.starts),...Object.keys(links.starts)]){
  const p=starts[k][0],b=world.createBody(p);b.position.y=world.support(p.x,p.z,p.y+.21,p.y-.30);world.resolve(b.position);
