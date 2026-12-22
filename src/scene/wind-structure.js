@@ -205,7 +205,11 @@ function buildWindStructure(){
   for(const [j,z]of h.axis.entries()){
     if(j===7)prism('西道双柱副柱',h.west,-.04,z+1.54,.61,6.42,.511,post);
     prism('西道贴砖边柱',h.west,-.04,z,.73,6.42,.714,post);
-    if(h.openings.every(([a,b])=>z<a-.2||z>b+.2))prism('贴墙窄窗间柱',-95.67,h.cap,z,.45,6.64,.362,tile);
+    if(h.openings.every(([a,b])=>z<a-.2||z>b+.2)){
+      // 34 号 3.60–4.50 秒。此处细柱在灰窗的南侧，落在半墙上，不与内排大柱共轴。
+      if(j===26)prism('贴墙窄窗间柱',-95.62,h.cap,-72.18,.331,6.64,.25,tile);
+      else prism('贴墙窄窗间柱',-95.67,h.cap,z,.45,6.64,.362,tile);
+    }
     for(const [x,w] of [[-90.52,10.69],[xe,7.39]]){
       prism('直道上方白色横梁',x,h.bottom,z,w,h.top,.315,beam);
     }
