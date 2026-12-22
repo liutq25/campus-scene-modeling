@@ -26,19 +26,23 @@ const windSchoolWalk=(()=>{
   }
   // 半墙与入口两侧的挡墙直接夹住结构板，前坪和原地形在这里都已开洞。
   const trackY=.14,drop=(trackY-first)/p.steps;
-  // 填满跑道外缘和第一级间的 34 cm 缝。站在边线上也必须有实体支撑。
-  box('跑道与小路踏步交接石',p.start+.17,.054,z,.34,.172,W,stair);
-  // 公共仓库保留原有主场直段长度。入口收边逐点跟随该弯道，不改主场或既有道线。
-  const fan=[new THREE.Vector2(p.start+.335,-n)];
-  for(let i=0;i<=24;i++){
-    const v=n+(s-n)*i/24,curve=Math.sqrt(TRACK.RO**2-Math.max(0,v-TRACK.L/2)**2);
-    fan.push(new THREE.Vector2(-curve+.025,-v));
+  // 交接石沿跑道实际折线裁切。局部地坪若低于外沿，不能用固定宽度代替弧形接缝。
+  const line=stadiumPts(TRACK.L,TRACK.RO,30)
+    .map(pt=>new THREE.Vector2(-pt.y,-pt.x))
+    .filter(a=>a.x<0&&a.y>0).sort((a,b)=>a.y-b.y);
+  function edgeAt(v){
+    const j=line.findIndex(pt=>pt.y>=v),a=line[j-1],b=line[j];
+    if(!a||!b)throw Error('小路接缝超出跑道弧段');
+    return a.x+(b.x-a.x)*(v-a.y)/(b.y-a.y);
   }
-  fan.push(new THREE.Vector2(p.start+.335,-s));
-  const apronGeo=new THREE.ExtrudeGeometry(new THREE.Shape(fan),{depth:.158,bevelEnabled:false});
+  const section=[n,...line.filter(pt=>pt.y>n&&pt.y<s).map(pt=>pt.y),s];
+  const fan=[new THREE.Vector2(p.start,-n),
+    ...section.map(v=>new THREE.Vector2(edgeAt(v)+.003,-v)),
+    new THREE.Vector2(p.start,-s)];
+  const apronGeo=new THREE.ExtrudeGeometry(new THREE.Shape(fan),{depth:.171,bevelEnabled:false});
   apronGeo.rotateX(-Math.PI*.5);
-  const apron=new THREE.Mesh(apronGeo,stair);apron.name='入口沿跑道弧线收边';
-  apron.position.y=trackY-.159;g.add(apron);
+  const apron=new THREE.Mesh(apronGeo,stair);apron.name='跑道与小路踏步交接石';
+  apron.position.y=trackY-.172;g.add(apron);
   for(let i=0;i<p.steps;i++){
     const x=p.start-(i+.5)*p.run,y=trackY-drop*i;
     const st=box('小学部小路入口踏步',x,y-.126,z,p.run+.001,.252,W,stair);
