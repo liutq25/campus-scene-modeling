@@ -8,6 +8,7 @@
     "scene/north-platform.js",
     "scene/building-textures.js",
     "scene/building-tools.js",
+    "scene/school-stairs.js",
     "scene/north-buildings.js",
     "scene/stage-and-east.js",
     "scene/east-school-photo.js",

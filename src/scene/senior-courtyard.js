@@ -526,7 +526,7 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:1.0,z1:20.6,
     for(const sx of [-1,1]){
       const edgeX=sx<0?-22.52:-13.48,inwardDx=sx<0?0.095:-0.095;
       campusBox(bridgeGroup,'中央连廊上层纵梁',edgeX+inwardDx*0.5,ceilF-0.24,10.75,0.26,0.42,19.8,white);
-      const zSegs=sx<0?[[0.85,11.8],[14.3,20.65]]:[[0.85,20.65]];
+      const zSegs=sx<0?[[0.85,11.80],[16.71,20.65]]:[[0.85,20.65]];
       for(const [zA,zB] of zSegs){
         campusBox(bridgeGroup,'中央连廊外缘边梁',edgeX,fy-0.02,(zA+zB)/2,0.24,0.24,zB-zA,white);
         campusBox(bridgeGroup,'中央连廊外缘红砖栏板',edgeX,fy+0.52,(zA+zB)/2,0.13,0.84,zB-zA,endBrick);
@@ -631,7 +631,9 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:1.0,z1:20.6,
   campusBox(westStairGroup,'西侧主楼梯间转角灰白墙墩',C.stairX0+0.14,(courtY+bridgeTopY)/2,18.55,0.28,bridgeTopY-courtY,4.0,pierGrayMat);
   campusBox(westStairGroup,'西侧主楼梯间南侧转角墙墩',stairCX,(5.05+bridgeTopY)/2,stairZ1-0.14,stairW,bridgeTopY-5.05,0.28,pierGrayMat);
   campusBox(westStairGroup,'西侧主楼梯间北端边柱',C.stairX0+0.16,(courtY+bridgeTopY)/2,stairZ0+0.16,0.32,bridgeTopY-courtY,0.32,pierGrayMat);
-  campusBox(westStairGroup,'西侧主楼梯间内侧竖纹背景墙',C.stairX1-0.12,(5.05+bridgeTopY)/2,13.1,0.20,bridgeTopY-5.05,6.6,ribbedWallMat);
+  // 沿连廊的栏板和梯间侧墙采用同一对洞口边线。原先正对入口的通高背景墙会封死上层。
+  for(const [a,b] of [[9.8,11.80],[16.71,20.55]])
+    campusBox(westStairGroup,'西侧主楼梯间内侧竖纹墙垛',-22.68,(5.05+bridgeTopY)/2,(a+b)/2,.18,bridgeTopY-5.05,b-a,ribbedWallMat);
   campusBox(westStairGroup,'西侧主楼梯间屋面',stairCX,bridgeTopY+0.18,stairCZ,stairW+0.4,0.36,stairD+0.4,bridgeRoofMat);
   campusBox(westStairGroup,'西侧主楼梯间红檐',C.stairX0-0.12,bridgeTopY+0.52,stairCZ,0.22,0.44,stairD+0.4,bridgeRedMat);
   campusBox(westStairGroup,'西侧主楼梯间北上过梁',stairCX,midCeilY-0.25,stairZ0+0.12,stairW,0.50,0.24,white);
@@ -655,28 +657,38 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:1.0,z1:20.6,
   const posterMatA=new THREE.MeshLambertMaterial({map:makeTex(128,96,(g,w,h)=>{g.fillStyle='#c4512c';g.fillRect(0,0,w,h);g.fillStyle='#e8efe9';g.fillRect(8,22,w-16,h-30);g.fillStyle='#1f6e3d';g.fillRect(14,52,w-28,28);})});
   const posterMatB=new THREE.MeshLambertMaterial({map:makeTex(128,96,(g,w,h)=>{g.fillStyle='#2b2e30';g.fillRect(0,0,w,h);g.fillStyle='#f4f4ef';g.fillRect(8,8,w-16,h-16);g.fillStyle='#686d70';g.fillRect(18,20,w-36,48);})});
   for(let f=0;f<C.floors-1;f++){
-    const fy=courtFloorY(f),nextY=courtFloorY(f+1),half=(nextY-fy)/2,cnt=10,run=0.45;
-    if(f>0)campusBox(westStairGroup,'西侧主楼梯层间平台',-23.1,fy-0.10,15.3,1.3,0.20,8.6,floorMat);
-    campusBox(westStairGroup,'西侧主楼梯半层休息平台',-28.3,fy+half-0.10,15.3,1.4,0.20,8.6,floorMat);
-    const sfLen=Math.hypot(cnt*run,half),sfPitch=Math.atan2(half,cnt*run);
-    const wSoffitLo=campusBox(westStairGroup,'西侧楼梯斜跑混凝土底板',-23.2-cnt*run/2,fy+half/2-0.14,13.0,sfLen,0.22,2.26,white);
-    wSoffitLo.rotation.z=-sfPitch;
-    const wSoffitHi=campusBox(westStairGroup,'西侧楼梯斜跑混凝土底板',-27.7+cnt*run/2,fy+half*1.5-0.14,17.6,sfLen,0.22,2.26,white);
-    wSoffitHi.rotation.z=sfPitch;
-    if(f>=1){
-      // 图二梯井内壁居中可见的一橙绿安全牌与一黑框画（置于梯井北侧竖纹白墙与东侧内壁敞开高处，不被斜底板遮挡）
-      for(const [pz,pm] of [[14.5,posterMatA],[15.5,posterMatB]]){
-        const pst=new THREE.Mesh(new THREE.PlaneGeometry(0.64,0.48),pm);
-        pst.position.set(C.stairX1-0.24,fy+1.82,pz);pst.rotation.y=-Math.PI/2;westStairGroup.add(pst);
+    const fy=courtFloorY(f),nextY=courtFloorY(f+1),mid=(fy+nextY)/2;
+    const opts={id:'senior-center',floor:f+1,name:'中央连廊西侧梯踏步',width:2.236,count:10,outer:[-1]};
+    const near=-24.01,far=-27.49;
+    schoolStairs.flight(westStairGroup,{...opts,start:[near,fy,13.00],end:[far,mid,13.00]});
+    schoolStairs.flight(westStairGroup,{...opts,lane:1,start:[far,mid,15.48],end:[near,nextY,15.48]});
+    campusBox(westStairGroup,'西侧主楼梯层间平台',(near-22.49)/2,nextY-.10,14.23,-22.49-near,.2,5.28,floorMat);
+    campusBox(westStairGroup,'西侧主楼梯半层休息平台',(far-29.03)/2,mid-.112,14.23,far+29.03,.224,5.28,floorMat);
+    campusBox(westStairGroup,'主楼梯半层平台边梁',far-.092,mid-.186,14.23,.184,.368,5.28,white);
+    campusBox(westStairGroup,'主楼梯整层平台边梁',near+.092,nextY-.178,14.23,.184,.352,5.28,white);
+    schoolStairs.rail(westStairGroup,'西梯临空平台护栏',[-28.90,mid,11.64],[-28.90,mid,16.82]);
+    for(const z of [11.655,16.805]){
+      schoolStairs.rail(westStairGroup,'西梯半层转角栏杆',[-28.90,mid,z],[far,mid,z]);
+      schoolStairs.rail(westStairGroup,'西梯层间平台边栏',[near,nextY,z],[-22.6,nextY,z]);
+    }
+    for(const [x,v] of f?[[far,mid],[near,fy]]:[[far,mid]])
+      schoolStairs.returnRail(westStairGroup,'主梯内侧转角',[x,14.076],[x,14.404],v,(mid-fy)/10);
+    for(const [z,a] of [[11.924,11.655],[16.556,16.805]]){
+      for(const [x,v] of [[far,mid],[near,z<14?fy:nextY]]){
+        const h=v+1.016+(mid-fy)/20;
+        if(!f&&x===near&&z<14)continue;
+        for(const d of [0,-.121])campusBeam(westStairGroup,'主梯端部侧扶手接头',
+          [x,h+d,z],[x,v+1.035+d,a],d?.032:.056,schoolStairs.cap).userData.noSupport=true;
+        campusBox(westStairGroup,'主梯侧扶手转角护柱',x,v+.518,(z+a)/2,.032,1.034,.032,schoolStairs.steel);
       }
     }
-    for(let i=0;i<cnt;i++){
-      const rise=(i+1)*half/cnt,slabH=Math.min(rise,half/cnt+0.18);
-      campusBox(westStairGroup,'中央连廊西侧梯踏步',-23.2-(i+0.5)*run,fy+rise-slabH/2,13.0,run,slabH,2.3,white);
-      campusBox(westStairGroup,'中央连廊西侧梯踏步',-27.7+(i+0.5)*run,fy+half+rise-slabH/2,17.6,run,slabH,2.3,white);
+    if(f===C.floors-2)schoolStairs.rail(westStairGroup,'西梯到顶护栏',[near,nextY,11.64],[near,nextY,14.4]);
+    for(const [pz,pm] of [[10.74,posterMatA],[17.65,posterMatB]]){
+      const pst=new THREE.Mesh(new THREE.PlaneGeometry(.64,.48),pm);
+      pst.position.set(-22.58,nextY+1.62,pz);pst.rotation.y=Math.PI/2;westStairGroup.add(pst);
     }
-    campusBeam(westStairGroup,'中央西楼梯扶手',[-23.2,fy+1.0,14.25],[-27.7,fy+half+1.0,14.25],0.045,rail);
-    campusBeam(westStairGroup,'中央西楼梯扶手',[-27.7,fy+half+1.0,16.35],[-23.2,nextY+1.0,16.35],0.045,rail);
+    const lamp=new THREE.Mesh(new THREE.CylinderGeometry(.142,.151,.049,14),white);
+    lamp.name='西主梯半层转台灯';lamp.position.set(-28.27,mid-.25,14.24);westStairGroup.add(lamp);
   }
   batchStaticBoxes(bridgeGroup);batchStaticBoxes(westStairGroup);
 
