@@ -207,6 +207,17 @@ function buildWindStructure(){
         if(x===h.front){
           box('内柱红底小牌',x-.486,2.32,line,.024,.78,.77,placard);
           box('小牌白色横条',x-.501,2.09,line,.014,.063,.51,ceiling);
+          // 16.mp4 23.53 秒从东直道朝北，球场侧原牌保留。只补能对上的近侧两跨。
+          // 牌面宽高用柱边标定，沿长轴按远处侧梯和蓝色架座估计，字样未辨清。
+          if(j===6||j===8){
+            const cx=x+.481,cy=2.39,cz=line+.012;
+            box('东侧直道近柱红牌',cx,cy,cz,.019,.758,.902,placard).userData.noCollision=true;
+            const disc=new THREE.Mesh(new THREE.CircleGeometry(.134,24),ceiling);
+            disc.name='直道红牌浅色圆标';disc.rotation.y=Math.PI/2;
+            disc.position.set(cx+.012,cy+.104,cz);disc.userData.noCollision=true;g.add(disc);
+            box('直道圆标深色内带',cx+.015,cy+.095,cz,.004,.081,.218,metal).userData.noCollision=true;
+            box('直道牌面浅字色带',cx+.013,cy-.161,cz,.004,.063,.408,ceiling).userData.noCollision=true;
+          }
         }
       }
     }
