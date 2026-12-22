@@ -134,6 +134,11 @@ assert.equal(down.axis,'x');assert.equal(down.z,-45.13);
 assert(down.x1<down.x0&&nDoor[0].x>down.x0&&down.x1>nDoor[2].x);
 assert(Math.abs(nDoor[0].z-down.z)<.001&&nDoor[2].z===down.z);
 assert.deepEqual(['上段','下段','落地段'].map(part=>links.stairs['小学部北梯'+part].count),[20,32,28]);
+const lower=links.stairs['小学部南梯下段'],southEnd=links.stairs['小学部南梯落地段'];
+assert.deepEqual(['上段','下段','落地段'].map(part=>links.stairs['小学部南梯'+part].count),[21,31,28]);
+assert(lower.z1>lower.z0&&lower.width>links.stairs['小学部南梯上段'].width);
+assert(southEnd.z1>southEnd.z0&&southEnd.z1<G.schoolPath.north-1.4);
+assert(W.group.userData.route.spur.topX<southEnd.x-southEnd.width/2);
 for(const x of [-51.93,-51,-50.07]){
  const body=world.createBody(vec(x,G.hall.mezzanineY,44.31));
  for(let j=0;j<58;j++)world.move(body,0,-.04,.01);

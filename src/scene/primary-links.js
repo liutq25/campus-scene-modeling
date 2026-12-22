@@ -169,9 +169,13 @@ const primaryLinks=(()=>{
   const configs=[['north','北',-40.12,-1,-30.8,-20.4,2],['south','南',33.35,1,12.1,30.3,4]];
   for(const [id,label,c,dir,lo,hi,bays] of configs){
     const name='小学部'+label+'梯',deck=c-dir*1.31,north=id==='north';
-    const half=north?5.48:4.54,split=north?-30.36:deck-7.748;
-    const turn=north?-27.90:split-1.76,start=north?-21.634:turn-7.748;
-    const nUp=north?20:26,nDown=52-nUp;
+    // 9 号与 24 号给出的南梯外、内斜边落在不同 X，半平台之后放宽到两边柱线。
+    // 南梯在双桶旁接室内，外侧落场的最后一跑留在二楼接桥以北。
+    const half=north?5.48:5.40,split=north?-30.36:22.45;
+    const turn=north?-27.90:20.80,start=north?-21.634:14.784;
+    const nUp=north?20:21,nDown=52-nUp;
+    const west=north?inside-width/2:ledge,east=inside+width/2;
+    const center=(west+east)/2,span=east-west;
     const cross=c+1.31*dir,bottom=cross+28*.300*dir;
     const startZ=start-dir*(id==='north'?.62:.84);
     const railSide=(u,v,y,side)=>box(name+'平台矮栏',side-.08,side+.08,y,y+1.05,u,v,tile);
@@ -186,21 +190,21 @@ const primaryLinks=(()=>{
     box(name+'横接半层平台',ledge-.08,inside+width/2+.08,half-.24,half,turn,split,stone);
     for(const edge of [ledge,inside+width*.5])railSide(turn,split,half,edge);
     box(name+'半平台内侧栏墙',inside-width*.5,inside+width*.5,half-.18,half+1.04,turn-.08,turn+.08);
-    box(name+'半平台外侧栏墙',ledge,x+width*.5,half-.18,half+1.04,split-.08,split+.08);
-    descent(name+'下段',inside,split,half,deck,hall,width,nDown);
+    if(north)box(name+'半平台外侧栏墙',ledge,x+width*.5,half-.18,half+1.04,split-.08,split+.08);
+    descent(name+'下段',center,split,half,deck,hall,span,nDown);
     // 31 号可见灰色梯底和斜板，横向开口保留在脚部。外场一面以实墙保护梯底。
     box(name+'梯下侧墙',inside-1.41,inside-1.27,ground,half,turn,split,concrete);
     box(name+'场内侧端墙',inside-1.42,inside+1.42,-.10,half-.23,turn-.079,turn+.079,wall);
-    box(name+'底层封边',inside-1.4,inside-1.26,ground,hall+.13,split,deck,concrete);
+    box(name+'底层封边',west,west+.14,ground,hall+.13,split,deck,concrete);
     // 31 号 3.8 秒能透视到梯板背面。梯下凹位有铺装，外侧仅端部实墙。
-    box(name+'梯下铺装',inside-1.37,inside+1.46,hall-.146,hall,split,deck,windPaint(0x92b1ad,'concrete'));
-    box(name+'梯下封边',inside-1.39,inside-1.27,hall,1.79,split,deck,tile);
+    box(name+'梯下铺装',west+.03,inside+1.46,hall-.146,hall,split,deck,windPaint(0x92b1ad,'concrete'));
+    box(name+'梯下封边',west+.01,west+.13,hall,1.79,split,deck,tile);
     box(name+'梯底踢脚',inside+1.345,inside+1.466,hall,hall+.19,split,deck,tile).userData.noSupport=true;
     box(name+'梯底端柱',inside+1.23,inside+1.48,hall,half,split-.124,split+.124,tile);
-    runMember(name+'深色斜底',inside,split,deck,half-.341,hall-.341,width-.09,.11,concrete);
+    runMember(name+'深色斜底',center,split,deck,half-.341,hall-.341,span-.09,.11,concrete);
     // 平台侧外挑柱完结在墙后。横梁位置与两扇门宽均为推估。
     const entry=north?-45.13:c;
-    for(const offset of [-1,1]){
+    if(north)for(const offset of [-1,1]){
       const uz=entry+offset*1.125;
       box(name+'敞开门端',-95.81,-95.69,hall,hall+2.18,uz-.022,uz+.022,steel);
       for(const y of [.19,.71,1.82,2.15])
@@ -216,6 +220,11 @@ const primaryLinks=(()=>{
     if(north)tail=northTurn(name,inside,c);
     else{
       descent(name+'落地段',x,cross,hall,bottom,ground,width,28,true);
+      // 短落脚面朝场内转西，直行方向以低廊北侧的实墙收住；与小路下行梯分开。
+      box(name+'小场转向平台',ledge-.67,x+1.52,ground-.20,ground,bottom,44.77,stone);
+      box(name+'转角内衬墙',x+1.32,x+1.51,ground,1.04,bottom-.19,44.77,wall);
+      box(name+'转角止步栏板',ledge-.71,x+1.5,ground,ground+1.13,44.66,44.83);
+      box(name+'转角栏板压顶',ledge-.74,x+1.54,ground+1.13,ground+1.20,44.64,44.83,stone);
       tail=[[x,hall,c],[x,ground,bottom+.73*dir],[-105,ground,bottom+.73*dir]];
     }
     for(const s of [-1,1]){
@@ -237,8 +246,8 @@ const primaryLinks=(()=>{
       for(const u of [ledge,x+1.4])box(name+'半层承托柱',u-.113,u+.113,ground,half-.225,z-.11,z+.11);
     }
     const a1=[-93.18,hall,entry];
-    const low=[inside,hall,c],m=(turn+split)/2;
-    routes[id]=[[-96.14,roof,startZ],[x,roof,startZ],[x,half,m],[inside,half,m],low,...tail];
+    const low=[center,hall,c],m=(turn+split)/2;
+    routes[id]=[[-96.14,roof,startZ],[x,roof,startZ],[x,half,m],[center,half,m],low,...tail];
     routes[id+'Door']=north?[a1,...tail]:[a1,low,...tail];
     starts['primary-'+id]=[V(...routes[id][0]),V(...routes[id][1])];
   }
