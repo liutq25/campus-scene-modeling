@@ -38,38 +38,25 @@ const WF = CAMPUS_PLAN.hall;
   campusBox(interior,'风雨操场外挑檐底',(outerEdge+colX)/2,underY+.12,cz,outerEdge-colX,.24,d+4,colMat);
   const mezMat = new THREE.MeshLambertMaterial({ color: 0xcdc8bb });
   const railMat = new THREE.MeshLambertMaterial({ color: 0xc4c8c4 });
-  // 仅在南端连廊入口留一个局部平台，并以落地楼梯接入单层空间。
+  // 1.mp4 28.00 秒。小路口北侧是连续绿胶，校门侧外梯保留在另一面。
   const landingZ = WF.z1 - 3, landingX = WF.x1 - 3;
   campusBox(interior, '风雨操场南端局部入口平台', landingX, WF.mezzanineY - 0.12, landingZ, 6, 0.24, 6, mezMat);
   [WF.x1 - 5.7, WF.x1 - 0.3].forEach(x => [WF.z1 - 5.7, WF.z1 - 0.3].forEach(z =>
     campusBox(interior, '南端局部平台落地柱', x, (WF.mezzanineY - 0.24) / 2, z,
       0.28, WF.mezzanineY - 0.24, 0.28, colMat)));
-  const steps = 26, tread = 0.28, stairTopZ = WF.z1 - 6;
-  for (let i = 0; i < steps; i++) {
-    const top = 0.06 + (WF.mezzanineY - 0.06) * (i + 1) / steps;
-    const z = stairTopZ - (steps - i - 0.5) * tread;
-    campusBox(interior, '南端局部平台实体踏步', landingX, (top + 0.06) / 2, z, 2.6, top - 0.06, tread, whiteMat2).userData.stair={index:i+1,topY:top};
-  }
-  [-1, 1].forEach(side => {
-    const x = landingX + side * 1.43;
-    campusBeam(interior, '南端局部平台楼梯扶手', [x, 1.12, stairTopZ - steps * tread],
-      [x, WF.mezzanineY + 1.06, stairTopZ], 0.055, railMat);
-    for (let i = 0; i <= steps; i += 2) {
-      const z = stairTopZ - (steps - i) * tread;
-      const y = 0.06 + (WF.mezzanineY - 0.06) * i / steps;
-      campusBox(interior, '南端楼梯栏杆立柱', x, y + 0.53, z, 0.045, 1.06, 0.045, railMat);
-    }
+  const stairTopZ=WF.z1-6;
+  // 原多设梯段处靠走道有完整边栏，不能从悬空平台再走入场地。
+  for(const h of [.55,1.06])campusBeam(interior,'南端平台北缘连续栏杆',
+    [landingX-2.9,WF.mezzanineY+h,stairTopZ],[landingX+2.9,WF.mezzanineY+h,stairTopZ],.055,railMat);
+  for(const dx of [-1.45,0,1.45])
+    campusBox(interior,'南端平台北缘栏柱',landingX+dx,WF.mezzanineY+.53,stairTopZ,.046,1.06,.046,railMat);
+  [-1,1].forEach(side=>{
     const edgeX = landingX + side * 2.9;
     [0.55, 1.06].forEach(h => campusBeam(interior, '局部平台侧栏杆',
       [edgeX, WF.mezzanineY + h, WF.z1 - 6], [edgeX, WF.mezzanineY + h, WF.z1], 0.055, railMat));
     for (let z = WF.z1 - 6; z <= WF.z1; z += 1.5)
       campusBox(interior, '', edgeX, WF.mezzanineY + 0.53, z, 0.045, 1.06, 0.045, railMat);
-    [0.55, 1.06].forEach(h => campusBeam(interior, '局部平台北侧栏杆',
-      [landingX + side * 1.43, WF.mezzanineY + h, WF.z1 - 6],
-      [edgeX, WF.mezzanineY + h, WF.z1 - 6], 0.055, railMat));
   });
-  // 南段斜梯外缘贴一块白色栏板，内侧开口留给楼梯。
-  campusBox(interior,'南端斜梯外缘贴砖栏板',-49.48,2.08,40.26,.19,4.14,5.48,colMat);
   campusBox(interior,'端部平台短白栏板',-48.19,4.72,46,.23,.78,5.98,whiteMat2);
   // 绿胶一侧保留整片场地，撤去和视频中的边线、柱脚重叠的木长椅。
   batchStaticBoxes(interior);

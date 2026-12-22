@@ -122,6 +122,18 @@ for(const k of [...Object.keys(W.starts),...Object.keys(links.starts)]){
  assert(b.position.distanceTo(p)<.04,k+' 落点异常');
 }
 const vec=(...a)=>new T.Vector3(...a);
+const hall=scene.getObjectByName('风雨操场单层空间与南端入口平台'),ends={};
+hall.traverse(o=>{
+ if(!o.isMesh||o.userData.renderBatch)return;
+ for(const q of o.userData.parts||[o])ends[q.name]=(ends[q.name]||0)+1;
+});
+for(const k of ['南端局部平台实体踏步','南端楼梯栏杆立柱','南端局部平台楼梯扶手','南端斜梯外缘贴砖栏板'])assert.equal(ends[k]||0,0,k);
+assert.equal(ends['南端平台北缘连续栏杆'],2);
+for(const x of [-51.93,-51,-50.07]){
+ const body=world.createBody(vec(x,G.hall.mezzanineY,44.31));
+ for(let j=0;j<58;j++)world.move(body,0,-.04,.01);
+ assert(body.grounded&&body.position.z>43.22&&body.position.z<43.4,'平台栏杆没有挡住行人');
+}
 const routes=[];
 function travel(label,points,levels){
  const b=world.createBody(points[0]),p=b.position;
@@ -149,7 +161,7 @@ travel('弯道至小学部二楼',[vec(-38,.14,G.schoolPath.z),...W.route],6);
 travel('篮球区实际转向路线',[W.starts['wind-court'][0],vec(-81.59,.06,22.5),vec(-72,.06,22.5),vec(-72,.06,-84.5)],0);
 for(const off of [-1.18,1.18])travel('沿墙 '+off,W.route.slice(0,7).map(q=>q.clone().add(vec(0,0,off))),6);
 for(const x of [-82,-71])travel('桥下 '+x,[vec(x,-5.4,-95),vec(x,-5.4,49)],0);
-for(const [k,n]of Object.entries({north:80,south:80,northDoor:28,southDoor:28,gate:50,hall:26,ramp:0}))
+for(const [k,n]of Object.entries({north:80,south:80,northDoor:28,southDoor:28,gate:50,hall:0,apron:0,ramp:0}))
  travel(k,links.routes[k],n);
 for(const [i,[,,line,w]]of H.tracks.entries())for(let k=0;k<5;k++){
  const x=line+(k+.5)*w;travel((i?'东':'西')+(k+1),[vec(x,.06,-96),vec(x,.06,28)],0);
@@ -165,5 +177,5 @@ for(const z of H.courts){
 }
 // 沿墙窄边道正反各走一遍，防止低处柱脚把红窗到灰窗的直路堵死。
 travel('红窗至灰窗边道',[vec(-94.88,.06,-61.68),vec(-94.88,.06,-81.52)],0);
-assert.equal(routes.length,30);assert.equal(stops,12);
+assert.equal(routes.length,31);assert.equal(stops,12);
 console.log('风雨操场和小路',routes.length,'组往返',stops,'处架座',routes.reduce((a,v)=>a+v.ticks,0),'步行更新。');

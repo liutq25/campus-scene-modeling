@@ -222,7 +222,9 @@ const primaryLinks=(()=>{
   runMember('校门外梯下口小雨棚',gate,foot,foot+1.65,8.52,8.52,3.36,.216,shade);
   const midZ=(join+leave)/2;
   routes.gate=[[gate,roof,head-1],[gate,mid,midZ],[gate,-.02,foot+1]];
-  routes.hall=[routes.gate[1],[-51,mid,midZ],[-51,mid,45.5],[-51,.06,34.5]];
+  // 校门上层通廊在横栏前结束。场内绿带与之分层，分别可步行。
+  routes.hall=[routes.gate[1],[-51,mid,midZ],[-51,mid,45.5],[-51,mid,43.75]];
+  routes.apron=[[-51,.092,33.60],[-51,.092,39.81],[-51,.092,42.52],[-49.73,.092,42.52]];
   starts['primary-gate']=[V(...routes.gate[0]),V(...routes.gate[2])];
   for(const [id,r]of Object.entries(routes))routes[id]=r.map(p=>V(...p));
   starts['primary-ramp']=[routes.ramp[0],routes.ramp[2]];
