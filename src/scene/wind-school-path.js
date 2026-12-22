@@ -9,7 +9,7 @@ const windSchoolWalk=(()=>{
   const cover=windPaint(0xb7a99a,'concrete',0x2c2720),stair=windPaint(0xc8c2b6,'concrete',0x31302c);
   const rail=windPaint(0x797770,'metal'),iron=windPaint(0x4a4c4b,'metal');
   const edge=windPaint(0xc9b897,'polishedStone',0x463327),tread=windPaint(0x8d8675,'paint');
-  const warm=windPaint(0xdcd3bd,'paint',0x705c3e),red=windPaint(0x8d4341,'paint');
+  const warm=windPaint(0xf7f1eb,'paint',0x8b837a),red=windPaint(0x8d4341,'paint');
   const box=(name,...a)=>campusBox(g,name,...a);
   const {north:n,south:s,z,door,exit,first}=p,W=s-n;
   const landing=p.start-p.steps*p.run;
@@ -71,11 +71,12 @@ const windSchoolWalk=(()=>{
     c.putImageData(b,0,0);
     // 北面开口低，直段只有两端正面采光，中心按遮蔽渐暗。
     const dim=c.createLinearGradient(0,0,0,h);
-    for(const [a,v]of [[0,.01],[.085,.19],[.26,.44],[.76,.56],[.97,.24],[1,.14]])
+    for(const [a,v]of [[0,.01],[.085,.103],[.26,.195],[.76,.239],[.97,.15],[1,.104]])
       dim.addColorStop(a,'rgba(24,20,19,'+v+')');
     c.fillStyle=dim;c.fillRect(0,0,w,h);
   });
-  const stone=new THREE.MeshLambertMaterial({map:fleck,emissive:0x28241e});
+  const stone=new THREE.MeshLambertMaterial({map:fleck,emissive:0x372d26});
+  const jamb=windPaint(0xece0c9,'paint',0x301e0d),beamFinish=windPaint(0xf6eddf,'paint',0x443730);
   const floorTex=new THREE.Mesh(new THREE.PlaneGeometry(Math.hypot(length,Y-first),W),stone);
   const uv=floorTex.geometry.attributes.uv;
   for(let j=0;j<uv.count;j++){const a=uv.getX(j);uv.setXY(j,uv.getY(j),1-a);}
@@ -88,8 +89,11 @@ const windSchoolWalk=(()=>{
     const x0=door,x1=p.start;
     box('下沉口两侧挡沿',(x0+x1)*.5,-.531,sideZ,x1-x0,1.432,.202,post).userData.noSupport=true;
     box('侧沿压顶',(x0+x1)*.5,.208,sideZ,x1-x0,.054,.22,cold).userData.noSupport=true;
-    for(const h of [.56,1.01])box('入口金属护栏横管',(x0+x1)/2,h,sideZ,x1-x0,.038,.042,rail).userData.noSupport=true;
-    for(let i=0;i<=18;i++)box('小路栏杆竖管',x0+(x1-x0)*i/18,.625,sideZ,.025,.789,.025,rail);
+    // 外栏收在门垛外侧，照片里瓷砖包边完整，竖管不从门洞正前方横穿。
+    const ironZ=sideZ+side*.198;
+    box('下沉口外侧支承条',(x0+x1)/2,.125,ironZ-side*.075,x1-x0,.175,.202,post);
+    for(const h of [.56,1.01])box('入口金属护栏横管',(x0+x1)/2,h,ironZ,x1-x0,.038,.042,rail).userData.noSupport=true;
+    for(let i=0;i<=18;i++)box('小路栏杆竖管',x0+(x1-x0)*i/18,.625,ironZ,.025,.831,.025,rail);
     const topA=first+1.392,topB=side<0?.268:Y+1.392;
     // 墙脚沿缓坡板底收齐，不让薄饰缝或墙体垂出下方车道。
     const profile=new THREE.Shape([new THREE.Vector2(door,first-.258),new THREE.Vector2(exit,Y-.258),
@@ -108,12 +112,15 @@ const windSchoolWalk=(()=>{
   box('南端长孔口上沿',-75.55,1.221,n-.246,41.3,.087,.112,cold);
   box('南端长孔口下沿',-75.55,.343,n-.188,41.3,.135,.241,cold);
   const wireTex=makeTex(48,48,(c,w,h)=>{
-    c.clearRect(0,0,w,h);c.fillStyle='#464644';c.fillRect(0,0,1.9,h);c.fillRect(0,0,w,1.9);
-  },[length/.052,1.03/.052]);
+    c.clearRect(0,0,w,h);c.fillStyle='#60584d';c.fillRect(0,0,2.24,h);c.fillRect(0,0,w,2.24);
+  },[length/.067,1.03/.067]);
   const lattice=new THREE.Mesh(new THREE.PlaneGeometry(length,1.03),
-    new THREE.MeshLambertMaterial({map:wireTex,side:THREE.DoubleSide,alphaTest:.28}));
+    new THREE.MeshLambertMaterial({map:wireTex,side:THREE.DoubleSide,transparent:true,depthWrite:false}));
   lattice.position.set((door+exit)/2,.877,s+.062);lattice.name='小路南侧金属防护网';g.add(lattice);
-  box('小路南侧网后贴砖墙',(door+exit)/2,1.03,s+.315,length,2.41,.14,cold);
+  const netBacking=windPaint(0xdfd4bc,'paint',0x332f24);
+  box('小路南侧网后贴砖墙',(door+exit)/2,1.03,s+.315,length,2.41,.14,netBacking);
+  // 照片中网格位于浅色上楣和窗台之间，第一跨中段有一根深色竖框。
+  for(const h of [.399,1.092])box('小路网片边框',(door+exit)/2,h,s+.05,length,.025,.024,iron);
   box('低通道白色天花',(door+exit)/2,1.61,z,length,.236,W+.49,plaster);
   // 上方与室内南端低长孔、护栏及路侧实墙是一组实体，留出光带。
   for(const sideZ of [n-.125,s+.125]){
@@ -138,26 +145,38 @@ const windSchoolWalk=(()=>{
         box('南端低带横栏',x+pitch/2,2.365,sideZ,pitch,.055,.075,rail);
       }
     }
+    if(j<11)box('小路网片中竖框',x-pitch*.5,.741,s+.039,.029,.711,.03,iron);
+    if(j>0&&j<11)for(const side of [-1,1]){
+      const q=z+side*(W/2-.01);
+      box('小路挂梁下柱肚',x,.775,q,.34,.85,.19,jamb);
+      box('低廊横梁转角压条',x-.003,1.271,z+side*(W/2-.128),.343,.402,.064,jamb);
+    }
     const bottom=j===0?first+p.clear:1.069;
-    box(j===0?'通道入口贴砖门楣':'小路横梁',j===0?x-.132:x,(1.662+bottom)/2,z,j===0?.334:.311,1.662-bottom,W+.93,j===0?post:plaster);
+    box(j===0?'通道入口贴砖门楣':'小路横梁',j===0?x-.132:x,(1.662+bottom)/2,z,j===0?.334:.311,1.662-bottom,W+.93,j===0?post:beamFinish);
     if(j<11&&j%2===0){
-      box('通道细长灯具背板',x-pitch*.43,1.468,z,.151,.06,1.03,rail);
-      box('通道条灯',x-pitch*.43,1.436,z,.086,.04,.999,warm);
+      // 入口原图缩至 1008 像素，第一盏横条灯约在 x=455–586、y=97–105。
+      const u=x-pitch*.50;
+      box('通道细长灯具背板',u,1.447,z-.086,.139,.065,1.038,stair);
+      box('通道条灯',u,1.404,z-.086,.082,.029,.995,warm);
     }
   }
   for(const sign of [-1,1]){
     box('小路贴砖入口门框',door-.132,.313,z+sign*(W/2+.207),.337,2.712,.414,post);
     box('小路门框内角瓷条',door-.119,.047,z+sign*(W/2+.018),.40,2.18,.043,cold);
+    // 门边从腰墙压顶收到第一道纵梁下，内缘在浅色门套之后缩窄约 6 cm。
+    box('低梁入口窗边竖框',door-.241,.775,z+sign*(W/2-.004),.279,.781,.121,jamb);
+    box('门框入墙包角',door+.027,.047,z+sign*(W/2+.175),.063,2.18,.353,post);
   }
-  box('入口侧小开关盒',door+.176,.306,s-.112,.121,.08,.147,edge);
+  box('入口侧小开关盒',door-.049,.361,s-.022,.088,.089,.138,edge);
+  box('入口开关盒浅面板',door-.002,.362,s-.017,.014,.071,.104,jamb);
   // 文字逐字照录门楣，没有把照片本身做成门洞。
   const sign=makeTex(1024,128,(c,w,h)=>{
     c.clearRect(0,0,w,h);c.fillStyle='#b71418';c.textAlign='center';c.textBaseline='middle';
     c.font='bold 84px "Microsoft YaHei", sans-serif';
     for(const [i,ch] of [...'禁止跳跃小心碰头'].entries())c.fillText(ch,w*.09+i*112+(i>=4?64:0),h*.51);
   });
-  const label=new THREE.Mesh(new THREE.PlaneGeometry(2.64,.27),new THREE.MeshLambertMaterial({map:sign,emissive:0x690000,alphaTest:.35,side:THREE.FrontSide}));
-  label.name='禁止跳跃 小心碰头';label.position.set(door+.048,1.302,z-.12);label.rotation.y=Math.PI/2;
+  const label=new THREE.Mesh(new THREE.PlaneGeometry(2.583,.288),new THREE.MeshLambertMaterial({map:sign,emissive:0x690000,alphaTest:.35,side:THREE.FrontSide}));
+  label.name='禁止跳跃 小心碰头';label.position.set(door+.048,1.289,z-.037);label.rotation.y=Math.PI/2;
   label.userData.noCollision=true;g.add(label);
 
   // 西南转角。9 号 57.53 秒能区分架空连廊、栏板和从下面穿出的落地梯。
