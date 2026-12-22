@@ -155,3 +155,26 @@ const schoolStairs=(()=>{
   }
   return {flight,flights,point,rail,returnRail,placement,stone,white,steel,cap};
 })();
+
+// 正门侧主梯只占西花带靠第二排的一角，先确定退边，再排灌木、修剪临梯枝梢。
+function seniorStairBed(C){
+  const cutX=C.stairX0-.71,cutZ=9.20;
+  const outside=(x,z,r)=>x>C.bridgeX1||x+r<=cutX+.18||z+r<=cutZ+.18;
+  function trimBranches(tree){
+    const x=tree.position.x;
+    if(x>=C.stairX0||x<=C.stairX0-4.2)return;
+    tree.updateMatrix();
+    const inv=tree.matrix.clone().invert(),pos=tree.geometry.attributes.position;
+    const q=new THREE.Vector3(),edge=C.stairX0-.5;
+    let trim=null;
+    for(let k=0;k<pos.count;k++){
+      q.fromBufferAttribute(pos,k).applyMatrix4(tree.matrix);
+      if(q.z<cutZ+.26||q.x<edge)continue;
+      if(!trim)trim=tree.geometry.clone();
+      q.x=edge+.242*Math.tanh((q.x-edge)/.242);
+      q.applyMatrix4(inv);trim.attributes.position.setXYZ(k,q.x,q.y,q.z);
+    }
+    if(trim){trim.computeVertexNormals();trim.computeBoundingSphere();tree.geometry=trim;}
+  }
+  return {cutX,cutZ,outside,trimBranches};
+}

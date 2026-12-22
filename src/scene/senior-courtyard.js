@@ -380,7 +380,13 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:1.0,z1:20.6,
   });
   [trunks,branches,crowns,leaves].forEach(mesh=>{mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;group.add(mesh);});
   // 照片中的球形矮灌木分布在树下，控制高度以保持底层步道可见。
+  const stairBed=seniorStairBed(C);
   const shrubPoints=[];[-42,-36,-33,-7,0,8,21,33,42].forEach((x,i)=>[4.2,8.4,12.8,17.0].forEach((z,j)=>shrubPoints.push([x+(j%2?1.1:0),z,(i+j)%3])));
+  // 种植点按灌木半径与楼梯边线复核，边界外原有植株保留。
+  for(let j=shrubPoints.length-1;j>=0;j--){
+    const [x,z]=shrubPoints[j];
+    if(!stairBed.outside(x,z,1.34))shrubPoints.splice(j,1);
+  }
   const shrubs=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,2),new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true}),shrubPoints.length);
   shrubs.name='银杏树下黄绿与紫叶矮灌木';
   shrubPoints.forEach(([x,z,k],i)=>{dummy.position.set(x,courtY+0.62,z);dummy.rotation.set(0,i,0);dummy.scale.set(1.15,0.65,1.0);dummy.updateMatrix();shrubs.setMatrixAt(i,dummy.matrix);
@@ -418,6 +424,10 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:1.0,z1:20.6,
     for(let gx=bx0;gx<=bx1;gx+=0.62)for(let gz=zBand[0];gz<=zBand[1];gz+=0.62){
       tuftCoords.push([gx+(rand()-.5)*.28,gz+(rand()-.5)*.28,0.82+rand()*0.38,rand()*Math.PI*2]);
     }
+  }
+  for(let j=tuftCoords.length-1;j>=0;j--){
+    const [x,z,sc]=tuftCoords[j];
+    if(!stairBed.outside(x,z,.38*sc))tuftCoords.splice(j,1);
   }
   const mondoGrass=new THREE.InstancedMesh(tuftGeo,tuftMat,tuftCoords.length);
   mondoGrass.name='花圃密植麦冬草丛';
