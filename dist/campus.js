@@ -8036,6 +8036,9 @@ const primaryCourt=(()=>{
   // 圆柱和周圈方柱在不同的轴线上。中排间距按 14 与 18 号相反方向的篮板和柱脚估计。
   const axes=[-18,-9,0,9,18],posts=[-15.5,-12.4,-9.3,-6.2,-3.1,0,3.1,6.2,9.3,12.4,15.5];
   const columnTop=upper-.45;
+  // 临跑道的柱脚和半墙位于外廊下，内脸只收到开口的散射光。
+  const sheltered=paint(0xd5d0c6,'tile');
+  sheltered.userData.windBounce='primaryJamb';
   const roundMat=paint(0xe4e3dd,'paint');
   const circle=new THREE.CylinderGeometry(.392,.4,columnTop-lower,28);
   for(const u of axes){
@@ -8048,7 +8051,7 @@ const primaryCourt=(()=>{
     wall('夹层横向承重梁',u-.225,Math.min(u+.225,edge),upper-1.27,columnTop,-15.74,15.74,tile).userData.noSupport=true;
   }
   for(const v of posts){
-    post('夹层临跑道小砖方柱',edge-.21,v,.42,.424,lower-.03,columnTop).userData.noSupport=true;
+    post('夹层临跑道小砖方柱',edge-.21,v,.42,.424,lower-.03,columnTop,sheltered).userData.noSupport=true;
     const major=Math.abs(v)>14||v===0;
     const down=major?1.31:.90;
     wall(major?'下场纵向主梁':'下场小横肋',xmin,edge,upper-down,columnTop,v-(major?.24:.132),v+(major?.24:.132),white);
@@ -8138,7 +8141,7 @@ const primaryCourt=(()=>{
   const roofFloor=deck('并列球场面层',upper,paint(0x379f72,'paint'));
   // 两次反向拍摄可见不同的柱距和墙垛。台阶宽度按各自折角与柱脚推估。
   for(const [a,b] of [[posts[0],mouths[0][0]],[mouths[0][1],mouths[1][0]],[mouths[1][1],posts.at(-1)]]){
-    wall('下场东边半墙',edge-.25,edge,lower-.07,street+.12,a,b,tile);
+    wall('下场东边半墙',edge-.25,edge,lower-.07,street+.12,a,b,sheltered);
     wall('下场东边墙帽',edge-.28,edge+.022,street+.12,street+.183,a,b,gray);
   }
   // 14 号近口连续九道浅色前沿，18 号另一边可见整片灰踏面和较深踢面。
@@ -8151,7 +8154,7 @@ const primaryCourt=(()=>{
     for(const [l,r] of [[a-.126,a],[b,b+.126]]){
       // 整块侧墙占用的宽度也要从路板扣除，内部不能残留可站立的暗台阶。
       // 入口贴砖矮墙在阶口转入，外缘与侧路压顶留平，邻接第一步处截止。
-      wall('宽阶侧路收边墙',edge,entryTop-tread,lower-.02,street+.12,l,r,tile).userData.noSupport=true;
+      wall('宽阶侧路收边墙',edge,entryTop-tread,lower-.02,street+.12,l,r,sheltered).userData.noSupport=true;
       wall('宽阶侧墙沿边',edge+.022,entryTop-tread,street+.12,street+.183,l-.012,r+.012,gray);
     }
     for(let i=0;i<rises;i++){
@@ -8445,6 +8448,17 @@ function primaryCourtLight(type){
     reflectedLight.indirectDiffuse+=material.diffuseColor*vec3(1.,.982,1.015)*covered*
       (.049+.39*edgeLight)*(1.-ceiling*.92);
   `;
+  if(type==='primaryJamb')return shader+`
+    vec2 wallFacing=localAxis*normalize(vCampusWNormal).xz;
+    float insideFace=smoothstep(-.28,.79,-wallFacing.x);
+    float pierEnd=smoothstep(.25,.80,wallFacing.y);
+    float nearFloor=1.-smoothstep(.08,1.75,above);
+    float rebound=1.-(.13+.44*insideFace+.31*pierEnd+.083*nearFloor)*covered;
+    reflectedLight.directDiffuse*=max(.15,rebound*.75);
+    reflectedLight.directSpecular*=.22;
+    reflectedLight.indirectSpecular*=.43;
+    reflectedLight.indirectDiffuse*=max(.16,rebound);
+  }`;
   if(type!=='primaryFloor')return shader+'}';
   return shader+`
     vec3 ray=normalize(vCampusSurface-cameraPosition);
