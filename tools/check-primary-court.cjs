@@ -109,6 +109,39 @@ for(let x=-26;x<26;x+=1.5)for(let z=-14;z<15;z+=1.5){
  assert(plan.inside(p.x,p.z)&&get('belowSportsDeck')(p.x,p.z));
  fail(Math.abs(world.support(p.x,p.z,-5.93,-6.32)-plan.lower)<.033,'地坪缺失',x,z);
 }
+// 三列连续测脚下高度并向上取相交面。测廊面、廊底、檐下横托，不以配置里的标高代替实际相交。
+const profile=report.layout.gallery,{spans,deck}=profile;
+assert.equal(spans.length,4);assert.equal(deck[1],deck[2]);assert.equal(deck[1],report.layout.half);
+assert(deck[3]-deck[0]>1.95&&deck[3]-deck[0]<2.2);
+const upRay=new T.Raycaster(),above=[],below=[];
+C.group.traverse(o=>{
+ if(!o.isMesh||o.userData.renderBatch)return;
+ if(o.name==='夹层侧廊承重板')below.push(o);
+ if(o.name==='夹层临路薄檐'||o.userData.parts?.some(p=>p.name==='夹层檐口横托'))above.push(o);
+});
+assert.equal(below.length,1);assert(above.length>1);
+const heightAt=z=>deck[1]+(z<spans[1]?z-spans[1]:z>spans[2]?z-spans[2]:0)*.055;
+const samples={walk:0,under:0,minHead:99,minUnder:99,error:0};
+for(const u of [28.85,29.025,29.2])for(let j=0;j<=196;j++){
+ const z=-19.7+.199*j;
+ for(const deckPass of [true,false]){
+  const y=deckPass?heightAt(z):plan.street,p=C.world(u,y,z);
+  const y0=world.support(p.x,p.z,y+.05,y-.12);
+  fail(Number.isFinite(y0)&&Math.abs(y-y0)<.002,'廊板支承',u,z,y,y0);
+  samples.error=Math.max(samples.error,Math.abs(y-y0));
+  upRay.set(p,V(0,1,0));
+  const first=upRay.intersectObjects(deckPass?above:below,false)[0];
+  fail(first&&first.distance>2.22,'横廊净空',u,z,deckPass,first?.distance);
+  const field=deckPass?'minHead':'minUnder';
+  samples[field]=Math.min(samples[field],first?.distance??0);
+  samples[deckPass?'walk':'under']++;
+ }
+}
+report.gallery=samples;
+for(const z of [-18.4,-11.1,-2.5,6,15.25])for(const s of [-1,1]){
+ const from=C.world(29.025,heightAt(z),z);
+ bump('坡廊侧推 '+z+' '+s,from,C.world(29.025+s*1.27,from.y,z));
+}
 if(process.argv[3])fs.writeFileSync(path.resolve(process.argv[3]),JSON.stringify(report,null,1)+'\n');
 assert.equal(hash(),report.app);
 console.log('夹层往返',report.routes.length,'碰撞',report.barriers.length,'异常',report.issues.length);
