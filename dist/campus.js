@@ -8270,6 +8270,17 @@ const primaryCourt=(()=>{
     B('共柱背板连接板',x,lower+3.053,1.401*sign,.218,.196,.12,blue);
     goal('下场共柱',x,lower,1.5*sign,sign,mount,true);
   }
+  // 仅近宽阶的圆柱在两个方向上均能读到红色小块。沿柱面贴合，不杜撰文字。
+  // 柱体本身承接碰撞，红块仅高出饰面约两毫米。
+  for(const [side,dir,h,color] of [[-1,Math.PI-.035,1.992,0xbd7970],[1,.195,1.956,0xc75e68]]){
+    const arc=.668,patch=new THREE.CylinderGeometry(.4,.4,.18,10,1,true,dir-arc/2,arc);
+    const m=paint(color,'paint');
+    const label=new THREE.Mesh(patch,m);
+    label.name=side<0?'共柱朝宽阶红色标识':'共柱反向红色标识';
+    label.position.set(nearEntrance.axis,lower+h,0);
+    label.userData.noCollision=true;
+    g.add(label);
+  }
   for(const x of ends)for(const sign of [-1,1]){
     H('下场端架横臂',[x,lower+3.278,-15.34*sign],[x,lower+3.278,-14.08*sign],.112,back);
     H('下场端架支撑',[x,lower+2.46,-15.34*sign],[x,lower+3.273,-14.12*sign],.091,iron);
