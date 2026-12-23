@@ -3,13 +3,14 @@ const primaryWalk=(()=>{
   const W=windSchoolWalk,L=primaryLinks,C=primaryCourt,Q=PRIMARY_COURT;
   const v=(...p)=>new THREE.Vector3(...p);
   const spur=W.direct,lower=Q.lower,entry=C.routes.northEntry;
+  const {cutouts,rises}=C.group.userData.layout;
   const paths={
     'court-apron':L.routes.apron,
     'court-corner':[v(-97.55,-1.52,46.69),...spur.slice(6)],
     'court-field':spur.slice(6,11).reverse(),
     'court-side':entry,
     'court-lower':[C.world(14.97,lower,-10.35),C.world(17.9,lower,-1.63),
-      C.world(20.84,lower,-1.63),C.world(20.84,lower,4.65),...C.routes.southEntry.slice(0,3).reverse()],
+      C.world(20.84,lower,-1.63),C.world(20.84,lower,cutouts[1]),...C.routes.southEntry.slice(0,3).reverse()],
     'court-upper':C.routes.toRoof.slice(5).reverse()
   };
   const labels={
@@ -34,12 +35,12 @@ const primaryWalk=(()=>{
   const walks={
     direct:{start:'wind-route',list:spur,levels:26},
     gallery:{start:'wind-route',list:W.route,levels:6},
-    fieldToCourt:{start:'wind-route',list:reach,levels:40},
+    fieldToCourt:{start:'wind-route',list:reach,levels:26+2*rises},
     roof:{start:'court-side',list:C.routes.toRoof,levels:42},
     hall:{start:'court-side',list:C.routes.toGallery,levels:21}
   };
   for(const [key,list]of Object.entries(paths)){
-    const levels=({'court-corner':20,'court-field':20,'court-side':7,'court-lower':7})[key]||0;
+    const levels=({'court-corner':20,'court-field':20,'court-side':rises,'court-lower':rises})[key]||0;
     walks[key]={start:key,list,levels};
   }
   for(const key of ['north','south']){

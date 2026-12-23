@@ -141,7 +141,11 @@ assert.equal(parts['西场侧梯踏步'],42);assert.equal(parts['夹层临场长
 for(const [label,count]of [['下场共柱',6],['下场端线',4],['上场',6]]){
  for(const part of ['透明背板','篮圈','篮网'])assert.equal(parts[label+part],count);
 }
-assert.equal(parts['夹层入口宽阶'],14);assert.equal(parts['下场承重圆柱'],5);assert.equal(parts['夹层临跑道小砖方柱'],11);
+assert.equal(parts['夹层入口宽阶'],18);assert.equal(report.layout.rises,9);
+assert.equal(parts['宽阶侧路收边墙'],4);
+assert.deepEqual(Array.from(report.layout.mouths,r=>Array.from(r)),[[-5.956,-3.66],[.234,2.664]]);
+assert(Math.abs(report.layout.entryTop-28.62)<.00001);
+assert.equal(parts['下场承重圆柱'],5);assert.equal(parts['夹层临跑道小砖方柱'],11);
 assert.equal(scene.getObjectByName('夹层下场绿色面层').position.y,plan.lower);
 assert.equal(scene.getObjectByName('并列球场面层').position.y,plan.upper);
 for(let x=-26;x<26;x+=1.5)for(let z=-14;z<15;z+=1.5){

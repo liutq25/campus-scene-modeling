@@ -54,7 +54,11 @@ function steps(label,count,axis,sign,expected,split=false,override){
  }
  const high=bodies[0],last=bodies.at(-1);
  near(high[1],expected[0]);near(last[1],expected[1]);
- assert(Math.max(...rise)<.204&&Math.min(...rise)>.135);
+ if(label==='下场北口'||label==='下场南口'){
+  assert.equal(count,9);
+  for(const h of rise)near(h,1.085/9);
+  for(const d of run)near(d,.300);
+ }else assert(Math.max(...rise)<.204&&Math.min(...rise)>.135);
  report.flights[label]={count,first:high,last,rise:[Math.min(...rise),Math.max(...rise)],run:[round(Math.min(...run)),round(Math.max(...run))]};
 }
 for(const [side,sign,a,mid,b]of [['北',-1,20,5.65,32],['南',1,21,5.26,31]]){
@@ -75,8 +79,8 @@ boxes('小路直梯白色斜栏板',2,p=>railEnds.push(p.x));
 near(Math.min(...railEnds),-111.8);
 report.corner={foot:round(foot),last:round(last),wall:round(Math.min(...railEnds))};
 steps('西场侧梯踏步',42,2,-1,[2.36,-4.945+7.305/42],true);
-const entry=boxes('夹层入口宽阶',14).sort((a,b)=>a[2]-b[2]);
-for(const [i,label]of ['北口','南口'].entries())steps('下场'+label,7,0,-1,[-4.945,-6.03+1.085/7],false,entry.slice(i*7,i*7+7));
+const entry=boxes('夹层入口宽阶',18).sort((a,b)=>a[2]-b[2]);
+for(const [i,label]of ['北口','南口'].entries())steps('下场'+label,9,0,-1,[-4.945,-6.03+1.085/9],false,entry.slice(i*9,i*9+9));
 for(const [label,top]of [['并列球场面层',2.36],['夹层下场绿色面层',-6.03],['西侧小运动场面层',-4.92],['西场侧梯半层接廊',-1.2925],['小路转角平台',-1.52],['小学部二楼走廊承重板',-1.52]]){
  const pts=boxes(label,1);near(pts[0][1],top);
  report.floor[label]=pts[0][1];
@@ -104,6 +108,6 @@ report.gallery={
  eave:profile('夹层临路檐口白边',[-20.129,19.849],[1.463292,3.542148],-.142,.142)
 };
 report.total=Object.values(report.flights).reduce((n,r)=>n+r.count,0);
-assert.equal(report.total,236);
+assert.equal(report.total,240);
 if(process.argv[3])fs.writeFileSync(process.argv[3],JSON.stringify(report,null,1)+'\n');
 console.log('导出实物复核',report.total,'级',report.floor);

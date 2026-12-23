@@ -60,7 +60,7 @@
   const p=CAMPUS_PLAN.primary;
   // 原西楼上层不动，地基只在宽阶对应的两处留通口。
   const opening=z=>PRIMARY_COURT.point(PRIMARY_COURT.outer(z),z)[1];
-  const [z1,z2]=[-4.65,4.65].map(opening);
+  const [z1,z2]=PRIMARY_COURT.cutouts.map(opening);
   for(const [i,j]of [[-44,z1-2.08],[z1+2.08,z2-2.08],[z2+2.08,55.80]]){
     box('既有西楼临场支承面',(p.west-137)/2,p.paving*.5,(i+j)/2,-137-p.west,-p.paving,j-i,stone);
   }

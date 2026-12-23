@@ -32,7 +32,15 @@ const primaryCourt=(()=>{
   wall('夹层下场承重板',xmin,edge,lower-.34,lower-.008,north,south,concrete);
   wall('西场架空层顶板',xmin,edge,upper-.47,upper-.008,north,south,gray);
   const {roadN,roadS}=C;
-  slab('夹层与小学部跑道侧路',[[edge,roadN],[outer(roadN),roadN],[outer(roadS),roadS],[edge,roadS]],street,.26,gray);
+  // 14 号 12.467 秒从两口的踏边读到 9 个主要高差。18 号从另一侧看，
+  // 最低一级和临场柱脚几乎齐平。楼梯嵌在侧路下方，不向场地内伸出两米多。
+  // 在斜交的路面上给两个梯口分别退让，不用隐藏贴面遮住原平板。
+  const {mouths,entryTop,cutouts}=C,rises=9,tread=.300;
+  const streetPlan=[[edge,roadN],[outer(roadN),roadN],[outer(roadS),roadS],[edge,roadS]];
+  for(const [a,b] of mouths.slice().reverse())
+    streetPlan.push([edge,b+.126],[entryTop-tread,b+.126],[entryTop-tread,b],
+      [entryTop,b],[entryTop,a],[entryTop-tread,a],[entryTop-tread,a-.126],[edge,a-.126]);
+  slab('夹层与小学部跑道侧路',streetPlan,street,.26,gray);
   wall('小场西廊后壁',xmin,xmin+.24,lower-.34,.085,north,south,concrete);
   for(const v of [north+.11,south-.11]){
     wall('夹层两侧挡墙',xmin,edge,lower-.33,.06,v-.11,v+.11,porcelain);
@@ -151,28 +159,33 @@ const primaryCourt=(()=>{
     m.userData.windBounce='primaryFrame';
   const lowerFloor=deck('夹层下场绿色面层',lower,floor);
   const roofFloor=deck('并列球场面层',upper,paint(0x379f72,'paint'));
-  const cutouts=[-4.65,4.65];
-  // 14 号可辨柱间两条宽阶。两端共用高低基准，只有阶口切掉矮墙。
-  for(let k=0;k<posts.length-1;k++){
-    const a=posts[k],b=posts[k+1];
-    if(cutouts.some(v=>Math.abs(v-(a+b)*.5)<.01))continue;
+  // 两次反向拍摄可见不同的柱距和墙垛。台阶宽度按各自折角与柱脚推估。
+  for(const [a,b] of [[posts[0],mouths[0][0]],[mouths[0][1],mouths[1][0]],[mouths[1][1],posts.at(-1)]]){
     wall('下场东边半墙',edge-.25,edge,lower-.07,street+.12,a,b,tile);
     wall('下场东边墙帽',edge-.28,edge+.022,street+.12,street+.183,a,b,gray);
   }
-  const rises=7,tread=.322;
-  for(const v of cutouts){
-    for(let i=0;i<rises;i++){
-      const top=street-i*(street-lower)/rises,x=edge-(i+.5)*tread;
-      const f=B('夹层入口宽阶',x,(top+lower)/2-.011,v,tread,top-lower+.022,2.714,concrete);
-      f.userData.stair={index:rises-i,topY:top};
-      B('宽阶前缘防滑条',x-tread*.5+.043,top-.005,v,.046,.013,2.642,iron).userData.noSupport=true;
+  const approach=entryTop+.69,foot=entryTop-rises*tread;
+  for(const [j,[a,b]] of mouths.entries()){
+    const v=cutouts[j],width=b-a;
+    for(const [l,r] of [[a-.126,a],[b,b+.126]]){
+      // 整块侧墙占用的宽度也要从路板扣除，内部不能残留可站立的暗台阶。
+      // 入口贴砖矮墙在阶口转入，外缘与侧路压顶留平，邻接第一步处截止。
+      wall('宽阶侧路收边墙',edge,entryTop-tread,lower-.02,street+.12,l,r,tile).userData.noSupport=true;
+      wall('宽阶侧墙沿边',edge+.022,entryTop-tread,street+.12,street+.183,l-.012,r+.012,gray);
     }
-    const key=v<0?'northEntry':'southEntry',s=v<0?-1:1;
-    mark(key,rises,[[outer(v)+.723,street,v],[edge+.63,street,v],[23.23,lower,v],[13,lower,v],[5.4,lower,v]]);
+    for(let i=0;i<rises;i++){
+      const top=street-i*(street-lower)/rises,x=entryTop-(i+.5)*tread;
+      const f=B('夹层入口宽阶',x,(top+lower)/2-.011,v,tread,top-lower+.022,width,concrete);
+      f.userData.stair={index:rises-i,topY:top};
+      B('宽阶前缘防滑条',x-tread*.5+.043,top-.005,v,.046,.013,width-.072,iron).userData.noSupport=true;
+    }
+    const key=j===0?'northEntry':'southEntry',s=j===0?-1:1;
+    mark(key,rises,[[outer(v)+.723,street,v],[approach,street,v],[foot-.75,lower,v],[13,lower,v],[5.4,lower,v]]);
     test(key+' 邻跨矮墙',[23.6,lower,v+s*3.1],[27,lower,v+s*3.1]);
   }
-  mark('crossFloor',14,[[outer(-4.65)+.723,street,-4.65],[26.7,street,-4.65],[22.4,lower,-4.65],
-    [22.4,lower,4.65],[26.7,street,4.65],[outer(4.65)+1,street,4.65]]);
+  const [inN,inS]=cutouts;
+  mark('crossFloor',2*rises,[[outer(inN)+.723,street,inN],[approach,street,inN],[22.4,lower,inN],
+    [22.4,lower,inS],[approach,street,inS],[outer(inS)+.723,street,inS]]);
   mark('lowerLong',0,[[21,lower,-8.61],[-25.26,lower,-8.61],[-25.26,lower,8.61],[21,lower,8.61]]);
   for(const u of axes)test('圆柱 '+u,[u,lower,-1.92],[u,lower,.52]);
   // 1 号 8.20 与 12.77 秒的三片球场沿夹层长轴排开，长边横在两栋校舍之间。
@@ -345,8 +358,8 @@ const primaryCourt=(()=>{
   for(const [u,v] of [[north,arrive],[capZ,south]])railLine([edge-.012,u],[edge-.012,v],upper);
   railLine([xmin+.035,north],[xmin+.035,south],upper);
   for(const z of [north+.05,south-.05])railLine([xmin,z],[edge,z],upper);
-  const turn=arrive+.99,plaza=[outer(-4.65)+.723,street,-4.65];
-  const streetRoute=[plaza,[29.18,street,-4.65],[29.18,street,lo-.87],[stepX,street,lo-.87],[stepX,half,mid]];
+  const turn=arrive+.99,plaza=[outer(inN)+.723,street,inN];
+  const streetRoute=[plaza,[29.18,street,inN],[29.18,street,lo-.87],[stepX,street,lo-.87],[stepX,half,mid]];
   mark('toRoof',flight*2,[...streetRoute,[stepX,upper,turn],[22,upper,turn],[9,upper,turn],[-22,upper,turn]]);
   mark('toGallery',flight,[...streetRoute,[29.028,half,mid],
     ...[meet,-18.95,meet,leave,18.86].map(z=>[29.028,level(z),z])]);
@@ -376,7 +389,7 @@ const primaryCourt=(()=>{
     B('上场细网顶杆',edge-.04,upper+2.553,midZ,.053,.049,r-l,steel);
   };
   boundaryNet(north+.05,arrive);boundaryNet(capZ,south-.05);
-  g.userData.layout={estimated:true,upper,lower,street,xmin,edge,axes,upperAxes,paired,ends,posts,cutouts,rises,tread,levels,flight,run,rise,half,columns,corridor:[fa,fb,outerX],stairX:stepX,
+  g.userData.layout={estimated:true,upper,lower,street,xmin,edge,axes,upperAxes,paired,ends,posts,cutouts,mouths,entryTop,rises,tread,levels,flight,run,rise,half,columns,corridor:[fa,fb,outerX],stairX:stepX,
     gallery:{deckGrade,eaveGrade,eaveCenter,spans,deck:spans.map(level),lip:spans.map(lip)}};
   batchStaticBoxes(g);
   return {group:g,routes,levels,limits,world,starts:up};

@@ -6,6 +6,9 @@ const PRIMARY_COURT=(()=>{
   const plan=CAMPUS_PLAN.primary;
   const cx=plan.courtX,cz=21.9,angle=5.2*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
   const xmin=-28.24,edge=26.1,north=-16,south=16,upper=2.36,lower=-6.03,street=plan.paving;
+  // 两处宽阶的柱间边界。侧路铺面、坡廊下端和既有西楼下的通行口共用同一位置。
+  const mouths=[[-5.956,-3.660],[.234,2.664]],entryTop=28.62;
+  const cutouts=mouths.map(([a,b])=>(a+b)*.5);
   const boundary=plan.west;
   const point=(u,v)=>[cx+u*c+v*s,cz-u*s+v*c];
   const outer=v=>(boundary-cx-v*s)/c;
@@ -19,5 +22,5 @@ const PRIMARY_COURT=(()=>{
     const u=(x-cx)*c-(z-cz)*s,v=(x-cx)*s+(z-cz)*c;
     return u>xmin&&v>north&&v<south||u>=edge&&v>roadN&&v<roadS;
   };
-  return {cx,cz,angle,xmin,edge,north,south,roadN,roadS,upper,lower,street,frame,point,outer,inside};
+  return {cx,cz,angle,xmin,edge,north,south,roadN,roadS,upper,lower,street,frame,point,outer,inside,mouths,entryTop,cutouts};
 })();
