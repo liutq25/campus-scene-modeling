@@ -122,8 +122,65 @@ const primaryCourt=(()=>{
     B('侧场球架伸臂',x,upper+3.29,s*13.65,.14,.12,2.03,iron);
     B('侧场球架背板',x,upper+3.455,s*12.8,1.80,1.05,.065,white);
   }
+  // 跑道边的楼梯。1 号 12.77 秒，长白栏板后另有斜段。18 号 9.4 秒从下场望向白窗墙，梯在右侧。
+  // 级数按 7.305 米高差均分，不把单张外景中看不见的楼层延伸到校舍内部。
+  const stepX=27.29,half=(street+upper)/2,flight=21,run=.302,rise=(upper-street)/(2*flight);
+  const lo=-13.89,meet=lo+flight*run,leave=meet+1.872,arrive=leave+flight*run,capZ=arrive+2.12;
+  const west=26.22,east=28.36,mid=(meet+leave)/2;
+  const H=(label,p,q,d,mat=steel)=>campusBeam(g,label,p,q,d,mat);
+  function railLine(a,b,y){
+    const dx=b[0]-a[0],dz=b[1]-a[1],n=Math.ceil(Math.hypot(dx,dz)/1.25);
+    for(const h of [.53,1.096])
+      H('西场白栏上沿横管',[a[0],y+h,a[1]],[b[0],y+h,b[1]],.054,steel);
+    for(let j=0;j<=n;j++)post('夹层廊栏竖杆',a[0]+dx*j/n,a[1]+dz*j/n,.054,.054,y,y+1.10,steel);
+  }
+  function flightToRoof(z,y){
+    const end=z+run*flight,top=y+rise*flight;
+    for(let i=0;i<flight;i++){
+      const level=y+rise*(i+1),pos=z+(i+.5)*run;
+      const st=B('西场侧梯踏步',stepX,level-.12,pos,east-west,.24,run,gray);
+      st.userData.stair={index:(z===lo?0:flight)+i+1,topY:level};
+      B('西场侧梯防滑线',stepX,level-.004,pos-run/2+.046,east-west-.13,.011,.044,iron).userData.noSupport=true;
+    }
+    const length=Math.hypot(run*flight,top-y),angle=-Math.atan2(top-y,run*flight);
+    B('西场梯板',stepX,(y+top)/2-.227,(z+end)/2,east-west+.12,.303,length,concrete).rotation.x=angle;
+    for(const u of [west,east]){
+      B('西场梯侧斜梁',u,(y+top)/2+.014,(z+end)/2,.148,.55,length,white).rotation.x=angle;
+      for(const h of [.436,1.11])H('西场梯段斜扶手',[u,y+h,z],[u,top+h,end],.066,iron);
+      for(let i=0;i<=flight;i++)post('西场栏杆分格',u,z+i*run,.032,.032,y+rise*i+.22,y+rise*i+1.11,iron);
+    }
+  }
+  flightToRoof(lo,street);flightToRoof(leave,half);
+  wall('西场侧梯半层接廊',west-.15,east+.098,half-.24,half,meet,leave,gray);
+  railLine([west,meet],[west,leave],half);
+  wall('西场上部球场入口台',edge-.008,east+.08,upper-.32,upper,arrive,capZ,gray);
+  railLine([east,arrive],[east,capZ],upper);
+  railLine([edge,capZ],[east,capZ],upper);
+  // 临场二层水平廊。上、下两跑从廊内侧经过。廊下可沿红跑道两处宽阶来回通过。
+  const inner=28.438,outerX=29.77,fa=-15.72,fb=12.51;
+  wall('夹层侧廊承重板',inner,outerX,half-.274,half,fa,fb,gray);
+  wall('夹层外廊白色整板',outerX-.174,outerX,half-.285,half+1.08,fa,fb,white);
+  wall('夹层廊沿浅压顶',outerX-.204,outerX+.036,half+1.081,half+1.152,fa,fb,rim);
+  const columns=[fa+.58,-8.48,-1.96,5.61,11.42];
+  for(const v of columns)post('夹层临场长廊柱',outerX-.08,v,.38,.416,street,3.04,tile);
+  for(const [x,z,d]of [[inner,fa,meet],[inner,leave,fb]])railLine([x,z],[x,d],half);
+  for(const z of [fa,fb])railLine([inner,z],[outerX,z],half);
+  wall('夹层临路薄檐',inner+.06,outerX+.193,2.839,3.092,fa-.154,fb+.13,campusRoofFinish('dark'));
+  wall('夹层临路檐口白边',outerX+.122,outerX+.232,2.725,3.008,fa-.169,fb+.149,tile);
+  for(const z of columns)wall('夹层檐口横托',inner+.06,outerX+.014,2.47,2.84,z-.123,z+.123,tile);
+  // 21+21 级只开放平台的衔接边，其余每个临空边都设实碰撞。
+  for(const [u,v] of [[north,arrive],[capZ,south]])railLine([edge-.012,u],[edge-.012,v],upper);
+  railLine([xmin+.035,north],[xmin+.035,south],upper);
+  for(const z of [north+.05,south-.05])railLine([xmin,z],[edge,z],upper);
+  const turn=arrive+.99,plaza=[outer(-4.65)+1.24,street,-4.65];
+  const streetRoute=[plaza,[29.18,street,-4.65],[29.18,street,lo-.87],[stepX,street,lo-.87],[stepX,half,mid]];
+  mark('toRoof',flight*2,[...streetRoute,[stepX,upper,turn],[22,upper,turn],[9,upper,turn],[-22,upper,turn]]);
+  mark('toGallery',flight,[...streetRoute,[29.01,half,mid],[29.01,half,10.28]]);
+  test('平台上端防护',[stepX,upper,turn],[stepX,upper,capZ+.56]);
+  test('中层白栏',[stepX,half,mid],[outerX+.3,half,mid]);
+  test('上层临空边',[edge-1.4,upper,-4.35],[edge+1,upper,-4.35]);
   // end-access
-  g.userData.layout={estimated:true,upper,lower,street,xmin,edge,axes,posts,cutouts,rises,tread,levels};
+  g.userData.layout={estimated:true,upper,lower,street,xmin,edge,axes,posts,cutouts,rises,tread,levels,flight,run,rise,half,columns,stairX:stepX};
   batchStaticBoxes(g);
   return {group:g,routes,levels,limits,world,starts:up};
 })();

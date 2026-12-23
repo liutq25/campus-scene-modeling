@@ -54,6 +54,7 @@ C.group.traverse(o=>{
  if(!o.isMesh||o.userData.renderBatch)return;
  for(const e of o.userData.parts||[o])parts[e.name]=(parts[e.name]||0)+1;
 });
+assert.equal(parts['西场侧梯踏步'],42);assert.equal(parts['夹层临场长廊柱'],5);
 assert.equal(parts['侧场球架背板'],6);
 assert.equal(parts['夹层入口宽阶'],14);assert.equal(parts['下场承重圆柱'],5);assert.equal(parts['夹层临跑道小砖方柱'],11);
 assert.equal(scene.getObjectByName('夹层下场绿色面层').position.y,plan.lower);
