@@ -23,7 +23,7 @@ async function trace(page,spec,folder,save){
     const frames=[];
     for(const step of plan.steps){
       let item;
-      try{item=await page.evaluate(go,step);}
+      try{item=await page.evaluate(go,{...step,checkFeet:r.checkFeet===true});}
       catch(error){
         console.error('中断点',r.id,frames.length,step.p,error.message.slice(0,294));
         await page.screenshot({path:path.join(folder,r.id+'-stop.png')});throw error;
@@ -39,6 +39,11 @@ async function trace(page,spec,folder,save){
     const sum=k=>frames.reduce((i,f)=>i+f[k],0),max=k=>Math.max(...frames.map(f=>f[k]));
     const summary={key,id:r.id,up:sum('up'),down:sum('down'),ticks:sum('ticks'),distance:sum('distance'),maxStep:max('peak'),
       maxDrift:max('loss'),level:max('level'),closure:Math.hypot(...frames[0].feet.map((v,i)=>v-frames.at(-1).feet[i]))};
+    if(r.checkFeet){
+      const contacts={centre:sum('centre'),heel:sum('heel'),toe:sum('toe')};
+      assert.equal(contacts.centre+contacts.heel+contacts.toe,summary.ticks);
+      summary.contacts=contacts;
+    }
     routes.push({summary,frames});save(routes);
     console.log([r.id,summary.ticks,summary.distance.toFixed(2),summary.up,summary.down,summary.closure.toFixed(5)].join(' '));
     if(r.main||r.back){

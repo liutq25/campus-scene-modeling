@@ -67,7 +67,7 @@ function hallItinerary(start){
  const count=({'primary-north':80,'primary-south':80,'primary-gate':50,'wind-route':6,'wind-finish':6})[start]??0;
  return {steps,count,arc:0};
 }
-function go({p:target,t,id,h}){
+function go({p:target,t,id,h,checkFeet=false}){
  const b=firstPerson.getBody(),p=b.position,world=firstPerson.getWorld();
  const ok=()=>b===window.student&&b.grounded&&firstPerson.active&&document.pointerLockElement===el&&
   Math.abs(p.y+1.62-camera.position.y)<.0001&&window.__virtualPointerLockInstalled;
@@ -76,7 +76,7 @@ function go({p:target,t,id,h}){
    document.dispatchEvent(new MouseEvent('mousemove',{movementX:Math.round(Math.atan2(Math.sin(d),Math.cos(d))/.0022),
     movementY:Math.round((camera.rotation.x-pitch)/.0022)}));
  };
- let time=0,ticks=0,up=0,down=0,peak=0,loss=0,distance=0;
+ let time=0,ticks=0,up=0,down=0,peak=0,loss=0,distance=0,heel=0,toe=0,centre=0;
  const gap=()=>Math.hypot(p.x-target[0],p.z-target[2]);
  const max=Math.ceil(gap()/.04)+20;
  firstPerson.tick(0);
@@ -89,7 +89,17 @@ function go({p:target,t,id,h}){
      const dy=p.y-prev.y,moved=Math.hypot(p.x-prev.x,p.z-prev.z);
      if(dy>.11)up++;if(dy<-.11)down++;
      peak=Math.max(peak,Math.abs(dy));loss=Math.max(loss,Math.abs(moved-d));distance+=moved;
-     if(!ok()||!Number.isFinite(world.support(p.x,p.z,p.y+.03,p.y-.24))||Math.abs(dy)>.22)
+      // 短踏面上，中心可能越过下一级。按控制器实际方向核查前脚掌、中心和后跟，必须有一处与脚底同高。
+      let supported=Number.isFinite(world.support(p.x,p.z,p.y+.03,p.y-.24));
+      if(checkFeet){
+        const dx=(p.x-prev.x)/(moved||1),dz=(p.z-prev.z)/(moved||1);
+        const contact=(r)=>Math.abs(world.support(p.x+dx*r,p.z+dz*r,p.y+.012,p.y-.012)-p.y)<.006;
+        if(contact(0)){centre++;supported=true;}
+        else if(contact(-world.radius-.005)){heel++;supported=true;}
+        else if(contact(world.radius+.025)){toe++;supported=true;}
+        else supported=false;
+      }
+      if(!ok()||!supported||Math.abs(dy)>.22)
        throw Error('落脚异常 '+JSON.stringify({prev,p,target,ticks,dy}));
    }
  }finally{document.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}));}
@@ -102,7 +112,7 @@ function go({p:target,t,id,h}){
    renderer.render(scene,camera);pixels=renderer.domElement.toDataURL('image/jpeg',.917).split(',')[1];
  }
  return {target,id:id||'',feet:p.toArray(),eye:camera.position.toArray(),view:camera.getWorldDirection(new THREE.Vector3()).toArray(),
-    ticks,up,down,peak,loss,offset,level,distance,pixels};
+    ticks,up,down,peak,loss,offset,level,distance,pixels,...(checkFeet?{heel,toe,centre}:{})};
 }
 async function run(){
  fs.mkdirSync(out,{recursive:true});
