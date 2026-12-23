@@ -265,15 +265,18 @@ addLampPost(70, -40, 6);
     [-136, -60], [-136, 60], [-90, 118], [-90, 125], [82, 108],
     [84, 44], [84, -20], [100, -60]
   ];
-  for (const s of spots) {
+  for (const [spotIndex, s] of spots.entries()) {
     if (i >= n) break;
     const sc = 0.9 + Math.random() * 1.2;
     d.position.set(s[0] + Math.random() * 2 - 1, (s[2]||0)+0.45 * sc, s[1] + Math.random() * 2 - 1);
     d.scale.set(sc, sc * 0.7, sc);
     d.rotation.set(0, Math.random() * 3, 0);
+    // 9 号片 57.53 秒和 10 号片 6.90 秒，直梯前为连续球场。
+    // 旧地面上的四株悬在场地上空，另一株落在弯道。保留其随机抽样和后续植株色序。
+    if (s[0] === -111) continue;
     d.updateMatrix();
     mesh.setMatrixAt(i, d.matrix);
-    col.setHex(greens[i % greens.length]);
+    col.setHex(greens[spotIndex % greens.length]);
     mesh.setColorAt(i, col);
     i++;
   }
