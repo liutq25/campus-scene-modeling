@@ -439,7 +439,9 @@ function forestHeight(x, z) {
   const dark = new THREE.MeshLambertMaterial({ color: 0x657679 });
   const gray = new THREE.MeshLambertMaterial({ color: 0x9ca29b });
   campusBox(group, '西侧长楼红色屋顶线', -146, 30.35, 25, 18.6, 0.42, 138.6, red);
-  for (let z = -40; z <= 90; z += 13) {
+  // 西楼墙面起于 z=-30.20，z=-40 的旧装饰条会从馆侧通往跑道的路面上方悬下。
+  // 9.mp4 58.00、15.mp4 12.97 的弯道与画墙之间连通，保持原楼体及其余柱距。
+  for (let z = -27; z <= 90; z += 13) {
     campusBox(group, '西侧长楼竖向外廊柱', -136.65, 15, z, 0.3, 30, 0.3, white);
   }
   [-32, -6, 20, 46, 72].forEach(z => {

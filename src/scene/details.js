@@ -241,7 +241,7 @@ function addLampPost(x, z, h) {
 }
 addLampPost(-28, -80, 6);
 addLampPost(58, -68, 6);
-addLampPost(-100, 52, 6);
+// 直梯后方为连廊，旧地面灯杆会从铺装上方约五米处起悬。
 addLampPost(18, 70, 6);
 addLampPost(70, -40, 6);
 
@@ -594,23 +594,29 @@ addLampPost(70, -40, 6);
   cone.name = '校园周边常绿乔木自然树冠';
   const td = new THREE.Object3D(), tCol = new THREE.Color();
   const cPal = [0x2d5126, 0x385e2e, 0x264620, 0x416834];
+  let planted = 0;
   spots.forEach((p, i) => {
     const s = 0.85 + Math.random() * 0.30;
     td.position.set(p[0], (p[2]||0)+1.2 * s, p[1]);
     td.scale.set(s, s, s);
     td.rotation.set(0, Math.random() * 3, 0);
     td.updateMatrix();
-    trunk.setMatrixAt(i, td.matrix);
+    // 9.mp4 57.53，篮板后能直视底层门窗。这里是直梯落点旁的弯道，原树位会占用跑道。
+    // 零件重新连续排号，保留其余树的随机取样和色序。
+    if (p[0] === -118 && p[1] === 44) return;
+    const slot=planted++;
+    trunk.setMatrixAt(slot, td.matrix);
     [[0, 3.7, 0, 2.05, 1.95, 2.05], [-0.35, 5.2, 0.25, 1.50, 1.65, 1.50]].forEach((tier, k) => {
       td.position.set(p[0] + tier[0] * s, (p[2]||0)+tier[1] * s, p[1] + tier[2] * s);
       td.scale.set(tier[3] * s, tier[4] * s, tier[5] * s);
       td.rotation.set(0, i * 1.1 + k, 0);
       td.updateMatrix();
-      cone.setMatrixAt(i * 2 + k, td.matrix);
+      cone.setMatrixAt(slot * 2 + k, td.matrix);
       tCol.setHex(cPal[(i + k) % cPal.length]);
-      cone.setColorAt(i * 2 + k, tCol);
+      cone.setColorAt(slot * 2 + k, tCol);
     });
   });
+  trunk.count=planted;cone.count=planted*2;
   [trunk, cone].forEach(m => {
     m.instanceMatrix.needsUpdate = true;
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
