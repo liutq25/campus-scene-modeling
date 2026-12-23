@@ -289,26 +289,31 @@ const windSchoolWalk=(()=>{
   parapet([exit,n],[A[0],n]);parapet(B,[exit,s]);
   const endX=A[0];
   // 9.mp4 57.53 秒的底部斜栏由小学部望向东。转弯进二楼，直行继续沿 −X 下场。
-  // 原来整幅端墙封住了第二条路，保留短栏与侧垛。约 3.43 米高差，级数和宽度为估计。
-  // 9 号 57.53 秒。从白栏上、下缘和红色落脚处反推，平台在转弯后还向西伸一小段。
-  // 场坪上最后两级侧面可见，白色斜栏在其前收头。斜板下挂与外露级数为影像估计。
-  const spur={z:46.135,width:2.28,topX:endX-2.29,run:.408,count:20,top:Y,bottom:P.paving,
-    toeRun:.55,drop:.60,lastRun:.60};
+  // 10.mp4 f203–214 和 9.mp4 f1726。可辨末段色阶，部分踏沿之间有暗色短条。
+  // 其余藏在白栏后，级数用两视角透视与场坪高差拟合（27，约 ±3 级）。
+  // width 是栏板轴线间距。以最宽压顶计算净宽，最下一级的外缘接小场。
+  const spur={z:46.58,width:3.38,topX:endX-2.50,run:.269,count:27,top:Y,bottom:P.paving,
+    toeRun:.80,drop:.92,lastRun:.46,railHeight:.97,capWidth:.192,wallWidth:.155};
+  // 普通步距沿可见色阶取比。最下方与红道交界未露完整，按 0.46 m 收口，
+  // 让侧向进入末级的人物脚下仍有单一承重面。该落脚段为通行推估。
   const {z:az,width:sw,topX,run,count}=spur;
+  spur.clearWidth=sw-spur.capWidth;spur.totalWidth=sw+spur.capWidth;
   const rampEnd=topX-count*run,footX=rampEnd-(spur.lastRun-run),stepH=(Y-P.paving)/count;
-  const plaza=windPaint(0x983f38,'paint');
+  const painted=[0x95423a,0x438699,0xb84435,0xc54d37,0xe1a744,0xe2b449,0x8aad59,0x76ad69,0x7ca776]
+    .map(c=>windPaint(c,'paint',0x261a15));
   const a=az-sw*.5,b=az+sw*.5;
   box('小路转角短墙垛',endX,Y+1.23,(s+b)/2,.20,2.79,s-b,plaster);
   box('小路直梯口白色过梁',endX,Y+2.50,az,.26,.425,sw+.18,plaster);
-  deck('直梯第一步前沿',endX,topX,sw+.09,az,stair);
+  // 真实前沿和顶级同高，脚跟在起步处仍由这块板承托。
+  deck('直梯第一步前沿',endX,topX,sw+.09,az,stair).userData.flightTread=true;
   for(let i=0;i<count;i++){
-    // 末级的红色落地带前伸至场坪。侧向上步时脚下仍在这一级，不能提前蹭到上一踏。
-    const length=i===count-1?spur.lastRun:run;
+    const index=count-i,length=index===1?spur.lastRun:run;
     const x=topX-i*run-length*.5,y=Y-i*stepH;
-    const part=box('小路转角直下操场踏步',x,y-stepH*.5-.043,az,length,stepH+.086,sw,i>=count-4?plaza:stair);
-    part.userData.stair={index:count-i,topY:y};
-    box('转角下梯踏面止滑带',x-length*.5+.054,y-.004,az,.042,.012,sw-.15,tread).userData.noSupport=true;
+    const part=box('小路转角直下操场踏步',x,y-stepH*.5-.043,az,length,stepH+.086,sw,painted[index-1]||stair);
+    part.userData.stair={index,topY:y};
+    box('转角下梯踏面止滑带',x-length*.5+.042,y-.003,az,.034,.009,sw-.18,tread).userData.noSupport=true;
   }
+  const H=spur.railHeight;
   // 斜面侧边使用竖向端截面，首末端不伸入上层通道或场坪。
   function incline(id,z0,w,lo,hi,m,cut=0){
     const x1=rampEnd+cut,y1=P.paving+cut*stepH/run;
@@ -322,12 +327,12 @@ const windSchoolWalk=(()=>{
   }
   // 楼梯底板在最后一踏步的踢面内结束，外侧红踏面仍然可见。
   incline('转角直梯底板',az,sw+.09,-.26,-.04,cover,run);
-  // 白栏平头压住倒数第二级的内角，外端和第一级的红踏面露出。末级两侧可以平稳上下。
+  // 白栏近端提前约三级收住，前侧与压顶折角不跨过末级。
   const toe=rampEnd+spur.toeRun;
   for(const side of [a,b]){
-    incline('小路直梯白色斜栏板',side,.155,-spur.drop,1.00,post,spur.toeRun);
-    incline('转角斜栏板浅色压顶',side,.192,1.00,1.066,cold,spur.toeRun);
-    box('转角斜栏板平头',(endX+topX)/2,Y+.42,side,endX-topX,1.28,.159,post);
+    incline('小路直梯白色斜栏板',side,spur.wallWidth,-spur.drop,H-.066,post,spur.toeRun);
+    incline('转角斜栏板浅色压顶',side,spur.capWidth,H-.066,H,cold,spur.toeRun);
+    box('转角斜栏板平头',(endX+topX)/2,Y+H*.5-.108,side,endX-topX,H+.216,.159,post);
   }
   // 小场回望，斜板下面透空，靠地一小段有红色脚边。保留上端的净空。
   const leg=topX-2.97,legTop=Y-2.97*stepH/run-.213;
@@ -339,7 +344,7 @@ const windSchoolWalk=(()=>{
   base.name='小路直梯内收支承';base.position.z=az-.122;g.add(base);
   for(const edgeZ of [a-.032,b+.032]){
     box('直梯末端红色踢脚',toe+.59,P.paving+.094,edgeZ,1.26,.188,.109,red);
-    box('直梯坡脚短立面',toe+.056,P.paving+.638,edgeZ,.126,1.276,.086,cold);
+    box('直梯坡脚短立面',toe+.056,P.paving+(H+spur.toeRun*stepH/run)/2,edgeZ,.126,H+spur.toeRun*stepH/run,.086,cold);
   }
   box('转角顶板',(exit+endX)/2,1.36,z,exit-endX,.208,W+.05,plaster);
   for(let i=0;i<9;i++)box('转角短栏杆',endX+.27,Y+.547,s-.14-i*.132,.037,1.093,.04,iron);

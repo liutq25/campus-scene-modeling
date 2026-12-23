@@ -97,19 +97,24 @@ for(const [id,d]of Object.entries(links.stairs)){
   }
  }
 }
-for(let j=1;j<corner.count-1;j++){
+// 直梯沿白栏实长逐级向两边顶。栏后外露的彩阶另做横向进出检查。
+assert.equal(corner.count,27);
+assert(Math.abs(corner.footX+111.854)<.001&&Math.abs(corner.topX+104.40)<.001);
+assert(Math.abs(corner.lastRun-.46)<1e-9&&Math.abs(corner.clearWidth-3.188)<.001);
+const fenceEnd=corner.rampEnd+corner.toeRun;
+let guarded=0;
+for(let j=1;j<corner.count;j++){
  const x=corner.topX-(j+.5)*corner.run,y=corner.top-j*corner.stepH;
- for(const sign of [-1,1])bump('转角直梯 '+j+' '+sign,V(x,y,corner.z),V(x,y,corner.z+1.76*sign));
+ if(x<=fenceEnd)continue;
+ for(const sign of [-1,1])bump('转角直梯 '+j+' '+sign,V(x,y,corner.z),V(x,y,corner.z+(corner.width/2+.55)*sign));
+ guarded++;
 }
-// 白栏收在倒数第二级，末级红踏面两侧的下场与反向上步都可通行。
-// 护栏检查仍覆盖第 19 级两个方向。另走一步到场坪，不允许侧向滑入相邻踏面。
-assert(Math.abs(corner.footX+112.542)<.001&&Math.abs(corner.topX+104.19)<.001);
-assert(Math.abs(corner.lastRun-.60)<1e-9);
-for(const side of [-1,1])for(const offset of [.17,.25,.30]){
+assert.equal(guarded,23);
+for(const side of [-1,1])for(const offset of [.04,.095,.155,.20]){
  const x=corner.footX+offset,z=corner.z;
  const low=V(x,corner.bottom,z+side*(corner.width/2+.72));
  const high=V(x,corner.bottom+corner.stepH,z);
- follow('直梯红踏面侧向 '+side+' '+offset,[low,high],1,2.2);
+ follow('直梯彩阶侧向 '+side+' '+offset,[low,high],1,2.2);
 }
 for(const x of [-103.14,-104.58,-105.88]){
  follow('直梯高侧穿底 '+x,[V(x,corner.bottom,44.13),V(x,corner.bottom,48.04)],0,2.4);

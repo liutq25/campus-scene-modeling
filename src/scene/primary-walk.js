@@ -32,15 +32,16 @@ const primaryWalk=(()=>{
   const reach=[...spur,along(-7,40.65),along(-17.05,32.14),lane];
   if(wall.x<sidewalk)reach.push(wall);
   reach.push(q,...C.routes.crossFloor.slice().reverse().slice(1));
+  const branchSteps=W.group.userData.route.spur.count;
   const walks={
-    direct:{start:'wind-route',list:spur,levels:26},
+    direct:{start:'wind-route',list:spur,levels:6+branchSteps},
     gallery:{start:'wind-route',list:W.route,levels:6},
-    fieldToCourt:{start:'wind-route',list:reach,levels:26+2*rises},
+    fieldToCourt:{start:'wind-route',list:reach,levels:6+branchSteps+2*rises},
     roof:{start:'court-side',list:C.routes.toRoof,levels:42},
     hall:{start:'court-side',list:C.routes.toGallery,levels:21}
   };
   for(const [key,list]of Object.entries(paths)){
-    const levels=({'court-corner':20,'court-field':20,'court-side':rises,'court-lower':rises})[key]||0;
+    const levels=({'court-corner':branchSteps,'court-field':branchSteps,'court-side':rises,'court-lower':rises})[key]||0;
     walks[key]={start:key,list,levels};
   }
   for(const key of ['north','south']){

@@ -73,7 +73,7 @@ for(const part of parts)for(const t of [-.44,0,.44])for(const fps of [30,60,144]
 const sum=k=>results.reduce((s,r)=>s+r[k],0),max=k=>Math.max(...results.map(r=>r[k]));
 const summary={runs:results.length,treads:parts.reduce((n,t)=>n+t.n,0),up:sum('up'),down:sum('down'),
  frames:sum('frames'),air:sum('air'),unsupported:sum('unsupported'),largestStep:max('maxStep'),drift:max('planDrift'),closure:max('closure')};
-assert.equal(app,sha());assert.equal(summary.runs,180);assert.equal(summary.treads,240);
+assert.equal(app,sha());assert.equal(summary.runs,180);assert.equal(spur.count,27);assert.equal(summary.treads,247);
 if(process.argv[3])fs.writeFileSync(process.argv[3],JSON.stringify({app,summary,results,errors},null,1)+'\n');
 console.log(summary);
 if(errors.length){console.error('失败',errors.length,errors.slice(0,2));process.exitCode=1;}
