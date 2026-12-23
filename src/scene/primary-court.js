@@ -310,6 +310,10 @@ const primaryCourt=(()=>{
       H('西场白栏上沿横管',[a[0],y+h,a[1]],[b[0],y+h,b[1]],.054,steel);
     for(let j=0;j<=n;j++)post('夹层廊栏竖杆',a[0]+dx*j/n,a[1]+dz*j/n,.054,.054,y,y+1.10,steel);
   }
+  // 14 号第 374 帧见栏格约每 0.12 米一根，18 号反向可辨低扶管和细杆。
+  // 斜跑的中缝按全长均分，最后一根正落在平台，接廊的出入口不加连续横管。
+  const railBar=paint(0x46434a,'metal'),hand=paint(0x5b5760,'metal');
+  const fillCount=Math.ceil(run*flight/.12);
   function flightToRoof(z,y){
     const end=z+run*flight,top=y+rise*flight;
     for(let i=0;i<flight;i++){
@@ -321,18 +325,26 @@ const primaryCourt=(()=>{
     const length=Math.hypot(run*flight,top-y),angle=-Math.atan2(top-y,run*flight);
     B('西场梯板',stepX,(y+top)/2-.227,(z+end)/2,east-west+.12,.303,length,concrete).rotation.x=angle;
     for(const u of [west,east]){
-      const cheek=B('西场梯侧斜梁',u,(y+top)/2+.014,(z+end)/2,.148,.55,length,white);
+      const cheek=B('西场梯侧斜梁',u,(y+top)/2-.142,(z+end)/2,.148,.468,length,white);
       cheek.rotation.x=angle;cheek.userData.noSupport=true;
       // 内侧实梁很低，踩压会沿梁面滑动。碰撞包络从斜梁竖直到上扶手以下，不改变可见栏格。
-      cheek.userData.guardFill=.712;
-      for(const h of [.436,1.11])
-        H('西场梯段斜扶手',[u,y+h,z],[u,top+h,end],.066,iron).userData.noSupport=true;
-      for(let i=0;i<=flight;i++)post('西场栏杆分格',u,z+i*run,.032,.032,y+rise*i+.22,y+rise*i+1.11,iron);
+      cheek.userData.guardFill=.904;
+      for(const [h,gauge] of [[.24,.028],[.894,.024],[1.096,.049]])
+        H('西场梯段斜扶手',[u,y+h,z],[u,top+h,end],gauge,hand).userData.noSupport=true;
+      for(let i=0;i<=fillCount;i++){
+        const t=i/fillCount,foot=y+(top-y)*t;
+        const w=i%9===0||i===fillCount ? .041 : .019;
+        post('西场栏杆分格',u,z+(end-z)*t,w,w,foot+.036,foot+1.10,railBar).userData.noSupport=true;
+      }
     }
   }
   flightToRoof(lo,street);flightToRoof(leave,half);
   wall('西场侧梯半层接廊',west-.15,east+.098,half-.24,half,meet,leave,gray);
-  railLine([west,meet],[west,leave],half);
+  // 只在半平台的临场一侧沿接续同型栏格，另一面通向坡廊。
+  for(const h of [.24,.894,1.096])
+    H('西场平台横杆',[west,half+h,meet],[west,half+h,leave],h>1 ? .049 : .027,hand).userData.noSupport=true;
+  for(let i=1;i<16;i++)
+    post('西场半层竖杆',west,meet+(leave-meet)*i/16,.02,.02,half,half+1.096,railBar).userData.noSupport=true;
   wall('西场上部球场入口台',edge-.008,east+.08,upper-.32,upper,arrive,capZ,gray);
   railLine([east,arrive],[east,capZ],upper);
   railLine([edge,capZ],[east,capZ],upper);
@@ -409,7 +421,7 @@ const primaryCourt=(()=>{
   };
   boundaryNet(north+.05,arrive);boundaryNet(capZ,south-.05);
   g.userData.layout={estimated:true,upper,lower,street,xmin,edge,axes,upperAxes,paired,ends,posts,cutouts,mouths,entryTop,rises,tread,levels,flight,run,rise,half,columns,corridor:[fa,fb,outerX],stairX:stepX,
-    nearEntrance,gallery:{deckGrade,eaveGrade,eaveCenter,spans,deck:spans.map(level),lip:spans.map(lip)}};
+    nearEntrance,fillCount,gallery:{deckGrade,eaveGrade,eaveCenter,spans,deck:spans.map(level),lip:spans.map(lip)}};
   batchStaticBoxes(g);
   return {group:g,routes,levels,limits,world,starts:up};
 })();
