@@ -59,6 +59,15 @@ function photo(v){
 async function run(folder,manifest,dest){
  assert(!fs.existsSync(dest)||!fs.readdirSync(dest).length,'指定新的输出目录，保留既有截图');
  const source=path.join(folder,'dist/campus.js'),inputs=read(manifest);
+ assert(Array.isArray(inputs)&&inputs.length&&new Set(inputs.map(v=>v.id)).size===inputs.length,'机位名称重复或为空');
+ for(const {id,size=[896,504],crop,fov,eye,look} of inputs){
+   assert(/^[a-z0-9-]+$/.test(id)&&Array.isArray(size)&&size.length===2&&size.every(n=>Number.isInteger(n)&&n>0&&n<=8192),id+' / frame size');
+   assert([eye,look].every(a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite))&&fov>0&&fov<180,id+' / pose');
+   if(crop){
+     const [x,y,w,h]=crop;
+     assert(crop.length===4&&crop.every(Number.isInteger)&&x>=0&&y>=0&&w>0&&h>0&&x+w<=size[0]&&y+h<=size[1],id+' / crop');
+   }
+ }
  const record={app:digest(source),entry:digest(path.join(folder,entry)),cameras:digest(manifest),guard:true,rows:[]};
  const browser=await reviewModule('playwright').chromium.launch({headless:true,executablePath:chromePath(),args:['--enable-unsafe-swiftshader']});
  try{
