@@ -47,7 +47,7 @@ function createFirstPersonController() {
       if(Number.isFinite(level))body.position.y=level;
       yaw=Math.atan2(origin.x-look.x,origin.z-look.z);
       pitch=({'wind-route':-.185,'wind-finish':-.067,'wind-lanes':-.01,'wind-court':.017,
-        'primary-north':-.31,'primary-south':-.31,'primary-gate':-.41,'primary-ramp':-.19,'stair-center':.037})[walkStart.value]??primaryWalk.labels[walkStart.value]?.[1]??0;
+        'primary-north':-.31,'primary-south':-.31,'primary-gate':-.41,'primary-ramp':-.10,'stair-center':.037})[walkStart.value]??primaryWalk.labels[walkStart.value]?.[1]??0;
       walkStart.value='resume';
       walkStart.options[0].textContent='继续上次位置';
     }else if(!body){body=world.createBody(new THREE.Vector3(16,0.14,20));body.position.y=world.support(16,20,1);}

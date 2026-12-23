@@ -16,7 +16,7 @@ const treeList = [
   // 南侧
   [-96, 80, 1.05],
   // 建筑与城市周边
-  [-150, -40, 1.05], [-150, 76, 1.10], [-182, -6, 1.05],
+  [-146.85, -37.32, 1.23, CAMPUS_PLAN.primary.paving], [-150, 76, 1.10], [-182, -6, 1.05],
   [-120, 132, 1.05], [120, 94, 1.05],
   [-90, 160, 1.05], [0, 191, 1.05], [133, 141, 1.05],
   // 补充层次
@@ -65,7 +65,7 @@ const treeList = [
   for (let i = 0; i < n; i++) {
     const [x, z, baseS] = treeList[i];
     const s = baseS * 1.06;
-    const baseY = (x > -48 && x < 70 && z > -120 && z < -82) ? 2.6 : 0;
+    const baseY = treeList[i][3]??(PRIMARY_APPROACH.inside(x,z)?PRIMARY_APPROACH.grade(PRIMARY_APPROACH.local(x,z)[1]):(x > -48 && x < 70 && z > -120 && z < -82) ? 2.6 : 0);
     const ry = Math.random() * Math.PI * 2;
     // 树干
     dummy.position.set(x, baseY + 1.5 * s, z);
@@ -121,7 +121,7 @@ const treeList = [
   );
   for (let i = 0; i < n; i++) {
     const [x, z, s] = treeList[i];
-    const baseY = (x > -48 && x < 70 && z > -120 && z < -82) ? 2.6 : 0;
+    const baseY = treeList[i][3]??(PRIMARY_APPROACH.inside(x,z)?PRIMARY_APPROACH.grade(PRIMARY_APPROACH.local(x,z)[1]):(x > -48 && x < 70 && z > -120 && z < -82) ? 2.6 : 0);
     dummy.position.set(x - 1.0 * s, baseY + 0.012, z - 0.8 * s);
     dummy.rotation.set(0, 0, 0);
     dummy.scale.set(s, 1, s);

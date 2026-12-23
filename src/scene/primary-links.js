@@ -140,35 +140,18 @@ const primaryLinks=(()=>{
   // 校舍后方与北梯只在落地端扩出小块平台，避免削去北侧原建筑地基。
   const J=P.pocketSide,K=P.northPocket;
   box('北梯落脚平台',J,E,ground-.29,ground,K,N);
-  box('小学部北侧挡土墙',W,J,ground-.08,.08,N,N+.16);
   box('小学部北梯平台外墙',J,E,ground-.08,.08,K,K+.16);
-  box('小学部北梯平台转角',J,J+.16,ground-.08,.08,K,N+.16);
   box('小学部南侧挡土墙',W,E,ground-.08,.08,S-.17,S);
   // 下场两条宽阶接入侧路的区间不能留原来的五米挡墙。
   const topGap=PRIMARY_COURT.frame[0],lowGap=PRIMARY_COURT.frame.at(-1);
-  for(const [a,b]of [[N+2.34,lowGap[1]],[topGap[1],S]]){
+  for(const [a,b]of [[PRIMARY_APPROACH.westStop,lowGap[1]],[topGap[1],S]]){
     box('小学部西侧挡土墙',W,W+.15,ground-.08,.08,a,b);
     rail('小学部西侧护栏',[W,a],[W,b],.08);
   }
-  rail('小学部北侧护栏',[W,N],[J,N],.08);
-  rail('小学部北侧护栏',[J,N],[J,K],.08);
   rail('小学部北侧护栏',[J,K],[E,K],.08);
   rail('小学部南侧护栏',[W,S],[E,S],.08);
-  // 斜接段借场边空带回到现有地坪。坡向和长度按场地空间估计，不作为实测坡度。
-  const start=W+1.68,end=start+36.40,z0=N+.38,z1=N+2.32;
-  box('小学部边坡上平台',W,start,ground,-.014,z0,z1,stone);
-  const slope=Math.atan2(-.014-ground,end-start);
-  const ramp=campusBox(group,'小学部场边缓坡',(start+end)/2-.098*Math.sin(slope),(ground-.014)/2-.098*Math.cos(slope),
-    (z0+z1)/2,Math.hypot(end-start,ground+.014),.196,z1-z0,stone);
-  ramp.rotation.z=-slope;
-  box('小学部缓坡后基座',W,end,ground-.02,-.02,N+.16,z0,concrete);
-  for(const z of [z0,z1]){
-    for(const h of [.54,1.04])campusBeam(group,'小学部坡边横杆',[start,h-.014,z],[end,h+ground,z],.053,steel);
-    for(let k=0;k<=14;k++)campusBox(group,'小学部坡道立柱',THREE.MathUtils.lerp(start,end,k/14),
-      THREE.MathUtils.lerp(-.014,ground,k/14)+.52,z,.06,1.04,.06,steel);
-    rail('小学部缓坡引导栏',[W,z],[start,z],-.014);
-  }
-  routes.ramp=[[W-1,-.02,(z0+z1)/2],[start,-.014,(z0+z1)/2],[end+.8,ground,(z0+z1)/2]];
+  // 通往体育馆的短坡在侧巷中。北面是球场边的平铺通道，不沿整条弧线架长坡。
+  routes.ramp=primaryApproach.routes.ramp.map(p=>p.toArray());
   // 檐下整段柱网。跑道侧可看到有层次的窗洞，保留首层从高窗向外的采光。
   // 21、24、31 的低栏斜板贴着场内侧柱列，而 8、9 号片中的顶棚压在外侧。
   // 北侧短平台外缘在‘发展’之间，内跑从平台到直道，续行一跨转西。不可把雨棚沿 Z 展开。

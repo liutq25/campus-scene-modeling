@@ -330,7 +330,7 @@ function paintBasketCourt(g,x,z,w,d,key) {
 
 // 限制开挖到风雨场和下沉校舍所在的轮廓内。斜廊与下穿道路共用真实地表洞口。
 function belowSportsDeck(x,z){
-  if(PRIMARY_COURT.inside(x,z))return true;
+  if(PRIMARY_COURT.inside(x,z)||PRIMARY_APPROACH.inside(x,z))return true;
   const {street:s,gate:g,primary:p}=CAMPUS_PLAN;
   const route=CAMPUS_PLAN.schoolPath;
   if(x>p.west&&x<p.east&&z>p.north&&z<p.south)return true;
@@ -352,7 +352,7 @@ function campusGroundGeometry(width,depth,cx,y){
     [v.start,v.south],[s.east,v.south],[s.east,g.north],[g.east,g.north],[g.east,g.south],[s.east,g.south],
     [s.east,s.south],[s.west,s.south],[s.west,r.center+r.half],[r.end,endZ+r.half],
     [r.end,endZ-r.half],[s.west,r.center-r.half],[s.west,v.south],[p.east,v.south],[p.east,p.south],
-    [p.west,p.south],...PRIMARY_COURT.frame,[p.west,p.north],[p.pocketSide,p.north],[p.pocketSide,p.northPocket],
+    [p.west,p.south],...PRIMARY_COURT.frame,...PRIMARY_APPROACH.seam,
     [p.east,p.northPocket],[p.east,v.north],[s.west,v.north]],THREE.Path));
   const geo=new THREE.ShapeGeometry(shape);geo.rotateX(-Math.PI/2);geo.translate(0,y,0);
   const xyz=geo.attributes.position,uv=geo.attributes.uv;
@@ -386,6 +386,42 @@ const PRIMARY_COURT=(()=>{
     return u>xmin&&v>north&&v<south||u>=edge&&v>roadN&&v<roadS;
   };
   return {cx,cz,angle,xmin,edge,north,south,roadN,roadS,upper,lower,street,frame,point,outer,inside,mouths,entryTop,cutouts};
+})();
+
+// ---------- src/scene/primary-approach-plan.js ----------
+/* 体育馆正面为基准。局部 u 往四五六年级门厅，v 往小学部球冠校门。
+   1.mp4 0、49.50 秒，2.mp4 1.70–5.73 秒，8.mp4 0、3.04、56.08 秒。
+   宽度沿用场馆模型，所有标高和尺寸均为两景以上的投影推估。 */
+const PRIMARY_APPROACH=(()=>{
+  const P=CAMPUS_PLAN.primary,a=THREE.MathUtils.degToRad(7.3),s=Math.sin(a),c=Math.cos(a);
+  const x0=-135-26.73*c,z0=-65.56+26.73*s,y0=P.paving+.35;
+  const world=(u,v)=>[x0+s*u-c*v,z0+c*u+s*v];
+  const local=(x,z)=>[(x-x0)*s+(z-z0)*c,(z-z0)*s-(x-x0)*c];
+  // 面向馆右侧的红跑道。1 号片可见弧线，15、16 号片短边是平铺砖和矮绿带。
+  // 级差符号不靠像素确定。按使用者确认的小斜坡取降 0.35 m，范围约 0–1.2 m。
+  const bend=3.9,foot=-7.95,split=35,gate=73.9,rise=.27;
+  const bands=[foot,bend,split,gate];
+  const unit=t=>Math.max(0,Math.min(1,t));
+  const grade=v=>P.paving+.35*unit((v-foot)/(bend-foot))+rise*unit((v-split)/(gate-split));
+  const at=(u,v,h=0)=>{const [x,z]=world(u,v);return [x,grade(v)+h,z];};
+  const westStop=-31.25;
+  // 接缝藏在建筑基脚下。两个地面共用同一包络，保留小场北梯平台和夹层球场原边界。
+  const seam=[[P.west,westStop],world(31,96),world(14,96),world(12,118),
+    world(-12,118),world(-17,91),world(-27,76),world(-36,73),world(-36,16),
+    world(-45,14),world(-47,-4),world(-82,-5),world(-82,-39),world(-36,-39),
+    world(-36,-55.32),[P.pocketSide,P.northPocket]];
+  const edge=[...seam,[P.pocketSide,P.north],[P.west,P.north]];
+  function inside(x,z){
+    if(x< -286||x> -102||z< -164||z> -6)return false;
+    let on=false;
+    for(let i=0,j=edge.length-1;i<edge.length;j=i++){
+      const [u,v]=edge[i],[p,q]=edge[j];
+      if((z<v)!==(z<q)&&x<(p-u)*(z-v)/(q-v)+u)on=!on;
+    }
+    return on;
+  }
+  return {a,c,s,x0,y0,z0,world,local,grade,at,inside,bend,foot,split,gate,rise,bands,seam,edge,westStop,
+    pool:24.35,radius:8.43,main:6.56,pillarAxis:4.37,hall:31.35,alley:21.92};
 })();
 
 // ---------- src/scene/grounds.js ----------
@@ -7630,11 +7666,11 @@ addGroundShadow(6, 118, 65, 12, 0.10);
   hallSign.rotation.y = -Math.PI / 2;
   scene.add(hallSign);
   // 西侧阳台长楼：外挑阳台板
-  const slabGeo = new THREE.BoxGeometry(1.4, 0.22, 138);
+  const slabGeo = new THREE.BoxGeometry(1.4, 0.22, 124.2);
   const slabs = new THREE.InstancedMesh(slabGeo, trimWhite, 8);
   const sd = new THREE.Object3D();
   for (let i = 0; i < 8; i++) {
-    sd.position.set(-136.5, 3.6 * (i + 1), 25);
+    sd.position.set(-136.5, 3.6 * (i + 1), 31.9);
     sd.updateMatrix();
     slabs.setMatrixAt(i, sd.matrix);
   }
@@ -7770,7 +7806,7 @@ addLampPost(70, -40, 6);
   const greens = [0x4a7238, 0x568041, 0x3f6531];
   let i = 0;
   const spots = [
-    [-111, -40], [-111, -20], [-111, 0], [-111, 20], [-111, 40],
+    [-111, -40, CAMPUS_PLAN.primary.paving], [-111, -20], [-111, 0], [-111, 20], [-111, 40],
     [-25, -84], [-5, -77], [38, -69], [64, -70],
     [48, 66], [58, 66], [68, 66],
     [-60, 92], [-40, 92], [0, 92], [38, 74], [60, 92],
@@ -7781,7 +7817,7 @@ addLampPost(70, -40, 6);
   for (const s of spots) {
     if (i >= n) break;
     const sc = 0.9 + Math.random() * 1.2;
-    d.position.set(s[0] + Math.random() * 2 - 1, 0.45 * sc, s[1] + Math.random() * 2 - 1);
+    d.position.set(s[0] + Math.random() * 2 - 1, (s[2]||0)+0.45 * sc, s[1] + Math.random() * 2 - 1);
     d.scale.set(sc, sc * 0.7, sc);
     d.rotation.set(0, Math.random() * 3, 0);
     d.updateMatrix();
@@ -8018,7 +8054,7 @@ addLampPost(70, -40, 6);
 /* 路边停车 */
 {
   const cars = [
-    [-130, -40, 1], [-130, -12, 1], [-130, 18, 1], [-130, 48, 1],
+    [-130, -12, 1], [-130, 18, 1], [-130, 48, 1],
     [-92, 100, 0], [-112, 100, 0], [-134, 100, 0], [-156, 100, 0]
   ];
   const bodyGeo = new THREE.BoxGeometry(4.2, 0.65, 1.7);
@@ -8035,7 +8071,7 @@ addLampPost(70, -40, 6);
     new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, opacity: 0.3, depthWrite: false }),
     cars.length
   );
-  const colors = [0xd8d8d2, 0x3d4a5a, 0x9a3d38, 0x6d7c86, 0xcfc2a0, 0x2f3a45, 0xb8b4aa, 0x4b5d6b];
+  const colors = [0x3d4a5a, 0x9a3d38, 0x6d7c86, 0xcfc2a0, 0x2f3a45, 0xb8b4aa, 0x4b5d6b];
   const cd = new THREE.Object3D();
   const col = new THREE.Color();
   let wi = 0;
@@ -8089,7 +8125,7 @@ addLampPost(70, -40, 6);
   scene.add(ring);
 
   const spots = [
-    [-168, -70], [-150, 60], [-118, 44], [60, -64], [87, 96],
+    [-168, -75.2, PRIMARY_APPROACH.y0], [-150, 60], [-118, 44], [60, -64], [87, 96],
     [-64.22, 131.8, -5.28], [118, 132], [82, -130], [-132, -114], [104, -132]
   ];
   const n = spots.length;
@@ -8995,7 +9031,7 @@ function buildSchoolInscription(parent){
   // 原西楼上层不动，地基只在宽阶对应的两处留通口。
   const opening=z=>PRIMARY_COURT.point(PRIMARY_COURT.outer(z),z)[1];
   const [z1,z2]=PRIMARY_COURT.cutouts.map(opening);
-  for(const [i,j]of [[-44,z1-2.08],[z1+2.08,z2-2.08],[z2+2.08,55.80]]){
+  for(const [i,j]of [[PRIMARY_APPROACH.westStop,z1-2.08],[z1+2.08,z2-2.08],[z2+2.08,55.80]]){
     box('既有西楼临场支承面',(p.west-137)/2,p.paving*.5,(i+j)/2,-137-p.west,-p.paving,j-i,stone);
   }
   for(const z of [z1,z2])
@@ -9080,6 +9116,92 @@ function buildSchoolInscription(parent){
   school.userData.galleryOffset=46;
   batchStaticBoxes(district);
 }
+
+// ---------- src/scene/primary-approach.js ----------
+/* 校门、环池和体育馆侧路。与北梯、转角直梯共用小场铺装基面。 */
+const primaryApproach=(()=>{
+  const A=PRIMARY_APPROACH,P=CAMPUS_PLAN.primary,{y0,grade,at,bands,world,local}=A;
+  const group=new THREE.Group();group.name='小学部校门和场馆前坪';
+  group.position.set(A.x0,0,A.z0);group.rotation.y=A.a-Math.PI/2;scene.add(group);
+  const paint=color=>new THREE.MeshLambertMaterial({color});
+  const chalk=paint(0xe3dfd0),edge=paint(0xb5b1a6),base=paint(0xafafa9),slate=paint(0x8c8e8f);
+  const plaster=paint(0xe4e3d9),ivory=paint(0xd7d3c9),dark=paint(0x454746);
+  const steel=paint(0x8a959a),brick=paint(0x9e4639),blue=paint(0x30678a);
+  const box=(n,u,y,v,w,h,d,m)=>campusBox(group,n,u,y,v,w,h,d,m);
+  const beam=(n,l,r,w,m)=>campusBeam(group,n,l,r,w,m);
+  const face=(n,geo,m)=>{
+    const o=new THREE.Mesh(geo,m);o.name=n;group.add(o);return o;
+  };
+  // 逐三角形在折坡点切分，桥口与场坪间不允许三角面跨过变坡线。
+  function cut(pts,z,greater){
+    const r=[];
+    for(let i=0;i<pts.length;i++){
+      const p=pts[i],q=pts[(i+1)%pts.length],a=greater?p[1]>=z:p[1]<=z,b=greater?q[1]>=z:q[1]<=z;
+      if(a)r.push(p);
+      if(a!==b)r.push([p[0]+(q[0]-p[0])*(z-p[1])/(q[1]-p[1]),z]);
+    }
+    return r;
+  }
+  function paving(n,outline,m,d=0,fn=grade,lines=bands){
+    const contour=outline.map(([u,v])=>new THREE.Vector2(u,v));
+    const pos=[],uv=[];
+    const tri=(a,b,c)=>{
+      const area=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+      if(Math.abs(area)<1e-8)return;
+      for(const [u,v]of area>0?[a,c,b]:[a,b,c]){
+        pos.push(u,fn(v)+d,v);uv.push(u/5.6,v/5.6);
+      }
+    };
+    for(const ids of THREE.ShapeUtils.triangulateShape(contour,[])){
+      let cell=ids.map(i=>outline[i]);
+      for(const k of [...lines,300]){
+        const left=cut(cell,k,false);
+        for(let j=1;j+1<left.length;j++)tri(left[0],left[j],left[j+1]);
+        cell=cut(cell,k,true);
+        if(!cell.length)break;
+      }
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    geo.computeVertexNormals();return face(n,geo,m);
+  }
+  const border=A.edge.map(p=>local(...p));
+  const yard=paving('校门至体育馆和红跑道连续铺地',border,base);
+  // 收土仅到高地形切口。和跑道一侧同标高处不封边，不再出现沿小场的高挡墙。
+  for(let i=1;i<A.seam.length;i++){
+    const a=border[i-1],b=border[i],dv=b[1]-a[1],du=b[0]-a[0],length=Math.hypot(du,dv);
+    const wall=box('小学部地坪外侧收边',(a[0]+b[0])/2,(P.paving-.08)/2,(a[1]+b[1])/2,length+.015,
+      -P.paving+.06,.163,slate);
+    wall.rotation.y=-Math.atan2(dv,du);
+  }
+  // 只配准直接落在前坪上的体量。各楼的平面、层高、朝向和构件局部位置不动。
+  const anchor=(n,h)=>{
+    const g=scene.getObjectByName(n);if(!g)throw Error('前坪缺少定位建筑 '+n);
+    g.position.y=h;
+    return g;
+  };
+  const hall=anchor('西北浅色大屋面场馆',y0);
+  const annex=anchor('西侧内院回形楼',y0);
+  const library=anchor('西侧图书馆',grade(46));
+  const soccer=anchor('西北条纹小球场',P.paving);
+  box('体育馆低侧基脚',0,y0-.215,-26.7,34.98,.43,53.39,edge);
+  // 南面弯道看台基，16.mp4 14.97 秒所见的红瓦檐下不再高悬一层。
+  box('馆右墙根石带',17.544,P.paving+.247,-27.56,.18,.494,49.02,edge);
+  box('实验楼临路基脚',28.08,y0-.226,-1.36,2.66,.451,6.26,slate);
+  // 入口和门厅的路面分区
+  // 灌木及入口构件
+  // 场馆侧墙根
+  const vec=(u,v)=>new THREE.Vector3(...at(u,v));
+  const routes={
+    ramp:[vec(A.alley,7.6),vec(A.alley,A.bend),vec(A.alley,A.foot),vec(A.alley,-12.36),
+      new THREE.Vector3(-141.18,P.paving,-41.6),new THREE.Vector3(-134.6,P.surface,-39.58)]
+  };
+  group.userData.layout={base:y0,apron:grade(A.gate),lower:P.paving,axis:[A.x0,A.z0],
+    high:A.bend,low:A.foot,width:7.06,ramp:routes.ramp.map(v=>v.toArray()),estimated:true};
+  batchStaticBoxes(group);
+  return {group,routes};
+})();
 
 // ---------- src/scene/primary-court.js ----------
 /* 小学部操场西侧夹层，与东面的风雨操场分开生成。 */
@@ -9740,35 +9862,18 @@ const primaryLinks=(()=>{
   // 校舍后方与北梯只在落地端扩出小块平台，避免削去北侧原建筑地基。
   const J=P.pocketSide,K=P.northPocket;
   box('北梯落脚平台',J,E,ground-.29,ground,K,N);
-  box('小学部北侧挡土墙',W,J,ground-.08,.08,N,N+.16);
   box('小学部北梯平台外墙',J,E,ground-.08,.08,K,K+.16);
-  box('小学部北梯平台转角',J,J+.16,ground-.08,.08,K,N+.16);
   box('小学部南侧挡土墙',W,E,ground-.08,.08,S-.17,S);
   // 下场两条宽阶接入侧路的区间不能留原来的五米挡墙。
   const topGap=PRIMARY_COURT.frame[0],lowGap=PRIMARY_COURT.frame.at(-1);
-  for(const [a,b]of [[N+2.34,lowGap[1]],[topGap[1],S]]){
+  for(const [a,b]of [[PRIMARY_APPROACH.westStop,lowGap[1]],[topGap[1],S]]){
     box('小学部西侧挡土墙',W,W+.15,ground-.08,.08,a,b);
     rail('小学部西侧护栏',[W,a],[W,b],.08);
   }
-  rail('小学部北侧护栏',[W,N],[J,N],.08);
-  rail('小学部北侧护栏',[J,N],[J,K],.08);
   rail('小学部北侧护栏',[J,K],[E,K],.08);
   rail('小学部南侧护栏',[W,S],[E,S],.08);
-  // 斜接段借场边空带回到现有地坪。坡向和长度按场地空间估计，不作为实测坡度。
-  const start=W+1.68,end=start+36.40,z0=N+.38,z1=N+2.32;
-  box('小学部边坡上平台',W,start,ground,-.014,z0,z1,stone);
-  const slope=Math.atan2(-.014-ground,end-start);
-  const ramp=campusBox(group,'小学部场边缓坡',(start+end)/2-.098*Math.sin(slope),(ground-.014)/2-.098*Math.cos(slope),
-    (z0+z1)/2,Math.hypot(end-start,ground+.014),.196,z1-z0,stone);
-  ramp.rotation.z=-slope;
-  box('小学部缓坡后基座',W,end,ground-.02,-.02,N+.16,z0,concrete);
-  for(const z of [z0,z1]){
-    for(const h of [.54,1.04])campusBeam(group,'小学部坡边横杆',[start,h-.014,z],[end,h+ground,z],.053,steel);
-    for(let k=0;k<=14;k++)campusBox(group,'小学部坡道立柱',THREE.MathUtils.lerp(start,end,k/14),
-      THREE.MathUtils.lerp(-.014,ground,k/14)+.52,z,.06,1.04,.06,steel);
-    rail('小学部缓坡引导栏',[W,z],[start,z],-.014);
-  }
-  routes.ramp=[[W-1,-.02,(z0+z1)/2],[start,-.014,(z0+z1)/2],[end+.8,ground,(z0+z1)/2]];
+  // 通往体育馆的短坡在侧巷中。北面是球场边的平铺通道，不沿整条弧线架长坡。
+  routes.ramp=primaryApproach.routes.ramp.map(p=>p.toArray());
   // 檐下整段柱网。跑道侧可看到有层次的窗洞，保留首层从高窗向外的采光。
   // 21、24、31 的低栏斜板贴着场内侧柱列，而 8、9 号片中的顶棚压在外侧。
   // 北侧短平台外缘在‘发展’之间，内跑从平台到直道，续行一跨转西。不可把雨棚沿 Z 展开。
@@ -10510,7 +10615,7 @@ const treeList = [
   // 南侧
   [-96, 80, 1.05],
   // 建筑与城市周边
-  [-150, -40, 1.05], [-150, 76, 1.10], [-182, -6, 1.05],
+  [-146.85, -37.32, 1.23, CAMPUS_PLAN.primary.paving], [-150, 76, 1.10], [-182, -6, 1.05],
   [-120, 132, 1.05], [120, 94, 1.05],
   [-90, 160, 1.05], [0, 191, 1.05], [133, 141, 1.05],
   // 补充层次
@@ -10559,7 +10664,7 @@ const treeList = [
   for (let i = 0; i < n; i++) {
     const [x, z, baseS] = treeList[i];
     const s = baseS * 1.06;
-    const baseY = (x > -48 && x < 70 && z > -120 && z < -82) ? 2.6 : 0;
+    const baseY = treeList[i][3]??(PRIMARY_APPROACH.inside(x,z)?PRIMARY_APPROACH.grade(PRIMARY_APPROACH.local(x,z)[1]):(x > -48 && x < 70 && z > -120 && z < -82) ? 2.6 : 0);
     const ry = Math.random() * Math.PI * 2;
     // 树干
     dummy.position.set(x, baseY + 1.5 * s, z);
@@ -10615,7 +10720,7 @@ const treeList = [
   );
   for (let i = 0; i < n; i++) {
     const [x, z, s] = treeList[i];
-    const baseY = (x > -48 && x < 70 && z > -120 && z < -82) ? 2.6 : 0;
+    const baseY = treeList[i][3]??(PRIMARY_APPROACH.inside(x,z)?PRIMARY_APPROACH.grade(PRIMARY_APPROACH.local(x,z)[1]):(x > -48 && x < 70 && z > -120 && z < -82) ? 2.6 : 0);
     dummy.position.set(x - 1.0 * s, baseY + 0.012, z - 0.8 * s);
     dummy.rotation.set(0, 0, 0);
     dummy.scale.set(s, 1, s);
@@ -11764,7 +11869,7 @@ function createFirstPersonController() {
       if(Number.isFinite(level))body.position.y=level;
       yaw=Math.atan2(origin.x-look.x,origin.z-look.z);
       pitch=({'wind-route':-.185,'wind-finish':-.067,'wind-lanes':-.01,'wind-court':.017,
-        'primary-north':-.31,'primary-south':-.31,'primary-gate':-.41,'primary-ramp':-.19,'stair-center':.037})[walkStart.value]??primaryWalk.labels[walkStart.value]?.[1]??0;
+        'primary-north':-.31,'primary-south':-.31,'primary-gate':-.41,'primary-ramp':-.10,'stair-center':.037})[walkStart.value]??primaryWalk.labels[walkStart.value]?.[1]??0;
       walkStart.value='resume';
       walkStart.options[0].textContent='继续上次位置';
     }else if(!body){body=world.createBody(new THREE.Vector3(16,0.14,20));body.position.y=world.support(16,20,1);}

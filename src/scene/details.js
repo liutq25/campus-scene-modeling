@@ -117,11 +117,11 @@ addGroundShadow(6, 118, 65, 12, 0.10);
   hallSign.rotation.y = -Math.PI / 2;
   scene.add(hallSign);
   // 西侧阳台长楼：外挑阳台板
-  const slabGeo = new THREE.BoxGeometry(1.4, 0.22, 138);
+  const slabGeo = new THREE.BoxGeometry(1.4, 0.22, 124.2);
   const slabs = new THREE.InstancedMesh(slabGeo, trimWhite, 8);
   const sd = new THREE.Object3D();
   for (let i = 0; i < 8; i++) {
-    sd.position.set(-136.5, 3.6 * (i + 1), 25);
+    sd.position.set(-136.5, 3.6 * (i + 1), 31.9);
     sd.updateMatrix();
     slabs.setMatrixAt(i, sd.matrix);
   }
@@ -257,7 +257,7 @@ addLampPost(70, -40, 6);
   const greens = [0x4a7238, 0x568041, 0x3f6531];
   let i = 0;
   const spots = [
-    [-111, -40], [-111, -20], [-111, 0], [-111, 20], [-111, 40],
+    [-111, -40, CAMPUS_PLAN.primary.paving], [-111, -20], [-111, 0], [-111, 20], [-111, 40],
     [-25, -84], [-5, -77], [38, -69], [64, -70],
     [48, 66], [58, 66], [68, 66],
     [-60, 92], [-40, 92], [0, 92], [38, 74], [60, 92],
@@ -268,7 +268,7 @@ addLampPost(70, -40, 6);
   for (const s of spots) {
     if (i >= n) break;
     const sc = 0.9 + Math.random() * 1.2;
-    d.position.set(s[0] + Math.random() * 2 - 1, 0.45 * sc, s[1] + Math.random() * 2 - 1);
+    d.position.set(s[0] + Math.random() * 2 - 1, (s[2]||0)+0.45 * sc, s[1] + Math.random() * 2 - 1);
     d.scale.set(sc, sc * 0.7, sc);
     d.rotation.set(0, Math.random() * 3, 0);
     d.updateMatrix();
@@ -505,7 +505,7 @@ addLampPost(70, -40, 6);
 /* 路边停车 */
 {
   const cars = [
-    [-130, -40, 1], [-130, -12, 1], [-130, 18, 1], [-130, 48, 1],
+    [-130, -12, 1], [-130, 18, 1], [-130, 48, 1],
     [-92, 100, 0], [-112, 100, 0], [-134, 100, 0], [-156, 100, 0]
   ];
   const bodyGeo = new THREE.BoxGeometry(4.2, 0.65, 1.7);
@@ -522,7 +522,7 @@ addLampPost(70, -40, 6);
     new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, opacity: 0.3, depthWrite: false }),
     cars.length
   );
-  const colors = [0xd8d8d2, 0x3d4a5a, 0x9a3d38, 0x6d7c86, 0xcfc2a0, 0x2f3a45, 0xb8b4aa, 0x4b5d6b];
+  const colors = [0x3d4a5a, 0x9a3d38, 0x6d7c86, 0xcfc2a0, 0x2f3a45, 0xb8b4aa, 0x4b5d6b];
   const cd = new THREE.Object3D();
   const col = new THREE.Color();
   let wi = 0;
@@ -576,7 +576,7 @@ addLampPost(70, -40, 6);
   scene.add(ring);
 
   const spots = [
-    [-168, -70], [-150, 60], [-118, 44], [60, -64], [87, 96],
+    [-168, -75.2, PRIMARY_APPROACH.y0], [-150, 60], [-118, 44], [60, -64], [87, 96],
     [-64.22, 131.8, -5.28], [118, 132], [82, -130], [-132, -114], [104, -132]
   ];
   const n = spots.length;
