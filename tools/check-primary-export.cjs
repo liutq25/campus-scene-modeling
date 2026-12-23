@@ -45,7 +45,10 @@ function steps(label,count,axis,sign,expected,split=false,override){
   const b=bodies[i-1];
   rise.push(round(b[1]-a[1]));
   const d=Math.hypot(a[0]-b[0],a[2]-b[2]);
-  if(split&&i===21)assert(d>2&&d<2.28);
+  if(label==='小路转角直下操场踏步'&&i===count-1){
+   near(d,(.408+.60)/2);
+   run.push(d);
+  }else if(split&&i===21)assert(d>2&&d<2.28);
   else{assert(d>.272&&d<.42,label+' '+d);run.push(d);}
   assert((a[axis]-b[axis])*sign>0,label+' 方向');
  }
@@ -59,7 +62,18 @@ for(const [side,sign,a,mid,b]of [['北',-1,20,5.65,32],['南',1,21,5.26,31]]){
  steps('小学部'+side+'梯下段踏步',b,2,sign,[mid,.06+(mid-.06)/b]);
  steps('小学部'+side+'梯落地段踏步',28,sign<0?0:2,sign,[.06,-4.945+5.005/28]);
 }
-steps('小路转角直下操场踏步',20,0,-1,[-1.52,-4.945+3.425/20]);
+// 读实际踏面边界。中心间距 0.504 米只出现在最后两级，最低级单独回读长度。
+const redEdge=[];
+const treads=boxes('小路转角直下操场踏步',20,p=>{
+ if(Math.abs(p.y-(-4.945+3.425/20))<.0001)redEdge.push(p.x);
+});
+steps('小路转角直下操场踏步',20,0,-1,[-1.52,-4.945+3.425/20],false,treads);
+const foot=Math.min(...redEdge),last=Math.max(...redEdge)-foot;
+near(last,.6);near(foot,-112.542);
+const railEnds=[];
+boxes('小路直梯白色斜栏板',2,p=>railEnds.push(p.x));
+near(Math.min(...railEnds),-111.8);
+report.corner={foot:round(foot),last:round(last),wall:round(Math.min(...railEnds))};
 steps('西场侧梯踏步',42,2,-1,[2.36,-4.945+7.305/42],true);
 const entry=boxes('夹层入口宽阶',14).sort((a,b)=>a[2]-b[2]);
 for(const [i,label]of ['北口','南口'].entries())steps('下场'+label,7,0,-1,[-4.945,-6.03+1.085/7],false,entry.slice(i*7,i*7+7));
