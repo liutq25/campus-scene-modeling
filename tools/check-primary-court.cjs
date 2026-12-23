@@ -99,7 +99,7 @@ for(const [id,d]of Object.entries(links.stairs)){
 }
 // 直梯沿白栏实长逐级向两边顶。栏后外露的彩阶另做横向进出检查。
 assert.equal(corner.count,27);
-assert(Math.abs(corner.footX+111.854)<.001&&Math.abs(corner.topX+104.40)<.001);
+assert(Math.abs(corner.footX+112.014)<.001&&Math.abs(corner.topX+104.56)<.001);
 assert(Math.abs(corner.lastRun-.46)<1e-9&&Math.abs(corner.clearWidth-3.188)<.001);
 const fenceEnd=corner.rampEnd+corner.toeRun;
 let guarded=0;

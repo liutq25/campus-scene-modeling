@@ -79,12 +79,12 @@ for(const w of '潮阳实验学校'){
 for(let i=1;i<tops.lettering.length;i++)assert(tops.lettering[i][2]>tops.lettering[i-1][2]);
 const corner=sample('小路转角直下操场踏步',27).sort(order);
 for(let i=0;i<corner.length;i++){
- const e=corner[i];near(e.hi[1],-4.945+(i+1)*3.425/27);near(e.center[2],46.58);
+ const e=corner[i];near(e.hi[1],-4.945+(i+1)*3.425/27);near(e.center[2],46.61);
  near(e.size[2],3.38);near(e.size[0],i?.269:.46);
 }
 sample('小路直梯白色斜栏板',2);const coping=sample('转角斜栏板浅色压顶',2).sort((a,b)=>a.center[2]-b.center[2]);
 tops.spur={high:[corner.at(-1).hi[0],corner.at(-1).hi[1],corner.at(-1).center[2]],foot:[corner[0].lo[0],-4.945,corner[0].center[2]],lastTreadTop:corner[0].hi[1],clear:round(coping[1].lo[2]-coping[0].hi[2]),full:round(coping[1].hi[2]-coping[0].lo[2])};
-near(tops.spur.clear,3.188);near(tops.spur.full,3.572);near(corner[0].lo[0],-111.854);near(corner.at(-1).hi[0],-104.40);
+near(tops.spur.clear,3.188);near(tops.spur.full,3.572);near(corner[0].lo[0],-112.014);near(corner.at(-1).hi[0],-104.56);
 sample('直梯前架空折梁方柱',3);
 sample('体育馆广场宽阶',8);
 sample('校门至体育馆和红跑道连续铺地',1);

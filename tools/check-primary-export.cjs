@@ -77,10 +77,10 @@ const treads=boxes('小路转角直下操场踏步',27,p=>{
 });
 steps('小路转角直下操场踏步',27,0,-1,[-1.52,-4.945+3.425/27],false,treads);
 const foot=Math.min(...redEdge),last=Math.max(...redEdge)-foot;
-near(last,.46);near(foot,-111.854);
+near(last,.46);near(foot,-112.014);
 const railEnds=[];
 boxes('小路直梯白色斜栏板',2,p=>railEnds.push(p.x));
-near(Math.min(...railEnds),-110.863);
+near(Math.min(...railEnds),-110.993);
 report.corner={foot:round(foot),last:round(last),wall:round(Math.min(...railEnds))};
 steps('西场侧梯踏步',42,2,-1,[2.36,-4.945+7.305/42],true);
 const entry=boxes('夹层入口宽阶',18).sort((a,b)=>a[2]-b[2]);

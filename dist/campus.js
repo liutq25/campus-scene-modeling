@@ -10975,8 +10975,9 @@ const windSchoolWalk=(()=>{
   // 10.mp4 f203–214 和 9.mp4 f1726。可辨末段色阶，部分踏沿之间有暗色短条。
   // 其余藏在白栏后，级数用两视角透视与场坪高差拟合（27，约 ±3 级）。
   // width 是栏板轴线间距。以最宽压顶计算净宽，最下一级的外缘接小场。
-  const spur={z:46.58,width:3.38,topX:endX-2.50,run:.269,count:27,top:Y,bottom:P.paving,
-    toeRun:.80,drop:.92,lastRun:.46,railHeight:.97,capWidth:.192,wallWidth:.155};
+  // 保留可侧向踏入的最下踏面后，重新用两景色阶角点拟合下口，向场内移约 0.16 m。
+  const spur={z:46.61,width:3.38,topX:endX-2.66,run:.269,count:27,top:Y,bottom:P.paving,
+    toeRun:.83,drop:.92,lastRun:.46,railHeight:.97,capWidth:.192,wallWidth:.155};
   // 普通步距沿可见色阶取比。最下方与红道交界未露完整，按 0.46 m 收口，
   // 让侧向进入末级的人物脚下仍有单一承重面。该落脚段为通行推估。
   const {z:az,width:sw,topX,run,count}=spur;
