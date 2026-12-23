@@ -8448,7 +8448,10 @@ const primaryLinks=(()=>{
       block.userData.primaryTread={id,i,top:v};block.userData.stair={index:count-i,topY:v};
       box(id+'踏步防滑条',x-width/2+.055,x+width/2-.055,v-.009,v+.003,t+dz-.064*dir,t+dz-.025*dir,gray).userData.noSupport=true;
     }
-    runMember(id+'下托板',x,z,e,a-.17,b-.17,width+.06,.23,concrete);
+    // 小学部两梯的斜托板比实体踏面低。限制脚下支撑，避免胶囊对斜面法向的补偿抬起脚跟。
+    // 保留板底及四周的碰撞，踩踏仍由每一级的水平实体承担。
+    const slab=runMember(id+'下托板',x,z,e,a-.17,b-.17,width+.06,.23,concrete);
+    if(id.startsWith('小学部'))slab.userData.noSupport=true;
     for(const side of [-1,1]){
       const u=x+side*width/2;
       runMember(id+'瓷砖栏板',u,z,e,a+.314,b+.314,.156,1.30,tile);
@@ -8487,7 +8490,7 @@ const primaryLinks=(()=>{
       const part=campusBox(group,label,(x+foot)/2,(ground+hall)*.5+y,v,length,d,w,m);
       part.rotation.z=pitch;return part;
     }
-    slope(id+'下托板',z,width+.06,-.172,.265,concrete);
+    slope(id+'下托板',z,width+.06,-.172,.265,concrete).userData.noSupport=true;
     for(const sign of [-1,1]){
       const side=z+sign*width*.5;
       slope(id+'瓷砖栏板',side,.151,.32,1.25,tile);
