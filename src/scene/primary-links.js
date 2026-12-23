@@ -319,7 +319,9 @@ const primaryLinks=(()=>{
     }
   }
   box('小场嵌墙窗垛',edge+.041,edge+.202,sill+.095,lintelY,front1-.222,front1+.222,enamel);
-  for(const [str,start,pitch]of [['发展体育运动',-33.24,4.34],['增强人民体质',2.16,4.67]]){
+  // 9 号 56.83 的两亭外角作同面参照，左六字中心距约 5.2±0.3 m。
+  // 10 号只有右半句，保留它原来的间距。外沿后退时不能把两行等比例缩放。
+  for(const [str,start,pitch]of [['发展体育运动',-33.24,5.18],['增强人民体质',2.16,4.67]]){
     const board=makeTex(3072,256,(g,w,h)=>{
       g.fillStyle='#eee9dc';g.fillRect(0,0,w,h);
       g.fillStyle='#9f2b39';g.font='bold 209px "Microsoft YaHei",sans-serif';
