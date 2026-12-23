@@ -7774,8 +7774,7 @@ function addBench(x, z, ry) {
 }
 addBench(-22, -81, 0);
 addBench(-4, -80, 0);
-addBench(-115, -18, Math.PI / 2);
-addBench(-115, 24, Math.PI / 2);
+// 9.mp4 57.53、10.mp4 6.90，直梯前为下沉球场。原两张凳子在篮架前悬空。
 addBench(44, 62, Math.PI);
 
 function addLampPost(x, z, h) {
@@ -8060,7 +8059,7 @@ addLampPost(70, -40, 6);
 /* 路边停车 */
 {
   const cars = [
-    [-130, -12, 1], [-130, 18, 1], [-130, 48, 1],
+    // 原 x=-130 的三个车位和车底阴影浮在通道前，保留实际校外一排。
     [-92, 100, 0], [-112, 100, 0], [-134, 100, 0], [-156, 100, 0]
   ];
   const bodyGeo = new THREE.BoxGeometry(4.2, 0.65, 1.7);
@@ -8088,7 +8087,7 @@ addLampPost(70, -40, 6);
     cd.scale.set(1, 1, 1);
     cd.updateMatrix();
     bodies.setMatrixAt(i, cd.matrix);
-    col.setHex(colors[i % colors.length]);
+    col.setHex(colors[(i+3) % colors.length]); // 沿用原四辆车的颜色。
     bodies.setColorAt(i, col);
     cd.position.set(c[0] - (c[2] ? 0 : 0.25), 1.18, c[1] - (c[2] ? 0.25 : 0));
     cd.updateMatrix();
@@ -11420,7 +11419,8 @@ function addFence(x1, z1, x2, z2, h) {
   const spots = [];
   // 第一段在延伸后的夹层廊口上方。只将占入通道的西端缩到既有楼外墙边。
   spots.push([-151.5, 36.5, 7, 0]);
-  for (let i = 1; i < 3; i++) spots.push([-154 + i * 16, 36.5, 12, 0]);
+  // 场角在红跑道和直梯之间，旧标高绿篱仅保留在西侧实土上，止于楼边 x=-137。
+  spots.push([-140.5,36.5,7,0]);
   for (let i = 0; i < 4; i++) spots.push([-154 + i * 16, -80, 12, 0]);
   spots.push([-168, -12, 0.8, 10]);
   // 下沉场地内部不放原来占位的绿篱。
