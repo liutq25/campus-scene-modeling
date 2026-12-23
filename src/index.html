@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>校园运动场 · 三维场景还原</title>
 <link rel="stylesheet" href="dist/styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2320453f'/%3E%3Cpath fill='%23fff6d8' d='M4 12L16 5l12 7H4m2 3h20v12h-4v-8H10v8H6z'/%3E%3C/svg%3E">
 <style>
 #campusLoading{position:fixed;inset:0;z-index:100;background:#dce8eb;display:grid;place-items:center;color:#29433b;font:16px/1.8 "Microsoft YaHei",sans-serif;text-align:center}
 #campusLoading[hidden]{display:none}#campusLoading p{font-size:14px;color:#536c63;margin:8px 20px}#campusLoading strong{font-size:23px;font-weight:600}
@@ -91,7 +92,7 @@
 </div>
 <div id="hint"><b>左键拖拽</b> 旋转 &nbsp;·&nbsp; <b>滚轮</b> 缩放 &nbsp;·&nbsp; <b>右键拖拽</b> 平移</div>
 <script src="vendor/three-r147.min.js" defer></script>
-<script id="campusSource" src="dist/campus.js" type="application/x-campus-source"></script>
+<script id="campusSource" src="dist/campus.js" type="application/x-campus-source" data-scene-rev="__SCENE_REV__"></script>
 <script>
 (function(){
   window.campusStartupStage=function(text){document.getElementById('campusLoadingText').textContent=text;};
@@ -102,7 +103,10 @@
   window.addEventListener('error',fail);
   function loadScene(){
     if(typeof THREE==='undefined'){fail();return;}
-    const script=document.createElement('script');script.src=document.getElementById('campusSource').getAttribute('src');script.onerror=fail;document.body.appendChild(script);
+    const src=document.getElementById('campusSource'),script=document.createElement('script');
+    const rev=src.getAttribute('data-scene-rev');
+    script.src=src.getAttribute('src')+(/^[a-f0-9]{16}$/.test(rev)?'?rev='+rev:'');
+    script.onerror=fail;document.body.appendChild(script);
   }
   function prepare(){requestAnimationFrame(function(){setTimeout(loadScene,0);});}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',prepare,{once:true});else prepare();

@@ -15,7 +15,11 @@ function build(){
   writeChanged(path.join(root,'dist/campus.js'),code+'//# sourceMappingURL=campus.js.map\n');
   writeChanged(path.join(root,'dist/campus.js.map'),JSON.stringify({version:3,file:'campus.js',sections}));
   writeChanged(path.join(root,'dist/styles.css'),source('styles.css'));
-  writeChanged(path.join(root,manifest.entry),source('index.html'));
+  // 文件入口与“启动校园”取同一个内容指纹。切换版本不需要清浏览器缓存。
+  const rev=require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,'dist/campus.js'))).digest('hex');
+  const html=source('index.html');
+  if(!html.includes('__SCENE_REV__'))throw Error('入口缺少场景版本号');
+  writeChanged(path.join(root,manifest.entry),html.replace('__SCENE_REV__',rev.slice(0,16)));
   console.log(`Built ${manifest.scripts.length} source files; entry ${fs.statSync(path.join(root,manifest.entry)).size} bytes, app ${Buffer.byteLength(code)} bytes.`);
 }
 if(require.main===module){

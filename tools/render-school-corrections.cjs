@@ -16,12 +16,31 @@ async function loadPage(browser,folder,url,fn){
   page.on('console',v=>{if(v.type()==='error')errors.push(v.text().slice(0,180));if(v.type()==='warning'&&/THREE|Shader/i.test(v.text()))warn.push(v.text().slice(0,132))});
   page.on('request',r=>{if(!/^(file|blob|data):|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(r.url()))errors.push('外部请求')});
   await page.addInitScript(()=>{let seed=341219;Math.random=()=>{seed=(Math.imul(48271,seed)+1)>>>0;return seed/4294967296;};});
+  if(url)assert(/^http:\/\/(?:127\.0\.0\.1|localhost):[0-9]{2,5}\//.test(url),'仅验证当前本机的校园入口');
+  const scripts=[];
+  page.on('response',r=>{if(new URL(r.url()).pathname.endsWith('/dist/campus.js'))scripts.push(r)});
   await page.goto(url||pathToFileURL(path.join(folder,entry)).href+'?perf=high');
   await guard(page);
   await page.waitForFunction(()=>typeof firstPerson!=='undefined'&&firstPerson.starts&&(!document.getElementById('campusLoading')||document.getElementById('campusLoading').hidden)&&
     (typeof campusFilmTextures==='undefined'||campusFilmTextures.every(t=>t.userData.decoded)));
   await page.evaluate(async()=>{await document.fonts.ready;});
-  await fn(page,warn);await guard(page);assert.deepEqual(errors,[]);
+  const active=await page.evaluate(()=>({
+    rev:document.getElementById('campusSource')?.getAttribute('data-scene-rev'),
+    loaded:Array.from(document.scripts).filter(s=>s.src&&s.type!=='application/x-campus-source').map(s=>s.getAttribute('src')),
+    models:performance.getEntriesByType('resource').filter(s=>/\.glb(?:$|[?#])/i.test(s.name)).length
+  }));
+  const expected=digest(path.join(folder,'dist/campus.js'));
+  if(active.rev){
+    assert.equal(active.rev,expected.slice(0,16));
+    assert.deepEqual(active.loaded.filter(s=>s.includes('campus.js')),['dist/campus.js?rev='+active.rev]);
+    assert.equal(active.models,0);
+    assert.equal(scripts.length,1,'脚本请求次数异常');
+    const response=await scripts[0].body();
+    active.sha256=createHash('sha256').update(response).digest('hex');
+    assert.equal(active.sha256,expected,'页面与磁盘不一致');
+    active.cache=scripts[0].headers()['cache-control']||null;
+  }
+  await fn(page,warn,active);await guard(page);assert.deepEqual(errors,[]);
  }finally{await page.close()}
 }
 function photo(v){
@@ -56,7 +75,7 @@ function photo(v){
  }
  return {id,eye:camera.position.toArray(),target:place(look).toArray(),fov,roll,near,aspect:w/h,size,crop:crop||null,matrix:vp.toArray(),hits,gl:renderer.getContext().getError(),pixels:cv.toDataURL('image/png').slice(22)};
 }
-async function run(folder,manifest,dest){
+async function run(folder,manifest,dest,url){
  assert(!fs.existsSync(dest)||!fs.readdirSync(dest).length,'指定新的输出目录，保留既有截图');
  const source=path.join(folder,'dist/campus.js'),inputs=read(manifest);
  assert(Array.isArray(inputs)&&inputs.length&&new Set(inputs.map(v=>v.id)).size===inputs.length,'机位名称重复或为空');
@@ -71,7 +90,8 @@ async function run(folder,manifest,dest){
  const record={app:digest(source),entry:digest(path.join(folder,entry)),cameras:digest(manifest),guard:true,rows:[]};
  const browser=await reviewModule('playwright').chromium.launch({headless:true,executablePath:chromePath(),args:['--enable-unsafe-swiftshader']});
  try{
-  await loadPage(browser,folder,null,async(page,warn)=>{
+  await loadPage(browser,folder,url,async(page,warn,active)=>{
+   record.active=active;
    fs.mkdirSync(dest,{recursive:true});
    record.loaded=await page.evaluate(()=>[...document.scripts].map(s=>s.getAttribute('src')).filter(Boolean));
    for(const v of inputs){
@@ -86,5 +106,5 @@ async function run(folder,manifest,dest){
  assert.equal(record.app,digest(source));assert.equal(record.cameras,digest(manifest));
  fs.writeFileSync(path.join(dest,'views.json'),JSON.stringify(record,null,1)+'\n');
 }
-if(require.main===module)run(...process.argv.slice(2).map(f=>path.resolve(f))).catch(e=>{console.error(e);process.exitCode=1;});
+if(require.main===module)run(...process.argv.slice(2).map((f,i)=>i===3?f:path.resolve(f))).catch(e=>{console.error(e);process.exitCode=1;});
 module.exports={photo,loadPage,run,digest,entry};

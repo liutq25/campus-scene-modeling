@@ -61,7 +61,8 @@ async function run(root,manifest,folder,url){
  const data={app:digest(app),entry:digest(path.join(root,entry)),manifest:digest(manifest),guard:'virtual',sample:.04,eye:1.62,complete:false};
  const save=routes=>{if(routes)data.routes=routes;fs.writeFileSync(path.join(folder,'walk.json'),JSON.stringify(data,null,1)+'\n');};
  try{
-   await loadPage(browser,root,url,async(page,warn)=>{
+   await loadPage(browser,root,url,async(page,warn,active)=>{
+     data.active=active;
      data.warnings=warn;
      data.starts=await page.evaluate(()=>Object.keys(firstPerson.starts));
      await trace(page,args,folder,save);
