@@ -213,12 +213,15 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:1.0,z1:20.6,
       const inwardDz=edge<5?-0.095:0.095;
       const xW0=(z===-0.45&&f>=5)?S.westX:-49.5,xW1=C.bridgeX0,gwW=xW1-xW0,gxW=(xW0+xW1)/2;
       if(gwW>0.2){
-        campusBox(group,'银杏内院西侧逐层外廊楼板',gxW,y-0.1,z,gwW,0.2,2.9,f===0?courtPavingMat:floorMat);
+        // 仅在临街端廊到中轴连廊一段对齐后排退台的内边，留出转入后排的净宽。
+        const rear=edge>5,railZ=rear?19.05:edge;
+        const deckZ=rear?(19.05+23.4)*.5:z,depth=rear?4.5:2.9;
+        campusBox(group,'银杏内院西侧逐层外廊楼板',gxW,y-0.1,deckZ,gwW,0.2,depth,f===0?courtPavingMat:floorMat);
         if(f>0){
-          campusBox(group,'银杏内院白色楼板边梁',gxW,y-0.02,edge,gwW,0.24,0.24,white);
-          campusBox(group,'银杏内院红砖外廊栏板',gxW,y+0.52,edge,gwW,0.84,0.13,longBrick);
-          campusBox(group,'银杏内院外廊内侧白墙',gxW,y+0.52,edge+inwardDz,gwW,0.84,0.06,parapetInnerWhite);
-          campusBox(group,'红砖栏板白色压顶',gxW,y+0.99,edge+inwardDz*0.45,gwW,0.10,0.28,terrazzoMat);
+          campusBox(group,'银杏内院白色楼板边梁',gxW,y-0.02,railZ,gwW,0.24,0.24,white);
+          campusBox(group,'银杏内院红砖外廊栏板',gxW,y+0.52,railZ,gwW,0.84,0.13,longBrick);
+          campusBox(group,'银杏内院外廊内侧白墙',gxW,y+0.52,railZ+inwardDz,gwW,0.84,0.06,parapetInnerWhite);
+          campusBox(group,'红砖栏板白色压顶',gxW,y+0.99,railZ+inwardDz*0.45,gwW,0.10,0.28,terrazzoMat);
         }
       }
       const xE0=C.bridgeX1,xE1=49.5,gwE=xE1-xE0,gxE=(xE0+xE1)/2;
@@ -232,7 +235,7 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:1.0,z1:20.6,
     });
   }
   [-49.5,-40.5,-31.5,-22.35,-13.65,-9.2,-0.5,8.5,17.5,26.5,35.5,44.5,49.5].forEach(x=>{
-    [0.85,20.65].forEach(z=>{
+    [0.85,x<=-31.5?19.05:20.65].forEach(z=>{
       const colH=(z===0.85&&x<S.westX)?15.5:C.height;
       const baseY=5.05;
       campusBox(group,'银杏内院通高白色立柱',x,(colH+baseY)/2,z,0.26,colH-baseY,0.24,white);
@@ -331,7 +334,7 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:1.0,z1:20.6,
     }
     batchStaticBoxes(end);
   }
-  makeSeniorRoadGallery(group,C,courtFloorY,floorMat,courtPavingMat,white,endBrick);
+  makeSeniorRoadGallery(group,{...C,z1:19.05},courtFloorY,floorMat,courtPavingMat,white,endBrick);
   eastCourtEnd();
 
   // 底层与前排走廊、二排教学楼一楼、临街连廊、东端楼梯及连接翼统一坐落在与入口最上一阶等高的 courtY=2.035m 台基之上，铺装采用中性石材灰地砖。
