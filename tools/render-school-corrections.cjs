@@ -1,0 +1,81 @@
+/* 校园实景复查。只读已构建入口，不改场景或相机清单，不启动服务器。 */
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {createHash}=require('node:crypto'),{pathToFileURL}=require('node:url');
+const {reviewModule,chromePath}=require('./review-dependencies.cjs');
+const {guard}=require('./walk-senior-main.cjs');
+const digest=x=>createHash('sha256').update(fs.readFileSync(x)).digest('hex');
+const read=f=>JSON.parse(fs.readFileSync(f,'utf8').replace(/^\uFEFF/,''));
+const base=path.resolve(__dirname,'..');
+const entry='校园运动场场景还原.html';
+async function loadPage(browser,folder,url,fn){
+ const page=await browser.newPage({viewport:{width:1280,height:800},deviceScaleFactor:1}),errors=[],warn=[];
+ try{
+  page.setDefaultTimeout(130000);
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',v=>{if(v.type()==='error')errors.push(v.text().slice(0,180));if(v.type()==='warning'&&/THREE|Shader/i.test(v.text()))warn.push(v.text().slice(0,132))});
+  page.on('request',r=>{if(!/^(file|blob|data):|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(r.url()))errors.push('外部请求')});
+  await page.addInitScript(()=>{let seed=341219;Math.random=()=>{seed=(Math.imul(48271,seed)+1)>>>0;return seed/4294967296;};});
+  await page.goto(url||pathToFileURL(path.join(folder,entry)).href+'?perf=high');
+  await guard(page);
+  await page.waitForFunction(()=>typeof firstPerson!=='undefined'&&firstPerson.starts&&(!document.getElementById('campusLoading')||document.getElementById('campusLoading').hidden)&&
+    (typeof campusFilmTextures==='undefined'||campusFilmTextures.every(t=>t.userData.decoded)));
+  await page.evaluate(async()=>{await document.fonts.ready;});
+  await fn(page,warn);await guard(page);assert.deepEqual(errors,[]);
+ }finally{await page.close()}
+}
+function photo(v){
+ const {id,eye,look,fov,roll=0,size=[896,504],crop,near=.045,local,pick}=v;
+ const place=p=>local?seniorWorldPoint(...p):new THREE.Vector3(...p);
+ const [w,h]=size;
+ camera.up.set(0,1,0);camera.position.copy(place(eye));camera.lookAt(place(look));if(roll)camera.rotateZ(THREE.MathUtils.degToRad(roll));
+ camera.near=near;camera.far=3000;camera.fov=fov;camera.aspect=w/h;
+ renderer.setPixelRatio(1);renderer.setSize(w,h,false);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+ if(typeof sceneOptimization!=='undefined')sceneOptimization.update();
+ if(typeof campusWaterReflection!=='undefined'&&campusWaterReflection){campusWaterReflection.tick(0);campusWaterReflection.update(camera,true)}
+ renderer.render(scene,camera);
+ if(typeof dirty!=='undefined')dirty=false;
+ const vp=new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+ let cv=renderer.domElement;
+ if(crop){
+   const [u,t,x,y]=crop;const cut=document.createElement('canvas');cut.width=x;cut.height=y;
+   cut.getContext('2d').drawImage(cv,u,t,x,y,0,0,x,y);cv=cut;
+ }
+ const hits=[];
+ if(pick?.length)for(const [u,t] of pick){
+   const ray=new THREE.Raycaster();
+   ray.setFromCamera(new THREE.Vector2(2*(u+(crop?.[0]||0))/w-1,1-2*(t+(crop?.[1]||0))/h),camera);
+   const cos=ray.ray.direction.dot(camera.getWorldDirection(new THREE.Vector3()));
+   ray.near=camera.near/cos;ray.far=camera.far/cos;
+   const things=ray.intersectObject(scene,true).filter(h=>{
+     for(let p=h.object;p;p=p.parent)if(!p.visible)return false;
+     const m=Array.isArray(h.object.material)?h.object.material[h.face?.materialIndex]:h.object.material;
+     return m?.visible!==false&&m?.opacity!==0;
+   });
+   hits.push(things.slice(0,7).map(h=>[h.object.userData.parts?.[h.instanceId]?.name||h.object.name,h.object.parent?.name,h.point.toArray().map(x=>+x.toFixed(3))]));
+ }
+ return {id,eye:camera.position.toArray(),target:place(look).toArray(),fov,roll,near,aspect:w/h,size,crop:crop||null,matrix:vp.toArray(),hits,gl:renderer.getContext().getError(),pixels:cv.toDataURL('image/png').slice(22)};
+}
+async function run(folder,manifest,dest){
+ assert(!fs.existsSync(dest)||!fs.readdirSync(dest).length,'指定新的输出目录，保留既有截图');
+ const source=path.join(folder,'dist/campus.js'),inputs=read(manifest);
+ const record={app:digest(source),entry:digest(path.join(folder,entry)),cameras:digest(manifest),guard:true,rows:[]};
+ const browser=await reviewModule('playwright').chromium.launch({headless:true,executablePath:chromePath(),args:['--enable-unsafe-swiftshader']});
+ try{
+  await loadPage(browser,folder,null,async(page,warn)=>{
+   fs.mkdirSync(dest,{recursive:true});
+   record.loaded=await page.evaluate(()=>[...document.scripts].map(s=>s.getAttribute('src')).filter(Boolean));
+   for(const v of inputs){
+    assert(/^[a-z0-9-]+$/.test(v.id));
+    const {pixels,...info}=await page.evaluate(photo,v);assert.equal(info.gl,0);
+    const loc=path.join(dest,v.id+'.png');fs.writeFileSync(loc,Buffer.from(pixels,'base64'),{flag:'wx'});
+    record.rows.push({...info,sha256:digest(loc)});console.log(record.rows.length,info.id);
+   }
+   record.warnings=warn;
+  });
+ }finally{await browser.close()}
+ assert.equal(record.app,digest(source));assert.equal(record.cameras,digest(manifest));
+ fs.writeFileSync(path.join(dest,'views.json'),JSON.stringify(record,null,1)+'\n');
+}
+if(require.main===module)run(...process.argv.slice(2).map(f=>path.resolve(f))).catch(e=>{console.error(e);process.exitCode=1;});
+module.exports={photo,loadPage,run,digest,entry};
