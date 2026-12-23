@@ -215,17 +215,29 @@ const primaryCourt=(()=>{
   });
   // 14、18 号从相反方向看见同一类双向篮板，端部另有单面架。柱号和总数按重复开间推估。
   const paired=[-18,0,18],ends=[-9,9];
+  // 只限定 14 号和 18 号正反拍到的宽阶旁一组球架。弧线和边线独立定位。
+  const nearEntrance={axis:18,radius:6.42,side:6.98,offset:1.89,join:.169};
   paintArea(lowerFloor,2048,1280,c=>{
     const tint=c.createLinearGradient(xmin,0,edge,0);
     tint.addColorStop(0,'#294734');tint.addColorStop(.42,'#37583c');tint.addColorStop(1,'#436446');
     c.fillStyle=tint;c.fillRect(xmin,north,edge-xmin,south-north);
-    c.save();c.beginPath();c.rect(xmin+.15,north+.28,edge-xmin-2.46,31.44);c.clip();
+    c.save();c.beginPath();c.rect(xmin+.15,north+.28,edge-xmin-.56,31.44);c.clip();
     function halfCourt(u,z,s){
       c.save();c.translate(u,z);c.scale(1,s);
       c.lineWidth=.055;c.strokeStyle='#dfdbcd';
       c.fillStyle='#8b3f42';c.fillRect(-2.45,0,4.9,5.82);c.strokeRect(-2.45,0,4.9,5.82);
       c.beginPath();c.arc(0,5.82,1.8,0,Math.PI);c.stroke();
-      c.beginPath();c.arc(0,1.89,6.75,.169,Math.PI-.169);c.stroke();
+      c.beginPath();
+      if(u===nearEntrance.axis){
+        const {radius,side,offset,join}=nearEntrance;
+        const lateral=radius*Math.cos(join);
+        c.moveTo(lateral,0);
+        c.arc(0,offset,radius,join,Math.PI-join);
+        c.lineTo(-lateral,0);
+        // 东侧一条独立直线延伸到柱间，两面在柱轴相接。
+        c.moveTo(side,0);c.lineTo(side,13.90);
+      }else c.arc(0,1.89,6.75,.169,Math.PI-.169);
+      c.stroke();
       c.beginPath();c.arc(0,1.89,1.22,0,Math.PI);c.stroke();
       c.restore();
     }
@@ -395,7 +407,7 @@ const primaryCourt=(()=>{
   };
   boundaryNet(north+.05,arrive);boundaryNet(capZ,south-.05);
   g.userData.layout={estimated:true,upper,lower,street,xmin,edge,axes,upperAxes,paired,ends,posts,cutouts,mouths,entryTop,rises,tread,levels,flight,run,rise,half,columns,corridor:[fa,fb,outerX],stairX:stepX,
-    gallery:{deckGrade,eaveGrade,eaveCenter,spans,deck:spans.map(level),lip:spans.map(lip)}};
+    nearEntrance,gallery:{deckGrade,eaveGrade,eaveCenter,spans,deck:spans.map(level),lip:spans.map(lip)}};
   batchStaticBoxes(g);
   return {group:g,routes,levels,limits,world,starts:up};
 })();
