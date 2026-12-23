@@ -357,11 +357,11 @@ const windSchoolWalk=(()=>{
   // 8 号 52.64 秒和 9 号 57.53 秒，白色字带在屋梯右端下折再转向红栏。
   // 补可见边梁和扶手。后方遮挡，不据此另建有入口的通道。
   const lip0=[WIND_EDGE.west+.121,31.69],lip1=[-102.06,44.83],lip2=[-102.06,s];
-  function cheek(a,b,low,high){
+  function cheek(a,b,low,high,startHeight=1.68){
     const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),delta=high-low;
     const strip=(label,l,h,depth,mat)=>{
-      const shape=new THREE.Shape([new THREE.Vector2(-len/2,low+l),new THREE.Vector2(len/2,high+l),
-        new THREE.Vector2(len/2,high+h),new THREE.Vector2(-len/2,low+h)]);
+      const shape=new THREE.Shape([new THREE.Vector2(-len/2,low+l+(l>0?startHeight-1.68:0)),new THREE.Vector2(len/2,high+l),
+        new THREE.Vector2(len/2,high+h),new THREE.Vector2(-len/2,low+h+(h>0?startHeight-1.68:0))]);
       const geo=new THREE.ExtrudeGeometry(shape,{bevelEnabled:false,depth});
       geo.translate(0,0,-depth/2);
       const obj=new THREE.Mesh(geo,mat);obj.name=label;
@@ -370,14 +370,15 @@ const windSchoolWalk=(()=>{
     strip('小学部白栏板折坡段',0,1.68,.192,post);
     strip('小学部斜连廊下挂边梁',-.165,0,.241,cold);
     strip('小学部斜连廊压顶',1.68,1.755,.231,cold);
-    campusBeam(g,'折廊护栏横管',[a[0],low+2.515,a[1]],[b[0],high+2.515,b[1]],.049,rail);
+    campusBeam(g,'折廊护栏横管',[a[0],low+startHeight+.835,a[1]],[b[0],high+2.515,b[1]],.049,rail);
     const count=Math.ceil(len/2.34);
     for(let i=0;i<count;i++){
       const t=i/count;
-      box('斜廊栏杆竖杆',a[0]+dx*t,low+t*delta+2.119,a[1]+dz*t,.065,.813,.065,rail);
+      box('斜廊栏杆竖杆',a[0]+dx*t,low+t*delta+2.119+(1-t)*(startHeight-1.68),a[1]+dz*t,.065,.813,.065,rail);
     }
   }
-  cheek(lip0,lip1,2.058,.865);
+  const face=primaryLinks.group.userData.layout.westFace;
+  cheek(lip0,lip1,face.bandBottom,.865,face.bandTop-face.bandBottom);
   // 10.mp4 6.90 秒能看到斜板前的两根柱及交接的白梁。9.mp4 57.53 秒
   // 从另一侧确认梁在踏面之前转折，向蓝牌一侧收头。只补可辨的外缘，不虚构上层通路。
   // 柱脚由场地反投，东北柱外移至斜板外，坐标误差约 0.6–1 m。

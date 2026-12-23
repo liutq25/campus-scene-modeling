@@ -285,7 +285,7 @@
       const rim=new THREE.Mesh(new THREE.TorusGeometry(.225,.022,5,15),coping);
       rim.position.set(s*12.44,3.14,z);rim.rotation.x=Math.PI/2;g.add(rim);
     }
-    // 9 号片证实西沿两个棚下有通向小场的斜梯。梯段和支柱统一在 primary-links.js 中生成。
+    // 屋面西沿两梯下到风雨场；仅北端在灰棚下续接小场。梯段与沿场立面见 primary-links.js。
     batchStaticBoxes(g);
   }
   // 保留已有西侧长楼。场坪下降后补足其靠场一侧的基础，止于原外墙。
