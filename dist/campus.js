@@ -8239,16 +8239,22 @@ const primaryCourt=(()=>{
   const back=paint(0x246566,'metal'),arm=paint(0x2b6793,'metal'),ringColor=paint(0xc43d2e,'paint');
   const acrylic=new THREE.MeshLambertMaterial({color:0xc2dfdf,transparent:true,opacity:.18,depthWrite:false});
   const rimTube=new THREE.TorusGeometry(.226,.017,6,28),cord=courtNet.mat.clone();cord.color.setHex(0xc4b39e);
-  function goal(label,x,baseY,bz,sign,bracketZ){
+  // 14 和 18 号可见透明板的窄深框、下沿青绿软包、细拉撑和低位蓝托座。
+  // 上场独立架和远处端架没有近景，不沿用共柱的断面。
+  const band=paint(0x29766d,'metal'),thin=paint(0x4c5455,'metal'),brace=paint(0x35434b,'metal');
+  const linePaint=paint(0x767979,'paint'),blue=paint(0x1c5180,'metal');
+  function goal(label,x,baseY,bz,sign,bracketZ,shared=false){
     const y=baseY+3.05,rz=bz+sign*.389,front=bz+sign*.044;
     B(label+'透明背板',x,y+.366,bz,1.80,1.048,.042,acrylic);
-    B(label+'底部包边',x,y-.13,bz,1.82,.071,.094,back);
-    B(label+'边框',x,y+.887,bz,1.82,.036,.064,back);
+    const edgeMat=shared?thin:back,painted=shared?linePaint:rim;
+    B(label+'底部包边',x,y-.13,bz,1.82,shared ? .082 : .071,.094,shared?band:back);
+    B(label+'边框',x,y+.887,bz,1.82,shared ? .021 : .036,shared ? .037 : .064,edgeMat);
     for(const side of [-1,1]){
-      B(label+'边框',x+side*.89,y+.38,bz,.036,1.035,.062,back);
-      B(label+'板上矩形',x+side*.286,y+.259,front,.028,.418,.013,rim);
-      B(label+'板上矩形',x,y+.26+side*.198,front,.586,.028,.013,rim);
-      H(label+'背板拉撑',[x,y+.239,bracketZ],[x+side*.866,y+.838,bz-sign*.039],.043,back);
+      B(label+'边框',x+side*.89,y+.38,bz,shared ? .022 : .036,1.035,shared ? .037 : .062,edgeMat);
+      if(shared)B('共柱背板包角',x+side*.89,y+.009,bz,.061,.231,.091,band);
+      B(label+'板上矩形',x+side*.286,y+.259,front,.028,.418,.013,painted);
+      B(label+'板上矩形',x,y+.26+side*.198,front,.586,.028,.013,painted);
+      H(label+'背板拉撑',[x,y+(shared ? .016 : .239),bracketZ],[x+side*.866,y+.838,bz-sign*.039],shared ? .023 : .043,shared?brace:back);
     }
     B(label+'篮圈支座',x,y-.018,bz+sign*.114,.162,.082,.235,ringColor);
     const hoop=new THREE.Mesh(rimTube,ringColor);hoop.name=label+'篮圈';
@@ -8258,10 +8264,11 @@ const primaryCourt=(()=>{
   }
   for(const x of paired)for(const sign of [-1,1]){
     const mount=.37*sign;
-    B('共柱蓝色背座',x,lower+2.957,mount,.244,.813,.186,arm);
-    H('共柱三角支臂',[x,lower+2.57,mount],[x,lower+3.26,sign*1.28],.104,arm);
-    H('共柱篮架横臂',[x,lower+3.266,mount],[x,lower+3.266,1.5*sign],.138,arm);
-    goal('下场共柱',x,lower,1.5*sign,sign,mount);
+    B('共柱蓝色背座',x,lower+2.865,mount,.216,.525,.155,blue);
+    H('共柱三角支臂',[x,lower+2.565,mount],[x,lower+3.018,sign*1.34],.054,blue);
+    H('共柱篮架横臂',[x,lower+3.036,mount],[x,lower+3.036,1.5*sign],.108,arm);
+    B('共柱背板连接板',x,lower+3.053,1.401*sign,.218,.196,.12,blue);
+    goal('下场共柱',x,lower,1.5*sign,sign,mount,true);
   }
   for(const x of ends)for(const sign of [-1,1]){
     H('下场端架横臂',[x,lower+3.278,-15.34*sign],[x,lower+3.278,-14.08*sign],.112,back);
