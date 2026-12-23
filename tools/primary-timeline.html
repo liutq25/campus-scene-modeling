@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>场地路线 · 连续帧索引</title>
+<style>
+:root{color-scheme:light;--green:#104944;--leaf:#14675c;--edge:#c6d3cd}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5ef;color:#152b29;font:15px/1.58 system-ui,"Microsoft YaHei",sans-serif}
+header{background:var(--green);color:white;padding:16px max(16px,calc((100vw - 1530px)/2));display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1{font-size:21px;letter-spacing:.04em;margin:0}header small{color:#c7ede4}a{color:var(--leaf);text-underline-offset:3px}header a{color:#edfef4}
+nav,main,footer{margin:14px auto;max-width:1562px;padding:0 16px}
+button,input,select{font:inherit;min-height:39px;background:#fff;color:var(--green);border:1px solid var(--edge);border-radius:6px;padding:4px 10px;max-width:100%}
+select{width:min(343px,100%);font-weight:650}
+button{cursor:pointer;font-weight:600}
+button:hover{background:#ecf2ec;border-color:var(--green)}
+button:disabled{opacity:.45;cursor:default}
+input{width:102px;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;min-height:20px;accent-color:var(--green);margin:10px 0;padding:0}
+nav,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+nav .right{margin-left:auto}label{white-space:nowrap}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(328px,30vw,424px);gap:20px;align-items:start}
+aside,figure{margin:0;min-width:0}
+figcaption{display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap;font-size:14px;padding:2px 0 10px}
+#tiles{display:block;position:relative;cursor:crosshair;margin:auto;background:#162320}
+#sheet{width:100%;height:auto;display:block}
+#ring{position:absolute;box-shadow:inset 0 0 0 3px #ffde65,0 0 0 1px #222;pointer-events:none}
+.card{border:1px solid var(--edge);border-radius:10px;background:#fff;padding:15px 16px}
+h2{font-size:16px;color:var(--green);margin:0 0 8px}
+#focus{background:#162320;width:100%;height:172px;display:block;object-fit:contain;border-radius:6px}
+#frame{color:var(--green);font:700 17px/1.7 ui-monospace,monospace}
+p{margin:8px 0 12px}
+#cue{display:flex;flex-wrap:wrap;gap:7px}#cue>span{border:1px solid var(--edge);border-radius:6px;overflow:hidden;display:inline-flex;align-items:center;max-width:100%}
+#cue button{border:none;font-size:13px;background:#f2f7f0;border-radius:0;text-align:left;flex:1}
+#cue button[aria-pressed=true]{color:white;background:var(--leaf)}
+#cue a{font-size:13px;padding:0 9px;white-space:nowrap}
+#notes{font-size:14px}#notes p+p{padding-top:10px;border-top:1px solid #e0e8e3}
+footer,#meta,#explain,details{color:#4e6561;overflow-wrap:anywhere;font-size:13px}summary{cursor:pointer}
+#explain{margin:4px 0 9px}
+#problem{color:#a73918;font-weight:700}a,button{touch-action:manipulation}
+@media(max-width:900px){main{display:flex;flex-direction:column;gap:13px}aside,figure{width:100%}nav .right{margin-left:0}#focus{height:154px}nav,main,footer{margin:10px auto;padding:0 10px}nav{gap:7px}h1{font-size:19px}header{padding:12px}input{width:86px}button,select{padding:4px 8px}.card{padding:11px}select{width:100%}}
+</style>
+</head>
+<body>
+<header><div><h1>场地路线 · 连续帧索引</h1><small id="count"></small></div><a id="back" href="index.html" hidden>返回实拍与模型对照</a></header>
+<nav aria-label="选片和定位">
+<select id="clip" aria-label="视频文件"></select>
+<div class="row"><button id="prev">上一页</button><button id="next">下一页</button></div>
+<div class="row right"><label>帧 <input id="at" type="number" min="0" step="1"></label>
+<label>秒 <input id="time" type="number" min="0" step=".001"></label>
+<button id="left" aria-label="上一帧">−1 帧</button><button id="right" aria-label="下一帧">+1 帧</button></div>
+</nav>
+<main>
+<figure>
+<figcaption><b id="number"></b><span id="span"></span></figcaption>
+<div id="tiles"><img id="sheet" alt="连续帧，从左至右逐行排列"><i id="ring"></i></div>
+<input type="range" id="slider" min="0" step="1" aria-label="在全片中选择一帧">
+<div class="row"><button id="head">首帧</button><button id="tail">末帧</button>
+<a id="big" target="_blank" rel="noopener">打开整页原图</a> · <a id="source" target="_blank" rel="noopener">从此处看原片</a></div>
+<p id="problem" role="alert"></p>
+</figure>
+<aside class="card">
+<div class="row" style="justify-content:space-between"><strong id="frame"></strong><small id="meta"></small></div>
+<canvas id="focus" width="640" height="344" aria-label="选中帧的缩略放大图"></canvas>
+<p id="explain"></p>
+<section id="points"><h2>定位与对照</h2><div id="cue"></div></section>
+<section id="notes"></section>
+<details><summary>源文件与 SHA-256</summary><p id="digest"></p><a id="record" target="_blank" rel="noopener">解码时间表</a></details>
+</aside>
+</main>
+<footer>点选小图或用方向键逐帧移动。按行从左向右读，帧号从 0 开始。时间按帧率换算，页末灰黑空格不计帧。原片采用浏览器本地解码，跳转位置受关键帧及编码支持影响。点击对照链接可核查选定画面的实拍、修改前和修改后。</footer>
+<script>
+'use strict';
+const data=/*LOCAL_DATA*/null;
+const el=k=>document.getElementById(k);
+if(!data){el('problem').textContent='请先用 tools/index-primary-court.py 和 tools/build-primary-timeline.py 生成本机索引。'}
+else {
+const {clips,frames,pages,compare}=data;
+let clip,pageIndex,selected,capacity,rows;
+const fullName=c=>c.path.replace(/^(vedio|video)\//,'');
+el('count').textContent=clips.length+' 段 · '+frames.toLocaleString('en-US')+' 帧 · '+pages+' 页　仅加载当前页';
+el('back').hidden=!compare;
+for(const c of clips)el('clip').add(new Option(fullName(c)+'　'+(c.count/c.rate).toFixed(2)+' 秒',c.key));
+function preview(){
+ const img=el('sheet'),ctx=el('focus').getContext('2d'),w=img.naturalWidth/clip.cols,h=img.naturalHeight/rows;
+ ctx.clearRect(0,0,640,344);
+ if(!img.complete||!w||img.getAttribute('src')!==clip.pages[pageIndex])return;
+ const i=selected%capacity,k=Math.min(640/w,344/h);
+ ctx.imageSmoothingQuality='high';
+ ctx.drawImage(img,i%clip.cols*w,Math.floor(i/clip.cols)*h,w,h,(640-k*w)/2,(344-k*h)/2,k*w,k*h);
+}
+el('sheet').onload=()=>{el('problem').textContent='';preview()};
+el('sheet').onerror=()=>{el('problem').textContent='未能读取缩略图，请检查本机逐帧索引目录是否完整。'};
+function jump(index){
+ if(!Number.isFinite(index))index=selected||0;
+ selected=Math.max(0,Math.min(clip.count-1,Math.round(index)));
+ pageIndex=Math.floor(selected/capacity);
+ const start=pageIndex*capacity,end=Math.min(start+capacity,clip.count)-1;
+ const src=clip.pages[pageIndex],i=selected-start,sec=(selected/clip.rate).toFixed(3);
+ rows=Math.ceil((end-start+1)/clip.cols);
+ if(el('sheet').getAttribute('src')!==src)el('sheet').src=src;
+ el('number').textContent='第 '+(pageIndex+1)+' / '+clip.pages.length+' 页　'+start+'–'+end+' 帧';
+ el('span').textContent=(start/clip.rate).toFixed(3)+' – '+(end/clip.rate).toFixed(3)+' 秒';
+ el('slider').value=el('at').value=selected;
+ el('time').value=sec;
+ el('frame').textContent='F'+String(selected).padStart(4,'0')+' · '+sec+' s';
+ el('source').href=clip.src+'#t='+sec;
+ el('record').href=src.slice(0,src.lastIndexOf('/')+1)+'time.json';
+ el('big').href=src;
+ el('left').disabled=el('head').disabled=!selected;
+ el('right').disabled=el('tail').disabled=selected===clip.count-1;
+ el('prev').disabled=pageIndex===0;el('next').disabled=pageIndex===clip.pages.length-1;
+ Object.assign(el('ring').style,{left:100*(i%clip.cols)/clip.cols+'%',top:100*Math.floor(i/clip.cols)/rows+'%',width:100/clip.cols+'%',height:100/rows+'%'});
+ for(const b of el('cue').querySelectorAll('button'))b.setAttribute('aria-pressed',String(Number(b.dataset.frame)===selected));
+ preview();
+}
+function select(key,index=0){
+ clip=clips.find(v=>v.key===key)||clips[0];capacity=clip.cols*clip.rows;
+ el('clip').value=clip.key;
+ el('at').max=el('slider').max=clip.count-1;
+ el('time').max=((clip.count-1)/clip.rate).toFixed(3);
+ el('meta').textContent=clip.res.join('×')+' · '+Number(clip.rate.toFixed(3))+' fps';
+ el('digest').textContent=clip.path+'　'+clip.digest;
+ el('explain').textContent='上图是当前小图的放大预览。'+(clip.key==='n18'?'18 号片的 0–140 帧在索引中顺时针转正。':'');
+ el('notes').replaceChildren();
+ for(const s of clip.text){const p=document.createElement('p');p.textContent=s;el('notes').appendChild(p)}
+ el('cue').replaceChildren();
+ el('points').hidden=clip.cues.length===0;
+ for(const c of clip.cues){
+  const box=document.createElement('span'),button=document.createElement('button');
+  button.textContent=(c.frame/clip.rate).toFixed(2)+' s　'+c.label;
+  button.dataset.frame=c.frame;button.onclick=()=>jump(c.frame);box.appendChild(button);
+  if(c.view&&compare){
+    const a=document.createElement('a');a.href='index.html?view='+c.view;
+    a.target='_blank';a.rel='noopener';a.textContent='三态对照 ↗';box.appendChild(a);
+  }
+  el('cue').appendChild(box);
+ }
+ jump(index);
+}
+el('clip').onchange=()=>select(el('clip').value);
+el('slider').oninput=()=>jump(el('slider').valueAsNumber);
+el('at').onchange=()=>jump(el('at').valueAsNumber);
+el('time').onchange=()=>jump(el('time').valueAsNumber*clip.rate);
+el('head').onclick=()=>jump(0);el('tail').onclick=()=>jump(clip.count-1);
+el('left').onclick=()=>jump(selected-1);el('right').onclick=()=>jump(selected+1);
+el('prev').onclick=()=>jump((pageIndex-1)*capacity);el('next').onclick=()=>jump((pageIndex+1)*capacity);
+el('sheet').onclick=e=>{
+ const r=e.currentTarget.getBoundingClientRect(),cx=Math.floor((e.clientX-r.left)*clip.cols/r.width),cy=Math.floor((e.clientY-r.top)*rows/r.height);
+ if(cx<0||cx>=clip.cols||cy<0||cy>=rows)return;
+ const index=pageIndex*capacity+cx+cy*clip.cols;if(index<clip.count)jump(index);
+};
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.metaKey||e.ctrlKey||['INPUT','SELECT'].includes(e.target.tagName))return;
+ const delta={ArrowLeft:-1,ArrowRight:1,ArrowDown:clip.cols,ArrowUp:-clip.cols}[e.key];
+ if(delta){e.preventDefault();jump(selected+delta)}
+});
+const q=new URLSearchParams(location.search);
+select(q.get('clip'),Number(q.get('frame')||0));
+}
+</script>
+</body>
+</html>
