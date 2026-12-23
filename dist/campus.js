@@ -4449,7 +4449,8 @@ function buildEastSatelliteRoundEnd(parent,white,stone,facade){
   const shape=new THREE.Shape(points.map(([x,z])=>new THREE.Vector2(x,-z)));shape.closePath();
   const geometry=new THREE.ExtrudeGeometry(shape,{depth:18,bevelEnabled:false});geometry.rotateX(-Math.PI/2);
   // 俯视图右端的圆头，内侧朝向开放走廊的直墙用白瓷砖，避免在外挑露台后方画出假外窗。
-  const nonIdx=geometry.toNonIndexed();geometry.dispose();
+  const nonIdx=geometry.index?geometry.toNonIndexed():geometry;
+  if(nonIdx!==geometry)geometry.dispose();
   const np=nonIdx.attributes.position,nuv=nonIdx.attributes.uv,triCount=np.count/3;
   const gBuckets=[[],[],[]],edges=[];let offset=0;
   points.forEach((a,i)=>{const b=points[(i+1)%points.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]);edges.push({a,b,len,offset,inner:i===points.length-1});offset+=len;});
