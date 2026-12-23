@@ -6899,7 +6899,7 @@ function makeSeniorCourtCloth(group,C,level){
   campusBox(group,'高三后排同高度七层中间楼',topCX,5.05+midUpperH/2,R.middleZ+1.1,topW,midUpperH,R.middleDepth-2.2,
     [middleSide,middleSide,white,white,middleFront,middleFront]);
   const half=new THREE.MeshLambertMaterial({map:campusWindows(3,3)});
-  campusBox(group,'后排临街五楼退台下层',(midX0+cutX)/2,(5.05+terraceY)/2,R.middleZ+1.1,cutX-midX0,terraceY-5.05-.03,R.middleDepth-2.2,
+  campusBox(group,'后排临街五楼退台下层',(midX0+cutX)/2,(5.05+terraceY)/2,R.middleZ+1.1,cutX-midX0,terraceY-5.05,R.middleDepth-2.2,
     [half,half,white,white,half,half]);
   campusBox(group,'中间楼灰色平屋面',topCX,R.middleHeight+0.18,R.middleZ,topW+0.4,0.36,R.middleDepth+0.4,roof);
   [-1,1].forEach(sign=>{
