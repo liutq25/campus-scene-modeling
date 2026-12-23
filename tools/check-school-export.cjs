@@ -56,10 +56,27 @@ for(const k of ['内院西端上半跑实体踏步','内院西端下半跑实体
  '内院西端楼梯斜跑底板','内院西端楼梯半层休息平台','西端两跑之间的梯井隔墙','西端弧台折角白柱',
  '小学部场边缓坡','小学部坡边横杆','小学部坡道立柱','小学部缓坡引导栏'])sample(k,0);
 const order=(a,b)=>a.hi[1]-b.hi[1];
-const floors=sample('临街连廊整层通板',7,-2.8).sort(order);
+for(const k of ['小场西廊后壁','临街连廊平屋面','临街端廊顶部屋面','临街端廊白色实墙','临街端廊外框顶梁'])sample(k,0);
+sample('夹层西口通坪',1);
+const floors=sample('临街连廊整层通板',2,-2.8).sort(order);
+const nominal=privateNames?[2.035,5.05,8.41,11.77,15.13]:[2.035,5.05,8.4083333,11.7666667,15.125];
+for(const n of [3,4,5]){
+  const d=sample('临街'+n+'楼前排延伸台',1,-2.8)[0],other=sample('临街'+n+'楼后排延伸台',1,-2.8)[0];
+  near(d.hi[1],other.hi[1]);
+  assert(other.lo[2]-d.hi[2]>9,'三、四楼分区板有重叠');
+  floors.push(d);
+}
+near(sample('五楼双排贯通天台',1,-2.8)[0].hi[1],nominal[4]);
 tops.levels=floors.map(o=>o.hi[1]);
-const nominal=privateNames?[2.035,5.05,8.41,11.77,15.13,18.49,21.85]:[2.035,5.05,8.4083333,11.7666667,15.125,18.4833333,21.8416667];
 nominal.forEach((h,i)=>near(tops.levels[i],h));
+const topRun=sample('高二四至五层单向直跑踏步',22).sort(order);
+near(topRun[0].hi[1],14.44+3.6/22);near(topRun.at(-1).hi[1],18.04);
+assert(topRun[0].center[2]>topRun.at(-1).center[2]+6);
+sample('高二连接处双跑楼梯踏步',240);
+sample('通风孔梯间水磨石踏步',96);
+// 公开版湖岸轴距较短，东厅前两跨各少一列。两版分别反读并核对，不以一次采样替代预期数量。
+sample('首层食堂四座餐桌与凳',privateNames?51:45);
+sample('南岸洗碗槽排水口',privateNames?11:10);
 sample('中央连廊西侧梯踏步',120,-2.8);
 for(const s of ['上','下'])sample('内院东端'+s+'半跑实体踏步',66,-2.8);
 const cloth=sample('内院走廊红色励志横幅',10,-2.8);
