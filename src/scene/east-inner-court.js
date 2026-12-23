@@ -41,6 +41,7 @@ function applyEastCourtPlan(root){
     return new THREE.Matrix4().set(xx,0,xz,x-xx*center.x-xz*center.z,0,1,0,0,zx,0,zz,z-zx*center.x-zz*center.z,0,0,0,1);
   }
   for(const o of items){
+    if(o.userData.eastMappedDeck)continue;
     const base=inverse.clone().multiply(o.matrixWorld);o.geometry.computeBoundingBox();
     if(o.isInstancedMesh){
       const parts=o.userData.parts,kept=[];let count=0;
@@ -191,7 +192,7 @@ function buildEastInnerCourt(parent,white,stone,blue,metal,facade){
   });
   const groundWindows=new THREE.MeshLambertMaterial({map:groundWall});
   box('右楼低层沿湖长窗房',107.8,5.32,65.9,5.2,3.4,21.2,[white,groundWindows,stone,white,white,white]);
-  for(const [x0,x1] of [[78,85.9],[88.1,100.8]])
+  for(const [x0,x1] of [[78,85.9],[92.0,100.8]])
     box('右楼南侧湖岸长窗房',(x0+x1)/2,5.32,75.55,x1-x0,3.4,3.3,[white,white,stone,white,white,groundWindows]);
   box('南侧长窗房上方二层露台',91.2,7.10,75.55,26.4,.24,3.3,stone);
   // 露台向湖突出，上层走廊退后，构成照片中的逐层转折。

@@ -14,6 +14,7 @@
     "scene/building-tools.js",
     "scene/school-stairs.js",
     "scene/north-buildings.js",
+    "scene/marked-east.js",
     "scene/stage-and-east.js",
     "scene/east-school-photo.js",
     "scene/east-entry-bridge.js",

@@ -184,7 +184,8 @@ addGroundShadow(6, 118, 65, 12, 0.10);
 {
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff6d8 });
   const poleMat = new THREE.MeshLambertMaterial({ color: 0x9aa0a2 });
-  [[58, -70], [58, 70], [-116, -70], [-116, 70]].forEach(p => {
+  // 南侧泛光灯桁架移到新西梯立面外，保留原四盏灯及灯柱高度。
+  [[58, -70], [55.6, 70], [-116, -70], [-116, 70]].forEach(p => {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 15, 7), poleMat);
     pole.position.set(p[0], 7.5, p[1]);
     scene.add(pole);

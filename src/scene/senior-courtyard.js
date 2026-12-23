@@ -1008,7 +1008,7 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:2.45,z1:19.05,
   points.forEach((a,i)=>{ const b=points[(i+1)%points.length];
     campusBeam(group,'南侧过渡绿地弧形边石',[a.x,0.23,a.z],[b.x,0.23,b.z],0.32,stone);
   });
-  const trees=[[53,74,3.3],[61,72,3.2],[61,80,3.8],[56,86,4.0],[49,86,3.0]];
+  const trees=[[53,74,3.3],[55.2,76,3.2],[59.5,82.8,3.8],[56,86,4.0],[49,86,3.0]];
   const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18,0.3,4,7),
     new THREE.MeshLambertMaterial({color:0x6c5942}),trees.length);
   const crowns=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,2),

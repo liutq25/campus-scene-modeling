@@ -21,7 +21,12 @@ function createFirstPersonController() {
   // 门厅中轴和主梯入口。其余位置仍可从上次退出处继续。
   const walkStart=document.getElementById('walkStart');
   const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+  const entryAt=id=>eastMarked.wells[id].paths[0].slice(0,2).map(a=>V(...a));
   const starts={
+    'stair-g2n':entryAt('east-north'),
+    'stair-g2s':entryAt('east-south'),
+    'stair-g2w':entryAt('east-west'),
+    'stair-vent':[V(68.62,3.64,43.73),V(68.90,5.44,37.43)],
     gate:[V(-62,-5.275,105),V(-49,-3.72,105)],
     road:[V(-82,-5.4,67),V(-82,-5.4,-20)],
     'stair-g3w':[seniorWorldPoint(-50.75,5.05,6.04),seniorWorldPoint(-50.75,5.05,18.11)],
@@ -61,7 +66,7 @@ function createFirstPersonController() {
       if(Number.isFinite(level))body.position.y=level;
       yaw=Math.atan2(origin.x-look.x,origin.z-look.z);
       pitch=({'wind-route':-.185,'wind-finish':-.067,'wind-lanes':-.01,'wind-court':.017,
-        'primary-north':-.31,'primary-south':-.31,'primary-gate':-.41,'primary-ramp':-.10,'gym-gate':.032,'gym-steps':-.057,'stair-side':.065,'stair-g3e':.065,'stair-center':.037})[walkStart.value]??primaryWalk.labels[walkStart.value]?.[1]??0;
+        'primary-north':-.31,'primary-south':-.31,'primary-gate':-.41,'primary-ramp':-.10,'gym-gate':.032,'gym-steps':-.057,'stair-g2n':.117,'stair-g2w':.083,'stair-g2s':.082,'stair-vent':.12,'stair-side':.065,'stair-g3e':.065,'stair-center':.037})[walkStart.value]??primaryWalk.labels[walkStart.value]?.[1]??0;
       walkStart.value='resume';
       walkStart.options[0].textContent='继续上次位置';
     }else if(!body){body=world.createBody(new THREE.Vector3(16,0.14,20));body.position.y=world.support(16,20,1);}
