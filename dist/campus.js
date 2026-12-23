@@ -4639,8 +4639,10 @@ function buildEastInnerCourt(parent,white,stone,blue,metal,facade){
     fixture.name='高二北楼外廊板底圆灯';fixture.position.set(x,3.62+(f+1)*3.6-.28,44.1);group.add(fixture);
   }
   // 排水沟在通路边缘，顶面齐平，避免额外绊住第一人称行走。
-  box('高二南岸步道排水沟',91.0,3.635,74.35,25.8,.018,.16,fanMat);
-  for(let x=78.3;x<=103.8;x+=.24)box('高二步道排水格栅',x,3.646,74.35,.025,.012,.16,metal);
+  // 首层门内地坪顶面 3.632，弧墙卷闸处原有格栅不能高出地坪两厘米。
+  for(const [a,b,top] of [[78.10,88.55,3.644],[88.55,91.7,3.6324],[91.7,103.9,3.644]])
+    box('高二南岸步道排水沟',(a+b)/2,top-.009,74.35,b-a,.018,.16,fanMat);
+  for(let x=78.3;x<=103.8;x+=.24)box('高二步道排水格栅',x,x>88.55&&x<91.7?3.6271:3.646,74.35,.025,.012,.16,metal);
   const bannerTex=makeTex(1536,160,(g,w,h)=>{g.fillStyle='#bb2430';g.fillRect(0,0,w,h);g.fillStyle='#f2d678';g.textAlign='center';g.textBaseline='middle';g.font='bold 84px KaiTi, Microsoft YaHei';g.fillText('守住心中的一点光，不灭；坚信心中的期盼，不错；执着最后的努力，不败！',w/2,h/2,w-40);});
   const bannerStart=77.5,bannerEnd=100.5;
   const banner=new THREE.Mesh(new THREE.PlaneGeometry(bannerEnd-bannerStart,1.0),new THREE.MeshLambertMaterial({map:bannerTex}));
@@ -5289,7 +5291,7 @@ const diningHall=(()=>{
 // ---------- src/scene/east-dining.js ----------
 /* 高二首层三个就餐厅各有不同的边界。高层的教室构造不参与本层。 */
 const eastDining=(()=>{
-  const rooms=[];
+  const rooms=[],shoreEntry={};
   const V=(x,y,z)=>new THREE.Vector3(x,y,z);
   const lerp=THREE.MathUtils.lerp;
   const lake=(x,z)=>{const [a,b]=eastCourtPlanPoint(x,z);return V(a,0,b);};
@@ -5379,7 +5381,8 @@ const eastDining=(()=>{
             const x=W*k/4;
             if(isDoor){
               // 空出首层柱脚，不能把门开在沿湖白柱后。
-              const d=x+(i===1?W/4-2.12:1.48);
+              // 保持南岸原钢柱与三角撑。弯墙卷闸靠窗侧移开柱脚，留足通行宽度。
+              const d=x+(i===1?W/4-2.12:2.32);
               slots.push({door:true,l:d,r:d+1.05,open:true,right:i===1});
             }else slots.push({l:x+.115,r:x+W/4-.115});
           }
@@ -5399,6 +5402,10 @@ const eastDining=(()=>{
         const slots=options.slots(w);
         slots[0].r+=.49;slots[1].l=Math.max(slots[1].l,slots[0].r+.16);
         shore.facade(true,slots,options);
+        const {l,r}=shore.doors[0],u=(l+r)*.5;
+        shoreEntry.point=(offset,z)=>shore.point(u+offset,0,z);
+        shoreEntry.width=r-l;
+        diningHall.starts['dining-shore']=[shoreEntry.point(0,-.85),shoreEntry.point(0,1.65)];
         cell(batch,y,3.36,eastRow(eastMarked.head.beyond,eastMarked.head.classEnd,77.20,86.70),
           {head:eHead,curved:true,bankWall:shore,rearCount:3,
             slots:w=>[{l:.18,r:3.03},{l:3.28,r:w-3.21},{l:w-2.81,r:w-.24,door:true,open:true}]});
@@ -5427,7 +5434,7 @@ const eastDining=(()=>{
     },{head:eHead,curved:true,rearCount:2,first:1.38,last:5.80});
     batch.finish();
   }
-  return {rooms,starts:diningHall.starts};
+  return {rooms,starts:diningHall.starts,shoreEntry};
 })();
 
 // ---------- src/scene/senior-entry-details.js ----------

@@ -1,6 +1,6 @@
 /* 高二首层三个就餐厅各有不同的边界。高层的教室构造不参与本层。 */
 const eastDining=(()=>{
-  const rooms=[];
+  const rooms=[],shoreEntry={};
   const V=(x,y,z)=>new THREE.Vector3(x,y,z);
   const lerp=THREE.MathUtils.lerp;
   const lake=(x,z)=>{const [a,b]=eastCourtPlanPoint(x,z);return V(a,0,b);};
@@ -90,7 +90,8 @@ const eastDining=(()=>{
             const x=W*k/4;
             if(isDoor){
               // 空出首层柱脚，不能把门开在沿湖白柱后。
-              const d=x+(i===1?W/4-2.12:1.48);
+              // 保持南岸原钢柱与三角撑。弯墙卷闸靠窗侧移开柱脚，留足通行宽度。
+              const d=x+(i===1?W/4-2.12:2.32);
               slots.push({door:true,l:d,r:d+1.05,open:true,right:i===1});
             }else slots.push({l:x+.115,r:x+W/4-.115});
           }
@@ -110,6 +111,10 @@ const eastDining=(()=>{
         const slots=options.slots(w);
         slots[0].r+=.49;slots[1].l=Math.max(slots[1].l,slots[0].r+.16);
         shore.facade(true,slots,options);
+        const {l,r}=shore.doors[0],u=(l+r)*.5;
+        shoreEntry.point=(offset,z)=>shore.point(u+offset,0,z);
+        shoreEntry.width=r-l;
+        diningHall.starts['dining-shore']=[shoreEntry.point(0,-.85),shoreEntry.point(0,1.65)];
         cell(batch,y,3.36,eastRow(eastMarked.head.beyond,eastMarked.head.classEnd,77.20,86.70),
           {head:eHead,curved:true,bankWall:shore,rearCount:3,
             slots:w=>[{l:.18,r:3.03},{l:3.28,r:w-3.21},{l:w-2.81,r:w-.24,door:true,open:true}]});
@@ -138,5 +143,5 @@ const eastDining=(()=>{
     },{head:eHead,curved:true,rearCount:2,first:1.38,last:5.80});
     batch.finish();
   }
-  return {rooms,starts:diningHall.starts};
+  return {rooms,starts:diningHall.starts,shoreEntry};
 })();

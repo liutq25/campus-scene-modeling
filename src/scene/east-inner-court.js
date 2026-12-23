@@ -409,8 +409,10 @@ function buildEastInnerCourt(parent,white,stone,blue,metal,facade){
     fixture.name='高二北楼外廊板底圆灯';fixture.position.set(x,3.62+(f+1)*3.6-.28,44.1);group.add(fixture);
   }
   // 排水沟在通路边缘，顶面齐平，避免额外绊住第一人称行走。
-  box('高二南岸步道排水沟',91.0,3.635,74.35,25.8,.018,.16,fanMat);
-  for(let x=78.3;x<=103.8;x+=.24)box('高二步道排水格栅',x,3.646,74.35,.025,.012,.16,metal);
+  // 首层门内地坪顶面 3.632，弧墙卷闸处原有格栅不能高出地坪两厘米。
+  for(const [a,b,top] of [[78.10,88.55,3.644],[88.55,91.7,3.6324],[91.7,103.9,3.644]])
+    box('高二南岸步道排水沟',(a+b)/2,top-.009,74.35,b-a,.018,.16,fanMat);
+  for(let x=78.3;x<=103.8;x+=.24)box('高二步道排水格栅',x,x>88.55&&x<91.7?3.6271:3.646,74.35,.025,.012,.16,metal);
   const bannerTex=makeTex(1536,160,(g,w,h)=>{g.fillStyle='#bb2430';g.fillRect(0,0,w,h);g.fillStyle='#f2d678';g.textAlign='center';g.textBaseline='middle';g.font='bold 84px KaiTi, Microsoft YaHei';g.fillText('守住心中的一点光，不灭；坚信心中的期盼，不错；执着最后的努力，不败！',w/2,h/2,w-40);});
   const bannerStart=77.5,bannerEnd=100.5;
   const banner=new THREE.Mesh(new THREE.PlaneGeometry(bannerEnd-bannerStart,1.0),new THREE.MeshLambertMaterial({map:bannerTex}));
