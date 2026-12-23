@@ -24,11 +24,13 @@ function createFirstPersonController() {
   const starts={
     gate:[V(-62,-5.275,105),V(-49,-3.72,105)],
     road:[V(-82,-5.4,67),V(-82,-5.4,-20)],
-    'stair-g3w':[seniorWorldPoint(-56.02,5.05,9.615),seniorWorldPoint(-50.25,5.05,9.615)],
+    'stair-g3w':[seniorWorldPoint(-50.75,5.05,6.04),seniorWorldPoint(-50.75,5.05,18.11)],
+    'stair-g3e':[seniorWorldPoint(42.15,5.05,12.57),seniorWorldPoint(36.02,5.05,12.57)],
+    'stair-side':[seniorWorldPoint(42.15,2.035,12.57),seniorWorldPoint(36.06,2.035,12.57)],
     senior:[seniorWorldPoint(-18,.078,-29),seniorWorldPoint(-18,2.035,-14)],
     ...windSchoolWalk.starts,
     ...primaryWalk.starts,...primaryLinks.starts,...primaryApproach.starts,
-    'stair-center':[seniorWorldPoint(-19.92,SENIOR_ENTRY.landingY,13),seniorWorldPoint(-27.49,SENIOR_ENTRY.landingY,13)]
+    'stair-center':[seniorWorldPoint(-17.15,SENIOR_ENTRY.landingY,11.53),seniorWorldPoint(-24.69,SENIOR_ENTRY.landingY,11.53)]
   };
   if(walkStart?.options){
     const block=document.createElement('optgroup');block.label='小学部场边与夹层 · 尺寸推估';
@@ -47,7 +49,7 @@ function createFirstPersonController() {
       if(Number.isFinite(level))body.position.y=level;
       yaw=Math.atan2(origin.x-look.x,origin.z-look.z);
       pitch=({'wind-route':-.185,'wind-finish':-.067,'wind-lanes':-.01,'wind-court':.017,
-        'primary-north':-.31,'primary-south':-.31,'primary-gate':-.41,'primary-ramp':-.10,'gym-gate':.032,'gym-steps':-.057,'stair-center':.037})[walkStart.value]??primaryWalk.labels[walkStart.value]?.[1]??0;
+        'primary-north':-.31,'primary-south':-.31,'primary-gate':-.41,'primary-ramp':-.10,'gym-gate':.032,'gym-steps':-.057,'stair-side':.065,'stair-g3e':.065,'stair-center':.037})[walkStart.value]??primaryWalk.labels[walkStart.value]?.[1]??0;
       walkStart.value='resume';
       walkStart.options[0].textContent='继续上次位置';
     }else if(!body){body=world.createBody(new THREE.Vector3(16,0.14,20));body.position.y=world.support(16,20,1);}

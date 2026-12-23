@@ -37,7 +37,7 @@
     s.lineTo(westX,-1.0);s.closePath();return s;
   }
   const ceilingGeo=new THREE.ExtrudeGeometry(slabShape(),{depth:.20,bevelEnabled:false});ceilingGeo.rotateX(-Math.PI/2);
-  const slab=new THREE.Mesh(ceilingGeo,ceilingMat);slab.position.y=ceilingY-.02;slab.name='柱廊连续浅灰顶板';slab.userData.noDoorCut=true;hall.add(slab);
+  const slab=new THREE.Mesh(ceilingGeo,ceilingMat);slab.position.y=ceilingY-.206;slab.name='柱廊连续浅灰顶板';slab.userData.noDoorCut=true;hall.add(slab);
   // 对照图四花圃与走廊实拍：复用中浅中性石材灰地砖（约 #868a88 - #949896，微哑半抛光）
   const pavingMap=(typeof window!=='undefined'&&window.SENIOR_STONE_PAVING)||makeTex(1024,1024,(g,w,h)=>{
     g.fillStyle='#787c7a';g.fillRect(0,0,w,h);
@@ -159,7 +159,7 @@
   const frontLedMat=new THREE.MeshBasicMaterial({color:0xfdfef8});
   for(let i=1;i<eastCols.length;i++){
     const lx=(eastCols[i-1]+eastCols[i])/2,lz=(rows(lx)[0]+rows(lx)[1])/2;
-    box('前排柱廊吸顶LED灯管',lx,ceilingY-.12,lz,1.65,.05,.14,frontLedMat);
+    box('前排柱廊吸顶LED灯管',lx,ceilingY-.24,lz,1.65,.05,.14,frontLedMat);
   }
 
   // 柱廊尽头：医务室（明亮透视室内药柜、青绿地板、蓝色座椅、双扇透明玻璃门与四格铝框窗）、左侧三台银色安检门与右侧消防箱

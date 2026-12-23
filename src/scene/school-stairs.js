@@ -94,7 +94,7 @@ const schoolStairs=(()=>{
         if(parapet)m.userData.stairPanel={id,floor,lane};
         const coping=rake('楼梯侧边压顶',x,w+.035,wall-.043,wall+.006,exterior?cap:white);
         // 主梯栏板的压顶与下横杆之间有密排栏杆。侧身抵住时不能当作踏面。
-        if(id==='senior-center'){
+        if(id==='senior-center'||config.closedGuard){
           m.userData.noSupport=coping.userData.noSupport=true;
           coping.userData.guardFill=.895+rise*.5-(wall+.006);
         }
@@ -158,22 +158,43 @@ const schoolStairs=(()=>{
     const a=f.start,b=f.end,yaw=Math.atan2(b[0]-a[0],b[2]-a[2]);
     return placement(f.space,[p.x+offset*Math.cos(yaw),p.y,p.z-offset*Math.sin(yaw)]);
   }
-  return {flight,flights,point,rail,returnRail,placement,stone,white,steel,cap};
+  // 成对手绘箭头有轻微夹角。按共同中线微调，整组平台、栏杆、碰撞和步行落点一起变换。
+  // 横向不缩放，不移动层高，不在接缝产生倾斜高坎。
+  function align(group,id,axis,pivot,slope){
+    const M=new THREE.Matrix4(),cross=axis===0?2:0;
+    M.elements[axis*4+cross]=slope;
+    M.elements[12+cross]=-pivot*slope;
+    group.matrix.copy(M);group.matrixAutoUpdate=false;
+    for(const f of flights.filter(item=>item.id===id)){
+      for(const p of [f.start,f.end])p[cross]+=(p[axis]-pivot)*slope;
+    }
+  }
+  return {flight,flights,point,rail,returnRail,placement,stone,white,steel,cap,align};
 })();
 
 // 正门侧主梯只占西花带靠第二排的一角，先确定退边，再排灌木、修剪临梯枝梢。
 function seniorStairBed(C){
-  const cutX=C.stairX0-.71,cutZ=9.20;
-  const outside=(x,z,r)=>x>C.bridgeX1||x+r<=cutX+.18||z+r<=cutZ+.18;
+  const cutX=C.stairX0-.71,cutZ=5.28;
+  const outside=(x,z,r)=>x>C.bridgeX1?
+    x+r<34.99&&(x+r<=29.36||z+r<8.43||z-r>14.55):x+r<=cutX+.18||z+r<=cutZ+.18;
   function trimBranches(tree){
     const x=tree.position.x;
-    if(x>=C.stairX0||x<=C.stairX0-4.2)return;
+    const east=x>27;
+    if(!east&&(x>=C.stairX0||x<=C.stairX0-4.2))return;
     tree.updateMatrix();
     const inv=tree.matrix.clone().invert(),pos=tree.geometry.attributes.position;
     const q=new THREE.Vector3(),edge=C.stairX0-.5;
     let trim=null;
     for(let k=0;k<pos.count;k++){
       q.fromBufferAttribute(pos,k).applyMatrix4(tree.matrix);
+      if(east){
+        if(q.x<29.42&&q.z>8.2&&q.z<14.6||q.x<34.5&&(q.z<8.2||q.z>14.6))continue;
+        if(!trim)trim=tree.geometry.clone();
+        if(q.x>34.5)q.x=34.5+.26*Math.tanh((q.x-34.5)/.26);
+        if(q.z>8.2&&q.z<14.6&&q.x>29.42)
+          q.z=tree.position.z<10?8.2+.13*Math.tanh(q.z-8.2):14.6-.13*Math.tanh(14.6-q.z);
+        q.applyMatrix4(inv);trim.attributes.position.setXYZ(k,q.x,q.y,q.z);continue;
+      }
       if(q.z<cutZ+.26||q.x<edge)continue;
       if(!trim)trim=tree.geometry.clone();
       q.x=edge+.242*Math.tanh((q.x-edge)/.242);

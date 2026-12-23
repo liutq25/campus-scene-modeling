@@ -67,7 +67,7 @@ function makeSeniorCourtCloth(group,C,level){
   }
   for(const [i,run] of seniorCourtCloth.entries())for(const [j,line]of run.lines.entries()){
     const {high:H,length:L,offset,end}=run,sign=i?-1:1;
-    const right=end,left=right-L/sx,mid=(left+right)/2;
+    const right=Math.min(end,35.08),left=right-L/sx,mid=(left+right)/2;
     const y=level(j+1)+offset,z=i?C.z1-.205:C.z0+.205;
     const n=Math.ceil(L/4.1),geo=new THREE.PlaneGeometry(L/sx,H,n*24,9);
     const p=geo.attributes.position,uv=geo.attributes.uv;
