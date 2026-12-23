@@ -1,0 +1,12 @@
+# The HTML entry derives its revision from the exact bytes of dist/campus.js.
+# Keep packaged source contents, the generated entry and replay manifests stable on Windows.
+/src/**/*.js text eol=lf
+/src/index.html text eol=lf
+/src/styles.css text eol=lf
+/src/manifest.json text eol=lf
+/dist/campus.js text eol=lf
+/dist/campus.js.map text eol=lf
+/dist/styles.css text eol=lf
+/校园运动场场景还原.html text eol=lf
+/tools/routes-school/marked-levels.json text eol=lf
+/tools/review-dependencies.cjs text eol=lf
