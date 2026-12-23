@@ -54,6 +54,8 @@ C.group.traverse(o=>{
  if(!o.isMesh||o.userData.renderBatch)return;
  for(const e of o.userData.parts||[o])parts[e.name]=(parts[e.name]||0)+1;
 });
+assert.equal(parts['夹层深色圆灯罩'],120);assert.equal(parts['夹层圆灯底面'],120);
+assert(parts['夹层边窗玻璃']>=36&&parts['临长楼红色带板']===6);
 assert.equal(parts['西场侧梯踏步'],42);assert.equal(parts['夹层临场长廊柱'],5);
 for(const [label,count]of [['下场共柱',6],['下场端线',4],['上场',6]]){
  for(const part of ['透明背板','篮圈','篮网'])assert.equal(parts[label+part],count);

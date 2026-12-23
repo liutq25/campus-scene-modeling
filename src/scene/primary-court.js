@@ -65,6 +65,73 @@ const primaryCourt=(()=>{
     wall('下场井格次梁',u-.106,u+.106,upper-.86,columnTop,-15.74,15.74,tile);
   }
   for(const v of [-7.75,7.75])post('下场尽端柱',xmin+.42,v,.48,.48,lower,columnTop);
+  // 14 号朝红色横带，18 号回看白窗墙。墙体在场地以内退进窗厚，保留上方通光空隙。
+  // 只对场中能看到的两面建窗台与窗格，后方房间、不可见门洞和牌面文字没有定论。
+  const reveal=paint(0x30393e,'paint'),pane=paint(0x59646a,'paint'),stripe=paint(0xa94840,'paint');
+  for(const sign of [-1,1]){
+    const lat=(label,l,r,y0,y1,m,off=.05,d=.071)=>{
+      const z=sign*(15.78-off);
+      return wall(label,l,r,y0,y1,z-d/2,z+d/2,m);
+    };
+    const faced=sign>0;
+    const win=(l,r,base,top,count)=>{
+      lat('夹层边墙窗洞暗底',l,r,base,top,reveal,.020,.044);
+      lat('夹层边窗玻璃',l+.053,r-.053,base+.074,top-.084,pane,.050,.019);
+      const y=top-.392;
+      lat('下场长窗上亮横框',l,r,y-.013,y+.013,white,.076,.046);
+      for(let j=0;j<=count;j++){
+        const x=l+(r-l)*j/count;
+        lat('夹层边窗细格',x-.016,x+.016,base,top,rim,.089,.046);
+      }
+      lat('下场窗台贴边',l-.055,r+.055,base-.118,base+.016,white,.125,.235);
+      lat('下场外窗滴水沿',l-.07,r+.07,top,top+.069,tile,.143,.246);
+    };
+    for(let i=0;i<6;i++){
+      const lo=-27+9*i,hi=Math.min(lo+9,edge),mi=(lo+hi)*.5;
+      lat('下场白色横梁',lo,hi,-1.339,-1.062,white,.124,.245);
+      if(faced){
+        lat('临长楼红色带板',lo+.08,hi-.08,-4.005,-3.235,stripe);
+        lat('临长楼上部红带',lo+.08,hi-.08,-.865,-.159,stripe);
+        lat('临长楼水平腰线',lo,hi,-4.197,-4.015,tile,.106,.18);
+        if(i===5){
+          lat('下场端头白色矮房',lo+.1,hi,-5.95,-3.10,porcelain,.326,.67);
+          lat('下场端头边檐',lo+.1,hi,-3.10,-3.02,gray,.41,.855);
+          lat('端头小铁门内框',21.78,23.95,-6,-3.89,reveal,.676,.04);
+          for(let j=0;j<=11;j++){
+            const x=21.81+j*.19;
+            lat('端头小铁门竖杆',x,x+.028,-6,-3.87,rim,.706,.051);
+          }
+          lat('端头小铁门横档',21.78,23.95,-4.88,-4.834,rim,.715,.045);
+          continue;
+        }
+        for(const [l,r]of [[lo+.65,mi-.29],[mi+.24,hi-.48]]){
+          win(l,r,-3.107,-1.644,5);
+          win(l,r,-4.855,-4.352,4);
+        }
+      }else{
+        for(const [l,r]of [[lo+.41,mi-.24],[mi+.16,hi-.46]]){
+          win(l,r,-2.5,-.352,6);
+          if(i!==3&&i!==4)win(l,r,-5.013,-3.743,4);
+          else lat('下场楼侧暗窗格',l,r,-5.966,-3.712,glass,.05,.058);
+        }
+        lat('下场浅色腰带',lo+.09,hi-.08,-3.47,-3.32,white,.133,.19);
+      }
+      lat('夹层后墙竖向间柱',mi-.152,mi+.152,lower,.087,white,.086,.18);
+    }
+    for(const end of [xmin,edge])lat('下场角部立边',end,end+.19,lower,.17,tile,.234,.368);
+  }
+  // 两排画面里都有短柄深色圆灯，间隔以梁格推估。不逐灯添加实时光源。
+  const shade=new THREE.CylinderGeometry(.072,.127,.103,12);
+  const bulb=new THREE.CylinderGeometry(.09,.096,.021,12);
+  const lamp=paint(0x484645,'metal'),milk=paint(0xe0d5b8,'paint');
+  for(let i=0;i<12;i++)for(let j=0;j<10;j++){
+    const u=-24.75+4.5*i,v=-13.95+3.1*j;
+    post('下场圆灯短吊杆',u,v,.029,.029,upper-.656,columnTop,lamp);
+    for(const [shape,label,h,mat]of [[shade,'夹层深色圆灯罩',.69,lamp],[bulb,'夹层圆灯底面',.75,milk]]){
+      const f=new THREE.Mesh(shape,mat);
+      f.name=label;f.position.set(u,upper-h,v);g.add(f);
+    }
+  }
   // 绿面由独立网格承接，铺装顶标高即脚下标高，后续场线和篮架读取同一尺寸。
   const deck=(name,y,mat)=>{
     const a=new THREE.PlaneGeometry(edge-xmin,south-north);
