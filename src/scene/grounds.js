@@ -42,7 +42,7 @@ const concreteTex = makeTex(256, 256, (g, w, h) => {
 /* ---------- 道路（西侧与南侧） ---------- */
 {
   const roadMat = new THREE.MeshLambertMaterial({ color: 0x757a7b });
-  for(const [a,b] of [[-120,CAMPUS_PLAN.primary.north],[CAMPUS_PLAN.primary.south,106]]){
+  for(const [a,b] of [[CAMPUS_PLAN.primary.south,106]]){
     const road1=new THREE.Mesh(new THREE.PlaneGeometry(12,b-a),roadMat);
     road1.rotation.x=-Math.PI/2;road1.position.set(-126,-.015,(a+b)*.5);scene.add(road1);
   }
@@ -51,7 +51,7 @@ const concreteTex = makeTex(256, 256, (g, w, h) => {
   road2.position.set(-131.5, -0.015, 100);
   scene.add(road2);
   const lineMat = new THREE.MeshBasicMaterial({ color: 0xd8d5c8 });
-  for (let z = -100; z <= 102; z += 12) {
+  for (let z = 56; z <= 102; z += 12) {
     if(z+2.5>CAMPUS_PLAN.primary.north&&z-2.5<CAMPUS_PLAN.primary.south)continue;
     const l = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 5), lineMat);
     l.rotation.x = -Math.PI / 2;
