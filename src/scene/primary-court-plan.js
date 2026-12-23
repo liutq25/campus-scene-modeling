@@ -15,12 +15,15 @@ const PRIMARY_COURT=(()=>{
   const east=v=>[boundary,point(outer(v),v)[1]];
   // 1.mp4 对面横廊跨出主场板两端，在南侧树冠和北侧白楼之间延伸。
   const roadN=-20.20,roadS=20.02;
-  const frame=[east(roadS),point(edge,roadS),point(edge,south),point(xmin,south),
-    point(xmin,north),point(edge,north),point(edge,roadN),east(roadN)];
+  // 图一面向负 u。既有西端开敞，地形洞与行走地面一并退到场外。
+  // 净空确证，外坪延一柱跨为估计。远端用余下净距收至街坊地形，不改变屋顶边线。
+  const apron=xmin-9,gradeEnd=xmin-21.24;
+  const frame=[east(roadS),point(edge,roadS),point(edge,south),point(gradeEnd,south),
+    point(gradeEnd,north),point(edge,north),point(edge,roadN),east(roadN)];
   const inside=(x,z)=>{
-    if(x>boundary||x<cx-32||z<cz-26||z>cz+26)return false;
+    if(x>boundary||x<cx+gradeEnd-3||z<cz-26||z>cz+26)return false;
     const u=(x-cx)*c-(z-cz)*s,v=(x-cx)*s+(z-cz)*c;
-    return u>xmin&&v>north&&v<south||u>=edge&&v>roadN&&v<roadS;
+    return u>gradeEnd&&v>north&&v<south||u>=edge&&v>roadN&&v<roadS;
   };
-  return {cx,cz,angle,xmin,edge,north,south,roadN,roadS,upper,lower,street,frame,point,outer,inside,mouths,entryTop,cutouts};
+  return {cx,cz,angle,xmin,apron,gradeEnd,edge,north,south,roadN,roadS,upper,lower,street,frame,point,outer,inside,mouths,entryTop,cutouts};
 })();

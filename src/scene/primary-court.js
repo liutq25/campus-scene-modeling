@@ -41,7 +41,70 @@ const primaryCourt=(()=>{
     streetPlan.push([edge,b+.126],[entryTop-tread,b+.126],[entryTop-tread,b],
       [entryTop,b],[entryTop,a],[entryTop-tread,a],[entryTop-tread,a-.126],[edge,a-.126]);
   slab('夹层与小学部跑道侧路',streetPlan,street,.26,gray);
-  wall('小场西廊后壁',xmin,xmin+.24,lower-.34,.085,north,south,concrete);
+  // 梁和对面两根方柱不动。西廊整跨可穿行，下场地板与门外横向通路没有坎。
+  const {apron,gradeEnd}=C;
+  wall('夹层西口通坪',apron,xmin,lower-.31,lower,north,south,gray);
+  // 18.mp4 10.23 s 左缘可见后退的廊柱和较低的灰梁，柱间透光。
+  // 横廊落在球场以外，柱距按相邻方柱的两跨估算，柱脚避开正对的通行带。
+  const westRow=apron+4.38;
+  wall('西口横廊顶板',apron,westRow+.17,-.25,-.022,north,south,gray);
+  for(const u of [westRow,apron+.22]){
+    wall('西口透空廊横梁',u-.175,u+.175,-1.478,-.25,north,south,porcelain);
+    for(const z of [-15.5,-9.30,-3.10,3.10,9.30,15.50])
+      post('西口横廊方柱',u,z,.404,.414,lower,-1.471,tile);
+  }
+  for(const z of [-15.5,-9.30,-3.10,3.10,9.30,15.50])
+    wall('西口横廊侧撑',apron,westRow,-1.135,-.25,z-.14,z+.14,white);
+  // 仅把场地边界接回原地表。场外过渡是估计，不作为实拍道路或新入口。
+  {
+    const rimY=-.02;
+    // 西口之外没有实测断面。按相邻地形做缓起、缓收，侧带顺接，不在正面另设墙或高坎。
+    const height=t=>lower+(rimY-lower)*(t*t*(3-2*t));
+    const toe=t=>apron+(gradeEnd-apron)*t;
+    const groundMap=makeTex(1024,1024,(ctx,w,h)=>{
+      ctx.fillStyle='#adb0a9';ctx.fillRect(0,0,w,h);
+      for(let i=0;i<16;i++)for(let j=0;j<24;j++){
+        const c=154+Math.round(8*Math.sin(i*371+j*54));
+        ctx.fillStyle='rgb('+c+','+(c+3)+','+c+')';
+        ctx.fillRect(64*i,j*h/24,64,h/24);
+      }
+      ctx.fillStyle='rgba(52,59,61,.28)';
+      for(let i=0;i<16;i++)ctx.fillRect(64*i,0,1.5,h);
+      for(let j=0;j<24;j++)ctx.fillRect(0,h*j/24,w,1.1);
+      for(const z of [0,h-96]){
+        ctx.fillStyle='#6f835b';ctx.fillRect(0,z,w,96);
+        ctx.fillStyle='#8e916e';ctx.fillRect(0,z?z:z+92,w,4);
+        for(let j=0;j<6690;j++){
+          ctx.fillStyle=j%2?'rgba(44,68,41,.4)':'rgba(174,185,97,.28)';
+          ctx.fillRect((j*337)%1024,z+4+Math.round(43+43*Math.sin(j*4.71)),2,2);
+        }
+      }
+    });
+    const a=new THREE.BufferGeometry(),p=[],uv=[],idx=[],n=22;
+    for(let i=0;i<=n;i++){
+      const t=i/n;
+      for(const z of [north,south])p.push(toe(t),height(t),z);
+      uv.push(t,0,t,1);
+      if(i){const k=2*i;idx.push(k-2,k,k+1,k-2,k+1,k-1);}
+    }
+    a.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+    a.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    a.setIndex(idx);a.computeVertexNormals();
+    const skin=new THREE.Mesh(a,new THREE.MeshLambertMaterial({map:groundMap,side:THREE.DoubleSide}));
+    skin.name='西口场外地形顺接';g.add(skin);
+    for(const z of [north+.08,south-.08]){
+      wall('西口横廊侧向收边',apron,xmin,lower-.31,rimY,z-.08,z+.08,gray);
+      const f=new THREE.BufferGeometry(),ring=[];
+      for(let i=1;i<=n;i++){
+        const lo=toe((i-1)/n),hi=toe(i/n),v=height(i/n),u=height((i-1)/n);
+        ring.push(vec(lo,u,z),vec(hi,v,z),vec(lo,rimY,z));
+        if(i<n)ring.push(vec(hi,v,z),vec(hi,rimY,z),vec(lo,rimY,z));
+      }
+      f.setFromPoints(ring);f.computeVertexNormals();
+      const tip=new THREE.Mesh(f,new THREE.MeshLambertMaterial({color:0xa7a497,side:THREE.DoubleSide}));
+      tip.name='西口两边地形收边';g.add(tip);
+    }
+  }
   for(const v of [north+.11,south-.11]){
     wall('夹层两侧挡墙',xmin,edge,lower-.33,.06,v-.11,v+.11,porcelain);
     const h=v<0?roadN+.11:roadS-.11;
@@ -195,6 +258,11 @@ const primaryCourt=(()=>{
   mark('crossFloor',2*rises,[[outer(inN)+.723,street,inN],[approach,street,inN],[22.4,lower,inN],
     [22.4,lower,inS],[approach,street,inS],[outer(inS)+.723,street,inS]]);
   mark('lowerLong',0,[[21,lower,-8.61],[-25.26,lower,-8.61],[-25.26,lower,8.61],[21,lower,8.61]]);
+  mark('openWest',0,[[2.65,lower,-4.79],[-25,lower,-4.79],[apron+1.8,lower,-4.79],
+    [apron+1.8,lower,10.8],[-22,lower,10.8]]);
+  for(const v of [-12.2,-4.79,0,4.79,12.2])
+    mark('westBay'+v,0,[[xmin+4.2,lower,v],[apron+.8,lower,v]]);
+  for(const v of [-7.75,7.75])test('西口原方柱 '+v,[xmin+2,lower,v],[xmin-1,lower,v]);
   for(const u of axes)test('圆柱 '+u,[u,lower,-1.92],[u,lower,.52]);
   // 1 号 8.20 与 12.77 秒的三片球场沿夹层长轴排开，长边横在两栋校舍之间。
   const upperAxes=[-18.5,-1,16.5];
@@ -441,7 +509,7 @@ const primaryCourt=(()=>{
     B('上场细网顶杆',edge-.04,upper+2.553,midZ,.053,.049,r-l,steel);
   };
   boundaryNet(north+.05,arrive);boundaryNet(capZ,south-.05);
-  g.userData.layout={estimated:true,upper,lower,street,xmin,edge,axes,upperAxes,paired,ends,posts,cutouts,mouths,entryTop,rises,tread,levels,flight,run,rise,half,columns,corridor:[fa,fb,outerX],stairX:stepX,
+  g.userData.layout={estimated:true,upper,lower,street,xmin,apron,gradeEnd,edge,axes,upperAxes,paired,ends,posts,cutouts,mouths,entryTop,rises,tread,levels,flight,run,rise,half,columns,corridor:[fa,fb,outerX],stairX:stepX,
     nearEntrance,fillCount,gallery:{deckGrade,eaveGrade,eaveCenter,spans,deck:spans.map(level),lip:spans.map(lip)}};
   batchStaticBoxes(g);
   return {group:g,routes,levels,limits,world,starts:up};
