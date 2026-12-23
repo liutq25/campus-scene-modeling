@@ -21,15 +21,14 @@ const diningKit=(()=>{
     kitchen:lit('paint',0x685d51,.34),slate:lit('tile',0x463e39,.35),stone:lit('tile',0x3a342f,.32),
     masonry:lit('tile',0x827d72,.4),plaster:lit('paint',0x858079,.41),
     trim:lit('paint',0x494941,.35),frame:lit('paint',0x686a64,.42),
-    veneer:lit('paint',0x473121,.36),glass,
-    board:lit('paint',0x142b27,.35),light:new THREE.MeshBasicMaterial({vertexColors:true}),
-    wood:lit('paint',0x4b341d,.34),fabric:lit('paint',0x544f38,.36)
+    soffit:lit('paint',0x999589,.44),glass,
+    light:new THREE.MeshBasicMaterial({vertexColors:true})
   };
   const labels={catering:'食堂售饭隔墙与不锈钢柜台',trough:'南岸洗碗槽底边与承托',kitchen:'食堂明装管线与窗框',slate:'食堂地砖',stone:'南岸深色石面',masonry:'食堂外墙窗台过梁与门垛',plaster:'食堂外侧墙和承重柱',trim:'室内收边及踢脚',
-    frame:'食堂铝合金推窗与上亮框',veneer:'食堂内开门扇',glass:'食堂透光玻璃',
-    board:'食堂墨绿黑板',light:'食堂双管灯',wood:'食堂讲台与书柜',fabric:'窗内褶帘',exteriorGlass:'食堂透光玻璃'};
+    frame:'食堂铝合金推窗与上亮框',glass:'食堂透光玻璃',
+    soffit:'食堂穿梁间浅色板底',light:'食堂双管灯'};
   const V=(x,y,z)=>new THREE.Vector3(x,y,z);
-  const solid=new Set(['catering','trough','masonry','plaster','veneer','wood']);
+  const solid=new Set(['catering','trough','masonry','plaster','soffit']);
   class Faces {
     constructor(){this.xyz=[];this.rgb=[];this.indices=[];this.shade=null;}
     quad(a,b,c,d,hex,reverse=false,tone=1){
@@ -106,7 +105,7 @@ const diningKit=(()=>{
         const mesh=new THREE.Mesh(faces.geometry(),localMaterials[key]||mats[key]);
         mesh.name=labels[key];mesh.userData.diningPart=key==='exteriorGlass'?'glass':key;
         mesh.userData.noCollision=!solid.has(key);
-        if(['frame','trim','glass','light','fabric'].includes(key))mesh.userData.noCastShadow=true;
+        if(['frame','trim','glass','light'].includes(key))mesh.userData.noCastShadow=true;
         group.add(mesh);
       }
     }
@@ -124,7 +123,7 @@ const diningKit=(()=>{
       const edge=Math.min(Math.abs(y),Math.abs(H-y));
       return 1-.49*Math.max(0,1-edge/.42);
     };
-    for(const key of ['masonry','plaster','frame','wood'])section.buffer(key).shade=shade;
+    for(const key of ['masonry','plaster','frame'])section.buffer(key).shade=shade;
     // 坐标映射把门扇、玻璃与窗垛一同放到弯曲立面上。
     function box(type,x,y,z,w,h,d,hex){
       if(w<.0005||h<.0005||d<.0005)return;

@@ -4797,15 +4797,14 @@ const diningKit=(()=>{
     kitchen:lit('paint',0x685d51,.34),slate:lit('tile',0x463e39,.35),stone:lit('tile',0x3a342f,.32),
     masonry:lit('tile',0x827d72,.4),plaster:lit('paint',0x858079,.41),
     trim:lit('paint',0x494941,.35),frame:lit('paint',0x686a64,.42),
-    veneer:lit('paint',0x473121,.36),glass,
-    board:lit('paint',0x142b27,.35),light:new THREE.MeshBasicMaterial({vertexColors:true}),
-    wood:lit('paint',0x4b341d,.34),fabric:lit('paint',0x544f38,.36)
+    soffit:lit('paint',0x999589,.44),glass,
+    light:new THREE.MeshBasicMaterial({vertexColors:true})
   };
   const labels={catering:'食堂售饭隔墙与不锈钢柜台',trough:'南岸洗碗槽底边与承托',kitchen:'食堂明装管线与窗框',slate:'食堂地砖',stone:'南岸深色石面',masonry:'食堂外墙窗台过梁与门垛',plaster:'食堂外侧墙和承重柱',trim:'室内收边及踢脚',
-    frame:'食堂铝合金推窗与上亮框',veneer:'食堂内开门扇',glass:'食堂透光玻璃',
-    board:'食堂墨绿黑板',light:'食堂双管灯',wood:'食堂讲台与书柜',fabric:'窗内褶帘',exteriorGlass:'食堂透光玻璃'};
+    frame:'食堂铝合金推窗与上亮框',glass:'食堂透光玻璃',
+    soffit:'食堂穿梁间浅色板底',light:'食堂双管灯'};
   const V=(x,y,z)=>new THREE.Vector3(x,y,z);
-  const solid=new Set(['catering','trough','masonry','plaster','veneer','wood']);
+  const solid=new Set(['catering','trough','masonry','plaster','soffit']);
   class Faces {
     constructor(){this.xyz=[];this.rgb=[];this.indices=[];this.shade=null;}
     quad(a,b,c,d,hex,reverse=false,tone=1){
@@ -4882,7 +4881,7 @@ const diningKit=(()=>{
         const mesh=new THREE.Mesh(faces.geometry(),localMaterials[key]||mats[key]);
         mesh.name=labels[key];mesh.userData.diningPart=key==='exteriorGlass'?'glass':key;
         mesh.userData.noCollision=!solid.has(key);
-        if(['frame','trim','glass','light','fabric'].includes(key))mesh.userData.noCastShadow=true;
+        if(['frame','trim','glass','light'].includes(key))mesh.userData.noCastShadow=true;
         group.add(mesh);
       }
     }
@@ -4900,7 +4899,7 @@ const diningKit=(()=>{
       const edge=Math.min(Math.abs(y),Math.abs(H-y));
       return 1-.49*Math.max(0,1-edge/.42);
     };
-    for(const key of ['masonry','plaster','frame','wood'])section.buffer(key).shade=shade;
+    for(const key of ['masonry','plaster','frame'])section.buffer(key).shade=shade;
     // 坐标映射把门扇、玻璃与窗垛一同放到弯曲立面上。
     function box(type,x,y,z,w,h,d,hex){
       if(w<.0005||h<.0005||d<.0005)return;
@@ -5161,6 +5160,8 @@ const diningHall=(()=>{
     if(wing==='round'&&index===2)box('masonry',.06,H/2,1.23,.12,H,2.46,tile);
   }
   function floorAndLights({W,D,H,box,fullEnds}){
+    // 梁和条灯贴着楼板下皮，斜向餐厅按曲面分段，保持弧边和上层板一致。
+    box('soffit',W/2,H-.029,D/2,W,.058,D,0xeae8e1);
     box('slate',W/2,.004,D/2,W,.008,D-.16,0x717273);
     for(let x=.61;x<W-.15;x+=.61)box('slate',x,.009,D/2,.008,.002,D-.2,0x4c4d4e);
     for(let z=.61;z<D-.15;z+=.61)box('slate',W/2,.009,z,W-.2,.002,.008,0x494b4e);
@@ -5319,9 +5320,8 @@ const eastDining=(()=>{
   }
   function cell(batch,floor,clearH,map,opts={}){
     const W=map(0,0).distanceTo(map(1,0));
-    const shellDepth=map(.5,0).distanceTo(map(.5,1));
-    const D=shellDepth;
-    const point=(s,y,d)=>map(s/W,d/shellDepth).setY(floor+y);
+    const D=map(.5,0).distanceTo(map(.5,1));
+    const point=(s,y,d)=>map(s/W,d/D).setY(floor+y);
     const room=diningKit.room(batch,point,W,D,clearH,rooms.length+1,opts.curved);
     const {facade}=room;
     diningHall.structure(room,batch.id,batch.bays);
@@ -5364,14 +5364,14 @@ const eastDining=(()=>{
         const side=diningKit.room(batch,(s,v,d)=>lake(lerp(a,b,s/length),77.2+d/.8).setY(y+v),
           length,7.60,3.36,17,true);
         side.box('masonry',length*.5,3.08,0,length,.56,.24,0xebe7dc);
-        side.facade(false,rearSlots(side.W,1),{bare:true});
+        side.facade(false,rearSlots(side.W,1));
         side.box('slate',length/2,.004,3.8,length,.008,7.6,0x717273);
         continue;
       }
-      const face=lakeside?73.9:77.2,options={curved:b>87,head:eHead,oak:0x704131,rearCount:3};
+      const face=lakeside?73.9:77.2,options={curved:b>87,head:eHead,rearCount:3};
       if(lakeside){
         // 连续长窗之间保留原墙垛，门设在两段窗的内端。
-        options.sill=.78;options.bare=true;options.lakeside=true;
+        options.sill=.78;options.lakeside=true;
         options.slots=W=>{
           const slots=[];
           for(let k=0;k<4;k++){
@@ -5398,7 +5398,7 @@ const eastDining=(()=>{
         const shore=diningKit.room(batch,(s,v,r)=>map(s/w,r/d).setY(y+v),w,d,3.36,18,true);
         const slots=options.slots(w);
         slots[0].r+=.49;slots[1].l=Math.max(slots[1].l,slots[0].r+.16);
-        shore.facade(true,slots,{...options,shutter:true});
+        shore.facade(true,slots,options);
         cell(batch,y,3.36,eastRow(eastMarked.head.beyond,eastMarked.head.classEnd,77.20,86.70),
           {head:eHead,curved:true,bankWall:shore,rearCount:3,
             slots:w=>[{l:.18,r:3.03},{l:3.28,r:w-3.21},{l:w-2.81,r:w-.24,door:true,open:true}]});
@@ -5416,7 +5416,7 @@ const eastDining=(()=>{
       const a=edges[i],b=edges[i+1];
       const outer=z=>eastEnd(z)-.08;
       const start=105.35;
-      const options={head:eHead,curved:true,oak:0x694032,single:true,rearCount:2,first:1.135};
+      const options={head:eHead,curved:true,single:true,rearCount:2,first:1.135};
       cell(batch,y,3.36,(t,d)=>{
         const z=lerp(a,b,t);return lake(start,z).lerp(lake(outer(z),z),d);
       },options);

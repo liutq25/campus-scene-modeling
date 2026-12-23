@@ -142,6 +142,8 @@ const diningHall=(()=>{
     if(wing==='round'&&index===2)box('masonry',.06,H/2,1.23,.12,H,2.46,tile);
   }
   function floorAndLights({W,D,H,box,fullEnds}){
+    // 梁和条灯贴着楼板下皮，斜向餐厅按曲面分段，保持弧边和上层板一致。
+    box('soffit',W/2,H-.029,D/2,W,.058,D,0xeae8e1);
     box('slate',W/2,.004,D/2,W,.008,D-.16,0x717273);
     for(let x=.61;x<W-.15;x+=.61)box('slate',x,.009,D/2,.008,.002,D-.2,0x4c4d4e);
     for(let z=.61;z<D-.15;z+=.61)box('slate',W/2,.009,z,W-.2,.002,.008,0x494b4e);

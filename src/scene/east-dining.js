@@ -31,9 +31,8 @@ const eastDining=(()=>{
   }
   function cell(batch,floor,clearH,map,opts={}){
     const W=map(0,0).distanceTo(map(1,0));
-    const shellDepth=map(.5,0).distanceTo(map(.5,1));
-    const D=shellDepth;
-    const point=(s,y,d)=>map(s/W,d/shellDepth).setY(floor+y);
+    const D=map(.5,0).distanceTo(map(.5,1));
+    const point=(s,y,d)=>map(s/W,d/D).setY(floor+y);
     const room=diningKit.room(batch,point,W,D,clearH,rooms.length+1,opts.curved);
     const {facade}=room;
     diningHall.structure(room,batch.id,batch.bays);
@@ -76,14 +75,14 @@ const eastDining=(()=>{
         const side=diningKit.room(batch,(s,v,d)=>lake(lerp(a,b,s/length),77.2+d/.8).setY(y+v),
           length,7.60,3.36,17,true);
         side.box('masonry',length*.5,3.08,0,length,.56,.24,0xebe7dc);
-        side.facade(false,rearSlots(side.W,1),{bare:true});
+        side.facade(false,rearSlots(side.W,1));
         side.box('slate',length/2,.004,3.8,length,.008,7.6,0x717273);
         continue;
       }
-      const face=lakeside?73.9:77.2,options={curved:b>87,head:eHead,oak:0x704131,rearCount:3};
+      const face=lakeside?73.9:77.2,options={curved:b>87,head:eHead,rearCount:3};
       if(lakeside){
         // 连续长窗之间保留原墙垛，门设在两段窗的内端。
-        options.sill=.78;options.bare=true;options.lakeside=true;
+        options.sill=.78;options.lakeside=true;
         options.slots=W=>{
           const slots=[];
           for(let k=0;k<4;k++){
@@ -110,7 +109,7 @@ const eastDining=(()=>{
         const shore=diningKit.room(batch,(s,v,r)=>map(s/w,r/d).setY(y+v),w,d,3.36,18,true);
         const slots=options.slots(w);
         slots[0].r+=.49;slots[1].l=Math.max(slots[1].l,slots[0].r+.16);
-        shore.facade(true,slots,{...options,shutter:true});
+        shore.facade(true,slots,options);
         cell(batch,y,3.36,eastRow(eastMarked.head.beyond,eastMarked.head.classEnd,77.20,86.70),
           {head:eHead,curved:true,bankWall:shore,rearCount:3,
             slots:w=>[{l:.18,r:3.03},{l:3.28,r:w-3.21},{l:w-2.81,r:w-.24,door:true,open:true}]});
@@ -128,7 +127,7 @@ const eastDining=(()=>{
       const a=edges[i],b=edges[i+1];
       const outer=z=>eastEnd(z)-.08;
       const start=105.35;
-      const options={head:eHead,curved:true,oak:0x694032,single:true,rearCount:2,first:1.135};
+      const options={head:eHead,curved:true,single:true,rearCount:2,first:1.135};
       cell(batch,y,3.36,(t,d)=>{
         const z=lerp(a,b,t);return lake(start,z).lerp(lake(outer(z),z),d);
       },options);
