@@ -99,6 +99,21 @@ for(const s of [-1,1]){
   block('门柱基座 '+s,at(s*A.pillarAxis,76.1),at(s*A.pillarAxis,73.3));
   for(const u of [.05,1.6,2.63])walk('大门通行 '+s*u,[at(s*u,80),at(s*u,42)],0,5,50);
 }
+// 同一实体进入三个分支，再从门外候车区转回中轴。
+walk('左支到笼式球场',[[0,11.62],[-11.73,11.63],[-18,11.25],[-21.84,9.52],[-22.27,-2.64],
+  [-26.13,-5.28],[-30.79,-7.22]].map(a=>at(...a)),0);
+walk('右支到跑道',[at(0,11.62),at(12.05,12.77),at(18.42,12.36),at(21.92,8.13),...C.routes.ramp.slice(1)],0);
+walk('门前贴墙球架侧路',[[0,79.17],[0,70.84],[-4.9,70.83],[-6.43,70.32],[-6.55,68.8],[-6.46,34.19],
+  [-15.3,32.11],[-16.4,47.82],[-16.84,61.94],[-16.9,66.91]].map(a=>at(...a)),0);
+for(const v of [29.86,31.17,32.5]){
+ walk('四五六年级门厅 '+v,[at(20,v),at(23.73,v),at(27.65,v,.29)],2);
+}
+block('门厅内侧',at(27.65,31.2,.29),at(30.77,31.2,.29));
+for(const side of [-1,1]){
+ walk('转入主门 '+side,[at(18.5*side,85.86+1.4*side),at(6.8*side,85.86+.52*side),
+    ...[.3,.61,.95,1.26,Math.PI/2].map(k=>at(side*6.8*(1-Math.sin(k)),79.06+6.8*Math.cos(k))),at(0,67)],0);
+}
+walk('门外对向支路',[at(-.44,107),at(-.44,87),at(-.44,69)],0);
 // 其余分支验收
 const total=k=>data.walks.reduce((v,row)=>v+row[k],0);
 data.summary={walks:data.walks.length,blockers:data.barriers.length,samples:data.heights.reduce((s,r)=>s+r.count,0),

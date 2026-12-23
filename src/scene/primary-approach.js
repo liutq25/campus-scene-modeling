@@ -180,7 +180,7 @@ const primaryApproach=(()=>{
   tr('池沿环形步面',A.radius-.046,A.radius-.046,.084,0,y0+.180,pool,sand,96);
   tr('圆池内壁',7.03,7.11,.275,0,y0+.320,pool,slate,96);
   const pond=tr('浅绿圆池水面',6.935,6.935,.032,0,y0+.457,pool,
-    new THREE.MeshPhongMaterial({color:0x637669,shininess:47,specular:0x8b8f81}),96);
+    new THREE.MeshPhongMaterial({color:0x495842,shininess:47,specular:0x8b8f81}),96);
   pond.material.name='体育馆环池水面';
   const jet=(n,r,y,m)=>{
     const f=face(n,new THREE.TorusGeometry(r,.023,5,52),m);
@@ -473,7 +473,8 @@ const primaryApproach=(()=>{
     vestibule('临校道白色分层线',7.22,j*3.4-.062,.094,27.33,.09,.118,cap);
   }
   for(let j=0;j<=6;j++){
-    vestibule('靠门厅竖向分格',-6.2+j*4.469,8.48,.108,.334,16.9,.291,plaster);
+    const x=-6.2+j*4.469,baseY=Math.abs(x)<5.98?3.31:.03;
+     vestibule('靠门厅竖向分格',x,(16.93+baseY)*.5,.108,.334,16.93-baseY,.291,plaster);
   }
   vestibule('实验楼白色竖带',-12.158,8.45,.167,4.388,16.93,.526,plaster);
   words(entrance,'实验楼竖题','实验楼',-12.158,11.015,.434,1.3,4.176,0,'#5d412d',true);
@@ -508,6 +509,129 @@ const primaryApproach=(()=>{
   rim.name='侧道篮圈';rim.rotation.x=-PI/2;rim.position.set(poleX,3.05,12.253);wing.add(rim);
   batchStaticBoxes(wing);
   // 灌木及入口构件
+// 独立控制点留在本地相机记录。前景横道取 1 号首帧与 8 号 56.08 秒交会处，
+// 黄格前为灰砖候车区，外侧柏油横向通过。走向和路口圆角均按远景估算。
+  const road=v=>85.86+.076*v;
+  const paveOut=pavement('小学部门前横向支路沥青',[80,82,83],1,1,0,4);
+  const sq=(a,b,r,t)=>[[a,road(a)+r],[b,road(b)+r],[b,road(b)+t],[a,road(a)+t]];
+  const avOut=(n,ps,m,h)=>spare(paving(n,ps,m,h));
+  avOut('小学部校门外横向街面',sq(-25.35,24.54,-4.16,4.16),paveOut,.019);
+  avOut('校门对街短车行接点',[[-6.84,87.84],[4.53,88.28],[5.91,117.57],[-6.55,117.57]],paveOut,.0195);
+  // 按约 3 m 半径从路缘折入门前，主轴不再穿花箱或门柱。近行人道按灰砖连续。
+  for(const s of [-1,1]){
+    const curve=(r,side=0)=>Array.from({length:13},(_,i)=>{
+      const t=i*PI/24;
+      const u=s*((side?9.16:9.5)-r*Math.cos(t))+(side?-1:0);
+      return [u,road(u)+(side?1:-1)*(7.25-r*Math.sin(t))];
+    });
+    const bx=curve(3.09),end=bx.at(-1);
+    avOut('校门黄格口圆弧铺地',bx.concat([[end[0],74.17],[s*6.41,74.17]]),drives,.021);
+    const left=curve(3.09,1);
+    const lim=s<0?-25.35:24.54;
+    band('校外步行区弯道浅边',[...bx,[lim,road(lim)-4.16]],.164,.015,.144,edge);
+    band('校门对面圆角路牙',[...left,[lim,road(lim)+4.16]],.176,.011,.158,edge);
+    const [u,z]=left[0];
+    band('校外路直边',[[u,z],[s<0?-6.63:5.48,117.66]],.176,.015,.154,edge);
+  }
+  // 门外少量临时护栏和停放车辆不固定到通行线上。
+  // 9.mp4 57.63–58.83 秒与 15.mp4 12.97 秒同一段彩绘白墙，后续转到场边树下。
+  // 只画出可辨的色团、星形和线条，遮住的图案不作精确临摹。
+  const grassY=P.paving;
+  const greenStart=-47.46,greenLength=28.72,greenV=greenStart+greenLength/2;
+  const tiles=makeTex(2048,196,(ctx,w,h)=>{
+    const ink=(x,y,r,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,2*PI);ctx.fill();};
+    const patch=(path,c)=>{ctx.fillStyle=c;ctx.beginPath();for(const [x,y]of path)ctx.lineTo(x,y);ctx.closePath();ctx.fill();};
+    ctx.fillStyle='#e8e7df';ctx.fillRect(0,0,w,h);
+    patch([[0,197],[0,162],[142,75],[179,56],[233,5],[283,48],[357,22],[432,163],[576,97],[667,130],[733,60],[984,68],[1065,10],[1215,0],[1357,97],[1540,65],[1735,82],[1862,31],[1911,66],[2010,18],[2048,61],[2048,194]],'#1e8fc0');
+    ink(144,78,117,'#acd4bf');ink(140,108,83,'#bb1234');
+    ink(319,74,59,'#ebc11f');ink(426,111,128,'#179db5');ink(398,49,46,'#fab940');
+    ink(564,183,153,'#db79a5');ink(566,179,66,'#ebbf2b');
+    ink(750,48,76,'#191341');ink(871,153,86,'#0b918d');ink(908,21,64,'#f8d357');
+    ink(1204,106,91,'#185693');ink(1130,171,76,'#381e69');ink(1129,102,24,'#d5235b');
+    patch([[1433,2],[1512,72],[1580,10],[1661,102],[1761,56],[1702,138],[1709,196],[1420,196]],'#e6e2c7');
+    ink(1448,132,65,'#ac0d27');
+    patch([[1496,194],[1514,118],[1494,78],[1536,103],[1565,21],[1597,53],[1643,0],[1687,94],[1734,102],[1789,196]],'#37bd89');
+    for(const [x,y,r]of [[1576,127,42],[1909,101,31],[922,49,24]]){
+      ink(x,y,r,'#1d65a1');ink(x-r*.38,y-7,3.3,'#ffecda');ink(x+r*.38,y-7,3.3,'#ffecda');
+      ctx.beginPath();ctx.arc(x,y,r*.51,.35,2.73);ctx.strokeStyle='#fff0cf';ctx.lineWidth=3.11;ctx.stroke();
+    }
+    patch([[1525,197],[1487,156],[1475,132],[1529,137],[1582,190],[1674,196]],'#e9b931');
+    patch([[1737,197],[1794,59],[1831,8],[1862,37],[1920,26],[1903,70],[2017,11],[2008,52],[2048,48],[2048,151]],'#42b87b');
+    ink(1792,112,84,'#c61a39');ink(1798,71,39,'#f8ce49');ink(1806,72,27,'#246094');ink(1915,112,51,'#176fae');
+    for(let i=0;i<72;i++){
+      const x=70+rnd()*1914,y=9+rnd()*170,d=1.5+rnd()*6.5;
+      ink(x,y,d,['#f6c138','#116099','#f9e5d1','#ea6f90'][i%4]);
+    }
+    for(const x of [185,620,758,1005,1299,1600,1844]){
+      const r=18+x%31,t=Array.from({length:10},(_,i)=>{
+        const a=i*PI/5-1.18;return [x+r*(i%2?.36:1)*Math.cos(a),h*.42+r*(i%2?.36:1)*Math.sin(a)];
+      });
+      patch(t,x%3?'#eee6c8':'#36164b');
+    }
+    ctx.fillStyle='rgba(66,70,83,.17)';
+    for(let j=0;j<h;j+=11)ctx.fillRect(0,j,w,.7);
+    for(let i=0;i<w;i+=8)ctx.fillRect(i,0,.66,h);
+  });
+  // 让平墙上的画面留在真实路缘以内。原纵窗带独立保留，梁底留完整暗口。
+  const muralMat=new THREE.MeshLambertMaterial({map:tiles});
+  box('体育馆弧道侧画墙基脚',18.018,grassY+1.488,greenV,.266,2.976,greenLength,ivory);
+  const tag=face('体育馆侧彩绘',new THREE.PlaneGeometry(greenLength-.044,2.191),muralMat);
+  tag.rotation.y=PI/2;tag.position.set(18.161,grassY+1.852,greenV);spare(tag);
+  box('小场墙根红瓷花池',18.726,grassY+.218,greenV,.971,.443,greenLength+.28,brick);
+  box('绿篱低矮压沿',18.726,grassY+.454,greenV,1.044,.084,greenLength+.34,cap);
+  box('体育馆侧种植土',18.726,grassY+.50,greenV,.907,.06,greenLength+.154,loam);
+  for(let j=0;j<112;j++)bud('彩绘墙脚密绿篱',18.74+.17*(j%2-.5),grassY+.732+rnd()*.089,
+    greenStart+j*.259,.545,.359,.408,shortHedge[j%5]);
+  for(let j=0;j<5;j++){
+    const v=greenStart+3.02+5.777*j;
+    box('彩绘墙上暗窗',17.978,grassY+3.455,v,.042,1.044,5.42,charcoal);
+    box('彩绘外挑窗眉',17.951,grassY+4.168,v,.763,.308,5.606,plaster);
+    box('墙脚排水篦',19.73,grassY+.012,v,.327,.02,.529,ashlar).userData.noCollision=true;
+    for(let a=-3;a<=3;a++)spare(box('篦子深槽',19.73,grassY+.026,v+a*.059,.242,.01,.028,dark));
+  }
+  const verge=smooth([-30.31,-1.86],[-26.25,-1.25],[-23.53,4.96],[-23.84,12.4],19);
+  raised('左侧弧形树池',verge.concat([[-27.72,14.38],[-29.57,10.36],[-30.68,6.61],[-31.17,-1.1]]),-.034,.238,brick);
+  band('球场侧人行路缘',verge,.165,.226,.291,ivory);
+  for(let j=0;j<verge.length;j++){
+    const [u,v]=verge[j];
+    bud('馆侧弧头树篱',u-.782,grade(v)+.817,v,1.04,.78,.931,shortHedge[j%5]);
+  }
+  // 9.mp4 59.20 与 10.mp4 9.47，右侧蓝牌为诚信广场。展牌参照前者的固定位置。
+  const targetV=32.105;
+  box('诚信广场蓝牌立柱',3.945,y0+1.047,targetV,.093,2.113,.093,steel);
+  box('诚信广场蓝牌',3.945,y0+2.064,targetV,1.243,.357,.058,blue);
+  words(group,'诚信广场路名','诚信广场',3.945,y0+2.064,targetV+.034,1.097,.239,0,'#eee9db');
+  box('广场指路牌下白边',3.945,y0+1.808,targetV,1.245,.158,.058,ivory);
+  const panelV=33.16;
+  box('诚信广场合影牌台座',.048,y0+.117,panelV,6.325,.249,.474,paint(0x76af3d));
+  // 独立构件按正面可辨的彩色叶片、心形和白字布置。不复制临时卡通人偶。
+  const colors=[0xa6193b,0xd78749,0xddb433,0x95bf38,0x339552,0x087ba3,0x9b3573];
+  for(let i=0;i<7;i++){
+    const a=(i-3)*.433,u=-2.071+.587*Math.sin(a),y=y0+.359+.559*Math.cos(a);
+    const o=face('诚信广场彩叶',new THREE.SphereGeometry(1,14,9),paint(colors[i]));
+    o.scale.set(.221,.587,.089);o.rotation.z=-a;o.position.set(u,y,panelV);
+  }
+  const heart=new THREE.Shape();
+  heart.moveTo(.47,.295);heart.bezierCurveTo(.072,.324,-.494,.507,-.45,.991);
+  heart.bezierCurveTo(-.44,1.232,-.202,1.418,.017,1.265);
+  heart.bezierCurveTo(.16,1.787,.779,1.571,.748,1.023);heart.lineTo(.595,.296);heart.closePath();
+  const heartFace=face('池前心形展牌',new THREE.ExtrudeGeometry(heart,{depth:.156,bevelEnabled:false}),paint(0xa31123));
+  heartFace.position.set(.288,y0-.036,panelV-.078);
+  for(const [x,c] of [[-.519,'我'],[1.518,'潮'],[2.468,'实']]){
+    const draw=makeTex(256,256,(g,w,h)=>{
+      g.clearRect(0,0,w,h);g.fillStyle='#fff';g.lineWidth=4;g.strokeStyle='#fff';
+      g.font='bold 226px KaiTi,"Microsoft YaHei",sans-serif';g.textAlign='center';g.textBaseline='middle';
+      g.fillText(c,w*.5,h*.52);g.strokeText(c,w*.5,h*.52);
+    });
+    const sign=face('池前白色合影展字',new THREE.PlaneGeometry(1.073,1.151),
+      new THREE.MeshLambertMaterial({map:draw,alphaTest:.32,side:THREE.DoubleSide}));
+    sign.position.set(x,y0+.863,panelV+.056);spare(sign);
+    box('合影展字背面小撑',x,y0+.54,panelV-.006,.047,.68,.071,postTone);
+  }
+  for(const h of [.438,.756,1.142]){
+    box('合影牌后横管',0,y0+h,32.648,6.11,.051,.05,steel);
+  }
+  for(let k=-10;k<=10;k++)box('合影牌后短栏杆',k*.293,y0+.708,32.649,.042,.948,.04,steel);
   // 场馆侧墙根
   const vec=(u,v)=>new THREE.Vector3(...at(u,v));
   const routes={
