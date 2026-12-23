@@ -288,8 +288,12 @@ const primaryCourt=(()=>{
     const length=Math.hypot(run*flight,top-y),angle=-Math.atan2(top-y,run*flight);
     B('西场梯板',stepX,(y+top)/2-.227,(z+end)/2,east-west+.12,.303,length,concrete).rotation.x=angle;
     for(const u of [west,east]){
-      B('西场梯侧斜梁',u,(y+top)/2+.014,(z+end)/2,.148,.55,length,white).rotation.x=angle;
-      for(const h of [.436,1.11])H('西场梯段斜扶手',[u,y+h,z],[u,top+h,end],.066,iron);
+      const cheek=B('西场梯侧斜梁',u,(y+top)/2+.014,(z+end)/2,.148,.55,length,white);
+      cheek.rotation.x=angle;cheek.userData.noSupport=true;
+      // 内侧实梁很低，踩压会沿梁面滑动。碰撞包络从斜梁竖直到上扶手以下，不改变可见栏格。
+      cheek.userData.guardFill=.712;
+      for(const h of [.436,1.11])
+        H('西场梯段斜扶手',[u,y+h,z],[u,top+h,end],.066,iron).userData.noSupport=true;
       for(let i=0;i<=flight;i++)post('西场栏杆分格',u,z+i*run,.032,.032,y+rise*i+.22,y+rise*i+1.11,iron);
     }
   }
