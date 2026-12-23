@@ -11816,6 +11816,57 @@ const primaryLinks=(()=>{
     const z=frontA+(frontB-frontA)*i/9;
     if(i&&i<9)box('两梯间上层窗梃',edge+.038,edge+.207,3.80,8.51,z-.15,z+.15);
   }
+  // 10.mp4 06.84 近景：下段是白色实墙，窗洞在墙头与字带之间。
+  // 9.mp4 56.83 反看也有整排展板。按 10 号片浅蓝版取色，不抄无法辨认的小字。
+  // 装饰层位于球场内，后方下穿公路仍沿用原来的灰色挡墙和路侧净空。
+  const enamel=windPaint(0xfdfcf9,'tile',0x75777b),trim=windPaint(0xe7e8e5,'tile',0x565a5e);
+  const recessShade=windPaint(0x45474a,'paint'),frame=windPaint(0xb4bfc1,'metal');
+  const bottom=ground-.035,sill=ground+3.70,lintelY=1.78;
+  const front0=-42.85,front1=34.93,back=E-.006;
+  box('小场临场白瓷砖墙',edge+.083,back,bottom,sill,front0,front1,enamel);
+  box('小场白墙北端收口',edge+.083,back,bottom,hall,-43.70,front0,enamel);
+  box('小场白墙南端转角',edge+.083,back,bottom,hall,front1,CAMPUS_PLAN.schoolPath.north-.02,enamel);
+  box('小场白墙窗台挑边',edge+.025,back,sill,sill+.102,front0,front1,trim);
+  box('小场下层凹窗后衬',edge+.745,back,sill+.102,-.02,front0,front1,recessShade);
+  box('小场下层窗顶白梁',edge+.036,edge+.303,lintelY,1.98,-36.1,31.70,trim);
+  // 地面至展板的净高、墙厚、窗台和分格为照片比例推估。窗间墙从砖墙起，不向跑道另立小柱。
+  const spans=[[front0,-30.8,3],[-30.8,frontA,2],[frontA,frontB,9],[frontB,30.3,4],[30.3,front1,1]];
+  const art=[0,1,2,3].map(k=>{
+    const paper=makeTex(512,208,(c,w,h)=>{
+      c.fillStyle=['#ebf5f7','#f1f6ef','#eaf2f6','#eef6f4'][k];c.fillRect(0,0,w,h);
+      c.fillStyle='#94c4ce';c.fillRect(0,0,w,8);c.fillRect(0,h-10,w,10);
+      const palette=['#849da9','#afc9c0','#aac4cf','#d9b997','#89998d','#e1cd9f'];
+      for(let i=0;i<4;i++){
+        const u=14+i*124,dy=(i+k)%2?0:59;
+        c.fillStyle=i%2?'#aa5653':'#466f80';c.fillRect(u,19,54+6*((k+i)%6),7);
+        c.fillStyle=palette[(k+i)%6];c.fillRect(u,38+dy,105,71);
+        c.fillStyle=palette[(k+i+2)%6];c.fillRect(u+9,75+dy,64,30);
+        c.fillStyle='rgba(64,91,94,.44)';
+        for(let j=0;j<5;j++)c.fillRect(u,54+11*j+(dy===0?75:-13),100-(i+j+k)%4*6,3);
+      }
+    });
+    return new THREE.MeshLambertMaterial({map:paper,emissive:0x575a58});
+  });
+  const redInk=windPaint(0xb64045,'paint',0x3c1514);
+  let number=0;
+  for(const [a,b,n] of spans){
+    const bay=(b-a)/n;
+    for(let j=0;j<n;j++){
+      const z=a+bay*j,mid=z+bay/2,panelWidth=bay-.76;
+      box('小场嵌墙窗垛',edge+.041,edge+.202,sill+.095,1.98,z-.222,z+.222,enamel);
+      box('小场凹窗侧壁',edge+.202,back,sill+.102,-.02,z-.222,z+.222,trim);
+      if(z<-39.0||z>=30.29)continue;
+      const y=ground+2.45;
+      box('小学部临场展板边框',edge+.040,edge+.094,y-.932,y+.932,mid-panelWidth/2,mid+panelWidth/2,frame);
+      const ad=new THREE.Mesh(new THREE.PlaneGeometry(panelWidth-.078,1.778),art[number++%art.length]);
+      ad.name='小学部临场浅色展板';ad.rotation.y=-Math.PI/2;
+      ad.position.set(edge+.033,y,mid);group.add(ad);
+      // 展板间可见竖排红色印记。保留分隔色块，不补写未辨文字。
+      for(let k=0;k<4;k++)box('小场展板间红印',edge+.049,edge+.085,
+        y-.786+k*.439,y-.521+k*.439,z-.118,z+.118,redInk);
+    }
+  }
+  box('小场嵌墙窗垛',edge+.041,edge+.202,sill+.095,1.98,front1-.222,front1+.222,enamel);
   for(const [str,start,pitch]of [['发展体育运动',-33.24,4.34],['增强人民体质',2.16,4.67]]){
     const board=makeTex(3072,192,(g,w,h)=>{
       g.fillStyle='#eee9dc';g.fillRect(0,0,w,h);
