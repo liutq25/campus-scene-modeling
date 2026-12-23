@@ -353,6 +353,71 @@ const primaryApproach=(()=>{
   band('门厅外树池路缘',trib,.131,.009,.175,edge,true);
   finishPalm();
   // 入口和门厅的路面分区
+  // 8.mp4 开场球冠正面，2.mp4 0.9–3.4 秒斜上方。球冠和黄格在同一轴线上。
+  // 实拍伸缩门是闭合的。场景采用收拢状态，保留门箱、折片和轮脚，并留出可走的中轴。
+  const atGate=grade(A.gate),postTone=paint(0xb5b5ad),ashlar=paint(0x646771);
+  const brass=paint(0xaa8557),cast=paint(0x4c4641),pearl=paint(0xe7d3ac);
+  for(const s of [-1,1]){
+    const u=s*A.pillarAxis,v=A.gate,sh=(n,b,t,l,h,m)=>tr(n,t,b,h-l,u,atGate+(l+h)/2,v,m,36);
+    sh('小学部球冠门柱基脚',.68,.65,-.04,.265,ashlar);
+    sh('门柱基座圆边',.687,.70,.266,.34,slate);
+    sh('校门柱脚斜收口',.657,.52,.34,.477,postTone);
+    sh('小学部门柱圆身',.518,.51,.477,5.019,ivory);
+    for(const h of [.56,.64,4.926,5.04])sh('门柱束腰线脚',.538,.538,h,h+.032,edge);
+    sh('门柱鼓形柱头',.51,.708,5,5.433,slate);
+    sh('门柱鼓形柱头',.708,.586,5.433,5.609,ashlar);
+    box('球冠下深色方石',u,atGate+5.718,v,1.772,.237,1.735,ashlar);
+    box('门柱浅色挑边',u,atGate+5.858,v,1.844,.063,1.805,postTone);
+    sh('铜球基托',.349,.314,5.87,5.962,cast);
+    sh('铜球颈圈',.144,.231,5.963,6.09,brass);
+    const y=atGate+6.55;
+    const globe=face('校门铜质雕花球芯',new THREE.SphereGeometry(.492,28,18),pearl);
+    globe.position.set(u,y,v);
+    for(let i=0;i<5;i++){
+      const hoop=face('球面铜带经线',new THREE.TorusGeometry(.505,.019,5,42),cast);
+      hoop.position.set(u,y,v);hoop.rotation.order='YXZ';hoop.rotation.set(.394,i*PI/5,0);spare(hoop);
+    }
+    for(let r=0;r<3;r++)for(let i=0;i<7;i++){
+      const t=2*PI*(i+(r%2)*.5)/7,a=(r-1)*.72;
+      const ring=spare(face('铜球花孔',new THREE.TorusGeometry(.146,.025,5,16),r===1?cast:brass));
+      ring.rotation.order='YXZ';ring.rotation.set(-a,t,.47);
+      ring.position.set(u+Math.sin(t)*Math.cos(a)*.489,y+Math.sin(a)*.489,v+Math.cos(t)*Math.cos(a)*.489);
+    }
+    // 严守原片可辨字，门联后半段被强光和遮挡影响，保留留白。
+    const film=makeTex(256,1280,(c,w,h)=>{
+      c.fillStyle='#b63851';c.fillRect(0,0,w,h);c.strokeStyle='#d69786';c.lineWidth=4;c.strokeRect(7,7,w-14,h-14);
+      c.fillStyle='#f9edc5';c.font='bold 74px SimSun,serif';c.textBaseline='middle';c.textAlign='center';
+      const letters=s<0?'平心育才':'立志树人';
+      Array.from(letters).forEach((t,i)=>c.fillText(t,w*.5,79+i*82));
+    });
+    const poster=face('小学部门柱竖联可辨段',new THREE.CylinderGeometry(.523,.528,4.038,22,1,true,-.944,1.888),
+      new THREE.MeshLambertMaterial({map:film,side:THREE.DoubleSide}));
+    poster.position.set(u,atGate+2.729,v);spare(poster);
+    const q=71.569;
+    box('校门伸缩门箱',s*3.347,grade(q)+.652,q,.379,1.304,.529,ashlar);
+    box('门箱迎面金属板',s*3.347,grade(q)+.65,q+.274,.307,1.192,.027,ivory);
+    box('门箱上深色小窗',s*3.347,grade(q)+1.005,q+.291,.217,.156,.016,dark);
+    for(let j=0;j<9;j++){
+      const x=s*(3.579+.105*j),h=grade(q);
+      for(const sign of [-1,1]){
+        const b=q+sign*.159;
+        beam('收合伸缩门折臂',[x,h+.129,b],[x+s*.122,h+1.135,b],.027,steel);
+        beam('收合伸缩门折臂',[x,h+1.135,b],[x+s*.122,h+.129,b],.027,chalk);
+      }
+      if(j%3===0)box('伸缩门轮脚',x,h+.099,q,.077,.196,.37,dark);
+    }
+    // 立柱两边有固定铁格和端部开口，门外临时路锥与车辆不固定入模。
+    for(const h of [.18,1.21])
+      box('门外侧铁格短栏',s*5.761,atGate+h,73.05,2.69,.052,.07,iron);
+    for(let i=0;i<=16;i++)
+      box('门侧铁格竖杆',s*(4.423+i*.167),atGate+.716,73.05,.037,1.43,.037,iron);
+  }
+  // 航拍从校外朝馆看，门右的浅棚不能挡住门内环行侧道。
+  box('校门右值守棚台基',7.296,atGate+.033,73.316,3.65,.135,2.66,edge);
+  for(const u of [5.78,8.81])for(const v of [72.33,74.39])
+    box('侧棚细白柱',u,atGate+1.21,v,.077,2.42,.077,ivory);
+  box('校门小棚浅檐',7.296,atGate+2.462,73.36,3.998,.115,2.758,cap);
+  box('门棚侧挡板',8.809,atGate+.935,73.36,.08,1.831,2.112,postTone);
   // 灌木及入口构件
   // 场馆侧墙根
   const vec=(u,v)=>new THREE.Vector3(...at(u,v));

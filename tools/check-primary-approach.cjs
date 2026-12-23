@@ -95,6 +95,10 @@ checkPoints('两侧绕池',Array.from({length:94},(_,i)=>{
 }));
 assert.equal(scene.getObjectByName('圆池白石基座').geometry.parameters.radiusTop,8.43);
 assert(Math.abs(scene.getObjectByName('圆池白石基座').position.z-24.35)<.001);
+for(const s of [-1,1]){
+  block('门柱基座 '+s,at(s*A.pillarAxis,76.1),at(s*A.pillarAxis,73.3));
+  for(const u of [.05,1.6,2.63])walk('大门通行 '+s*u,[at(s*u,80),at(s*u,42)],0,5,50);
+}
 // 其余分支验收
 const total=k=>data.walks.reduce((v,row)=>v+row[k],0);
 data.summary={walks:data.walks.length,blockers:data.barriers.length,samples:data.heights.reduce((s,r)=>s+r.count,0),
