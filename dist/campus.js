@@ -6603,7 +6603,9 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:2.45,z1:19.05,
   const posterMatB=new THREE.MeshLambertMaterial({map:makeTex(128,96,(g,w,h)=>{g.fillStyle='#2b2e30';g.fillRect(0,0,w,h);g.fillStyle='#f4f4ef';g.fillRect(8,8,w-16,h-16);g.fillStyle='#686d70';g.fillRect(18,20,w-36,48);})});
   for(let f=0;f<C.floors-1;f++){
     const fy=courtFloorY(f),nextY=courtFloorY(f+1),mid=(fy+nextY)/2;
-    const opts={id:'senior-center',floor:f+1,name:'中央连廊西侧梯踏步',width:2.236,count:10,outer:[-1]};
+    // 下半层平台时，斜托板的胶囊支撑会高于最后一级约 7 mm。
+    // 只由既有实体踏面承重；踏面、平台、扶手和托板仍按原坐标渲染并阻挡。
+    const opts={id:'senior-center',floor:f+1,name:'中央连廊西侧梯踏步',width:2.236,count:10,outer:[-1],treadsOnly:true};
     const near=-24.01,far=-27.49;
     schoolStairs.flight(westStairGroup,{...opts,start:[near,fy,13.00],end:[far,mid,13.00]});
     schoolStairs.flight(westStairGroup,{...opts,lane:1,start:[far,mid,15.48],end:[near,nextY,15.48]});
