@@ -186,7 +186,7 @@
   const outerFacade=new THREE.Mesh(new THREE.PlaneGeometry(gapDepth-1,tierLevels[2]-podiumY-.3),connectorWindowMat);
   outerFacade.position.set(connectorWest-.02,(podiumY+tierLevels[2])/2,gapCenterZ);outerFacade.rotation.y=-Math.PI/2;
   outerFacade.name='端部连接楼外侧窗带';connector.add(outerFacade);
-  // 连接楼屋面向两侧压入最高红檐，严格保持在西端楼梯休息平台（-58.7..-50.8）西侧以外
+  // 连接楼屋面向两侧压入最高红檐，严格保持在临街整层连廊（-58.7..-50.8）西侧以外
   const platEast=-58.85,platformX=(connectorWest+platEast)/2,platformWidth=platEast-connectorWest;
   campusBox(connector,'最高红檐与端部连楼一体化平台面',platformX,tierLevels[2]+.10,gapCenterZ,platformWidth,.20,gapDepth+.6,flatRoof);
   const frontTopX0=rows[0].attachX-rows[0].tierRuns[2],southBridgeW=frontTopX0-connectorWest+.6;

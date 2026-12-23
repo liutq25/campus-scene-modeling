@@ -21,6 +21,7 @@
     "scene/senior-building.js",
     "scene/history-museum.js",
     "scene/senior-forecourt.js",
+    "scene/senior-road-gallery.js",
     "scene/senior-courtyard.js",
     "scene/senior-colonnade.js",
     "scene/details.js",

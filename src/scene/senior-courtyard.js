@@ -59,8 +59,11 @@
     campusBox(group,'后楼西侧七层侧翼',-57.3,(SENIOR_ENTRY.landingY+S.height)/2,(z0+z1)/2,10.4,S.height-SENIOR_ENTRY.landingY,z1-z0,
       new THREE.MeshLambertMaterial({map:campusWindows(6,Math.max(3,Math.round((z1-z0)/4)))}));
   });
-  campusBox(group,'西端楼梯间外侧后墙台基',-60.35,SENIOR_ENTRY.landingY/2,10.35,4.3,SENIOR_ENTRY.landingY,6.8,roof);
-  campusBox(group,'西端楼梯间外侧后墙',-60.35,(SENIOR_ENTRY.landingY+S.height)/2,10.35,4.3,S.height-SENIOR_ENTRY.landingY,6.8,white);
+
+  // 下部紧贴临街四层连楼；上部沿原外墙封边，不在实墙内重复放扶手。
+  for(const z of [7.225,14.275])
+    campusBox(group,'临街端廊白色实墙',-55.57,19.76,z,6.82,10.78,.164,white);
+  campusBox(group,'临街端廊上段白墙',-58.99,19.76,10.75,.19,10.78,7.02,white);
   campusBox(group, '西侧连接翼灰色屋面', -56, S.height+0.2, 34.6, 13.4, 0.4, 72.8, roof);
   campusBox(group, '后楼屋顶长设备间', rearX, 44.9, R.rearZ - 1.2, 54, 2.8, 7.6, white);
   for (let x = -48; x <= 48; x += 12) campusBox(group, '后楼屋顶小机座', x, 43.8, R.rearZ - 6.5, 2.2, 0.6, 2.4, white);
@@ -235,9 +238,10 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:1.0,z1:20.6,
       campusBox(group,'银杏内院通高白色立柱',x,(colH+baseY)/2,z,0.26,colH-baseY,0.24,white);
     });
   });
-  // 两端均连接前后两栋等高楼：红砖栏板、白色框架，中部弧形廊台。
-  function courtyardEnd(side){
-    const label=side<0?'西端':'东端',endX=side*49.45,zCenter=10.35;
+  // 东端折返梯有实拍，不能镜像到马路端。
+  function eastCourtEnd(){
+    const side=1;
+    const label='东端',endX=49.45,zCenter=10.35;
     const end=new THREE.Group();end.name='高三楼'+label+'连接楼梯间';
     end.userData.connection={side:label,floors:C.floors,startZ:0.85,endZ:20.65,floorOffset:courtY,roofY:C.height};group.add(end);
     function curveProfile(rx,rz,ring){
@@ -301,7 +305,7 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:1.0,z1:20.6,
         }
       }
     }
-    // 双跑实体踏步在两端边缘上下连通，从与首层齐平的 courtY=2.035 起步直通各楼层，底部加连续斜跑混凝土底板（图一实拍外观）。
+    // 双跑实体踏步在东端上下连通，从与首层齐平的 courtY=2.035 起步直通各楼层，底部加连续斜跑混凝土底板（图一实拍外观）。
     for(let f=0;f<C.floors-1;f++){
       const y=courtFloorY(f),nextY=courtFloorY(f+1),half=(nextY-y)/2,count=11,run=0.5;
       campusBox(end,'内院'+label+'楼梯半层休息平台',side*58.15,y+half-0.1,zCenter,1.1,0.2,6.8,floorMat);
@@ -327,9 +331,10 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:1.0,z1:20.6,
     }
     batchStaticBoxes(end);
   }
-  courtyardEnd(-1);courtyardEnd(1);
+  makeSeniorRoadGallery(group,C,courtFloorY,floorMat,courtPavingMat,white,endBrick);
+  eastCourtEnd();
 
-  // 底层与前排走廊、二排教学楼一楼、东西端楼梯及连接翼统一坐落在与入口最上一阶等高的 courtY=2.035m 台基之上，铺装采用中性石材灰地砖。
+  // 底层与前排走廊、二排教学楼一楼、临街连廊、东端楼梯及连接翼统一坐落在与入口最上一阶等高的 courtY=2.035m 台基之上，铺装采用中性石材灰地砖。
   const podiumGrayMat=new THREE.MeshLambertMaterial({color:0xb4b8b1});
   campusBox(group,'银杏内院底层台基实体',2.0,courtY/2-0.02,20.5,122.4,courtY-0.04,44.8,podiumGrayMat);
   const courtTileGeo=new THREE.PlaneGeometry(113.0,44.6);courtTileGeo.rotateX(-Math.PI/2);
