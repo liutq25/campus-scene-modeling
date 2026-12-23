@@ -141,12 +141,16 @@ const primaryLinks=(()=>{
   box('小学部北梯平台外墙',J,E,ground-.08,.08,K,K+.16);
   box('小学部北梯平台转角',J,J+.16,ground-.08,.08,K,N+.16);
   box('小学部南侧挡土墙',W,E,ground-.08,.08,S-.17,S);
-  box('小学部西侧挡土墙',W,W+.15,ground-.08,.08,N+2.34,S);
+  // 下场两条宽阶接入侧路的区间不能留原来的五米挡墙。
+  const [topGap,,,lowGap]=PRIMARY_COURT.frame;
+  for(const [a,b]of [[N+2.34,lowGap[1]],[topGap[1],S]]){
+    box('小学部西侧挡土墙',W,W+.15,ground-.08,.08,a,b);
+    rail('小学部西侧护栏',[W,a],[W,b],.08);
+  }
   rail('小学部北侧护栏',[W,N],[J,N],.08);
   rail('小学部北侧护栏',[J,N],[J,K],.08);
   rail('小学部北侧护栏',[J,K],[E,K],.08);
   rail('小学部南侧护栏',[W,S],[E,S],.08);
-  rail('小学部西侧护栏',[W,N+2.34],[W,S],.08);
   // 斜接段借场边空带回到现有地坪。坡向和长度按场地空间估计，不作为实测坡度。
   const start=W+1.68,end=start+36.40,z0=N+.38,z1=N+2.32;
   box('小学部边坡上平台',W,start,ground,-.014,z0,z1,stone);

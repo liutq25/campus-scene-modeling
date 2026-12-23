@@ -1,0 +1,69 @@
+/* 小学部夹层复核。按人物实际碰撞网格持续更新，去回不重置位置。 */
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+const root=path.resolve(process.argv[2]||path.join(__dirname,'..'));
+const {scene,get,THREE:T}=require('./load-scene.cjs')(path.join(root,require(path.join(root,'src/manifest.json')).entry));
+const C=get('primaryCourt'),plan=get('PRIMARY_COURT'),world=get('createWalkingWorld()');
+const V=(...a)=>new T.Vector3(...a);
+const hash=()=>crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'dist/campus.js'))).digest('hex');
+const report={app:hash(),routes:[],barriers:[],cover:[],issues:[],layout:C.group.userData.layout};
+const fail=(x,...a)=>{if(!x)report.issues.push(a);};
+const coords=p=>p.toArray().map(v=>+v.toFixed(4));
+function follow(key,pts,n,speed){
+ const body=world.createBody(pts[0]),p=body.position;
+ const foot=world.support(p.x,p.z,p.y+.16,p.y-.31);
+ if(!Number.isFinite(foot)){fail(false,key,'起点无支撑');return;}
+ p.y=foot;world.resolve(p);
+ fail(p.distanceTo(pts[0])<.046,key,'起点',coords(p));
+ let ticks=0,air=0,drift=0,height=0,peak=0,up=0,down=0,distance=0;
+ for(const end of [...pts.slice(1),...pts.slice(0,-1).reverse()]){
+  let d;
+  const max=40+Math.ceil(p.distanceTo(end)/(.01*speed));
+  for(let j=0;j<=max;j++){
+   const a=p.clone(),v=end.clone().sub(p).setY(0);d=v.length();if(d<.001)break;
+   v.setLength(Math.min(.01*speed,d));world.move(body,v.x,v.z,.01);ticks++;
+   const shift=p.clone().sub(a),dy=shift.y;
+   if(!body.grounded)air++;
+   if(dy>.105)up++;if(dy<-.105)down++;
+   peak=Math.max(peak,Math.abs(dy));distance+=shift.length();
+   drift=Math.max(drift,shift.setY(0).sub(v).length());
+  }
+  height=Math.max(height,Math.abs(end.y-p.y));
+  if(d>.01||height>.046){fail(false,key,'未到达',coords(p),coords(end),d);break;}
+ }
+ const row={key,speed,ticks,distance,up,down,air,drift,height,peak};
+ report.routes.push(row);
+ fail(ticks>0&&!air&&drift<.016&&peak<.215&&height<.046&&up===n&&down===n,key,row);
+}
+function bump(key,from,to){
+ const body=world.createBody(from),p=body.position;
+ const v=to.clone().sub(from).setY(0).normalize(),distance=to.distanceTo(from);
+ let air=0;
+ for(let i=0;i<Math.ceil((distance+.2)/.04);i++){
+  world.move(body,v.x*.04,v.z*.04,.01);
+  if(!body.grounded)air++;
+ }
+ const travel=p.clone().sub(from).dot(v);
+ report.barriers.push({key,from:coords(from),at:coords(p),travel,distance,air});
+ fail(travel>.1&&travel<distance-.21&&air===0&&Math.abs(p.y-from.y)<.04,key,'阻挡',coords(p),travel,distance);
+}
+for(const [key,v]of Object.entries(C.routes))for(const speed of [2.2,4.6])follow(key,v,C.levels[key],speed);
+for(const {id,from,to}of C.limits)bump(id,from,to);
+const parts={};
+C.group.traverse(o=>{
+ if(!o.isMesh||o.userData.renderBatch)return;
+ for(const e of o.userData.parts||[o])parts[e.name]=(parts[e.name]||0)+1;
+});
+assert.equal(parts['侧场球架背板'],6);
+assert.equal(parts['夹层入口宽阶'],14);assert.equal(parts['下场承重圆柱'],5);assert.equal(parts['夹层临跑道小砖方柱'],11);
+assert.equal(scene.getObjectByName('夹层下场绿色面层').position.y,plan.lower);
+assert.equal(scene.getObjectByName('并列球场面层').position.y,plan.upper);
+for(let x=-26;x<26;x+=1.5)for(let z=-14;z<15;z+=1.5){
+ const p=C.world(x,0,z);
+ assert(plan.inside(p.x,p.z)&&get('belowSportsDeck')(p.x,p.z));
+ fail(Math.abs(world.support(p.x,p.z,-5.93,-6.32)-plan.lower)<.033,'地坪缺失',x,z);
+}
+if(process.argv[3])fs.writeFileSync(path.resolve(process.argv[3]),JSON.stringify(report,null,1)+'\n');
+assert.equal(hash(),report.app);
+console.log('夹层往返',report.routes.length,'碰撞',report.barriers.length,'异常',report.issues.length);
+if(report.issues.length){console.log(JSON.stringify(report.issues.slice(0,6)));process.exitCode=1;}

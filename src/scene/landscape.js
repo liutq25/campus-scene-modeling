@@ -59,7 +59,7 @@ function addFence(x1, z1, x2, z2, h) {
   for (let i = 0; i < 3; i++) spots.push([-154 + i * 16, 36.5, 12, 0]);
   for (let i = 0; i < 4; i++) spots.push([-154 + i * 16, -80, 12, 0]);
   spots.push([-168, -12, 0.8, 10]);
-  spots.push([-168, 12, 0.8, 10]);
+  // 下沉场地内部不放原来占位的绿篱。
   spots.forEach(sp => {
     const m = new THREE.Mesh(hedgeGeo, hedgeMat);
     m.scale.set(sp[2], 1, sp[3] ? sp[3] / 0.8 : 1);

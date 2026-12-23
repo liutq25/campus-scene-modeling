@@ -3,6 +3,7 @@
   "scripts": [
     "core/runtime.js",
     "scene/campus-plan.js",
+    "scene/primary-court-plan.js",
     "scene/grounds.js",
     "scene/wind-structure.js",
     "scene/wind-rain-hall.js",
@@ -25,6 +26,7 @@
     "scene/details.js",
     "scene/senior-gate.js",
     "scene/west-campus.js",
+    "scene/primary-court.js",
     "scene/primary-links.js",
     "scene/wind-school-path.js",
     "scene/trees.js",

@@ -58,7 +58,14 @@
   }
   // 保留已有西侧长楼。场坪下降后补足其靠场一侧的基础，止于原外墙。
   const p=CAMPUS_PLAN.primary;
-  box('既有西楼临场支承面',(p.west-137)/2,p.paving*.5,5.90,-137-p.west,-p.paving,99.80,stone);
+  // 原西楼上层不动，地基只在宽阶对应的两处留通口。
+  const opening=z=>PRIMARY_COURT.point(PRIMARY_COURT.outer(z),z)[1];
+  const [z1,z2]=[-4.65,4.65].map(opening);
+  for(const [i,j]of [[-44,z1-2.08],[z1+2.08,z2-2.08],[z2+2.08,55.80]]){
+    box('既有西楼临场支承面',(p.west-137)/2,p.paving*.5,(i+j)/2,-137-p.west,-p.paving,j-i,stone);
+  }
+  for(const z of [z1,z2])
+    box('小操场夹层对接过梁',-146,-.33,z,18,.66,4.16,stone);
   // 西南长楼朝向来自俯视图。临大场一面有浅色带窗和红色压顶，参考 2.jpg。
   function buildRow(name,x,z,w,d,n,angle,accent=false){
     const yaw=THREE.MathUtils.degToRad(angle),half=w/2;
