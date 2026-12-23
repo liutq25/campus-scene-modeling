@@ -1,7 +1,7 @@
 /* 新航拍补齐高三楼后院：前排主楼、等高中间楼、后方最高综合楼依次排列。 */
 {
   const group = new THREE.Group(); group.name = '高三楼后院及综合楼';
-  group.position.set(SENIOR_SCHOOL.x, 0, SENIOR_SCHOOL.z); group.rotation.y = SENIOR_SCHOOL.angle; scene.add(group);
+  group.position.set(SENIOR_SCHOOL.x, 0, SENIOR_SCHOOL.z); group.rotation.y = SENIOR_SCHOOL.angle; group.scale.x=.90; scene.add(group);
   const white = new THREE.MeshLambertMaterial({ color: 0xece9df });
   const red = new THREE.MeshLambertMaterial({ color: 0xa76e62 });
   const roof = new THREE.MeshLambertMaterial({ color: 0xa5a89f });
@@ -78,7 +78,7 @@
 }
 
 /* 高三楼两栋等高楼之间为露天银杏内院，内侧是红砖栏板的逐层外廊。 */
-const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:1.0,z1:20.6,
+const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:2.45,z1:19.05,
   groundY:SENIOR_ENTRY.landingY,floorH:(SENIOR_SCHOOL.height-5.05)/6,floors:SENIOR_SCHOOL.floors,height:SENIOR_SCHOOL.height,
   bridgeX0:-22.6,bridgeX1:-13.4,stairX0:-29.2,stairX1:-22.6,
   trees:[[-41,6.4,14.5],[-34.5,6.4,16.5],[-7,6.4,15.5],[8,6.4,18.5],[24,6.4,16.5],[39,6.4,15],
@@ -88,7 +88,7 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:1.0,z1:20.6,
   const courtY=C.groundY;
   const courtFloorY=f=>f===0?courtY:5.05+(f-1)*C.floorH;
   const group=new THREE.Group();group.name='高三楼露天银杏内院';
-  group.position.set(S.x,0,S.z);group.rotation.y=S.angle;
+  group.position.set(S.x,0,S.z);group.rotation.y=S.angle; group.scale.x=.90;
   group.userData.layout={...C,openToSky:true,centralBuildings:0,connectedEnds:2};scene.add(group);
   const white=new THREE.MeshLambertMaterial({color:0xe8e7df,emissive:0x3a3a36,emissiveIntensity:.36});
   white.userData.campusSurfaceHint='paint';
@@ -209,23 +209,20 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:1.0,z1:20.6,
   });
   for(let f=0;f<C.floors;f++){
     const y=courtFloorY(f);
-    [[-0.45,0.85],[21.95,20.65]].forEach(([z,edge])=>{
+    [[.275,C.z0],[21.225,C.z1]].forEach(([z,edge])=>{
       const inwardDz=edge<5?-0.095:0.095;
-      const xW0=(z===-0.45&&f>=5)?S.westX:-49.5,xW1=C.bridgeX0,gwW=xW1-xW0,gxW=(xW0+xW1)/2;
+      const xW0=(edge===C.z0&&f>=5)?S.westX:-49.5,xW1=C.bridgeX0,gwW=xW1-xW0,gxW=(xW0+xW1)/2;
       if(gwW>0.2){
-        // 仅在临街端廊到中轴连廊一段对齐后排退台的内边，留出转入后排的净宽。
-        const rear=edge>5,railZ=rear?19.05:edge;
-        const deckZ=rear?(19.05+23.4)*.5:z,depth=rear?4.5:2.9;
-        campusBox(group,'银杏内院西侧逐层外廊楼板',gxW,y-0.1,deckZ,gwW,0.2,depth,f===0?courtPavingMat:floorMat);
+        campusBox(group,'银杏内院西侧逐层外廊楼板',gxW,y-0.1,z,gwW,0.2,4.5,f===0?courtPavingMat:floorMat);
         if(f>0){
-          campusBox(group,'银杏内院白色楼板边梁',gxW,y-0.02,railZ,gwW,0.24,0.24,white);
-          campusBox(group,'银杏内院红砖外廊栏板',gxW,y+0.52,railZ,gwW,0.84,0.13,longBrick);
-          campusBox(group,'银杏内院外廊内侧白墙',gxW,y+0.52,railZ+inwardDz,gwW,0.84,0.06,parapetInnerWhite);
-          campusBox(group,'红砖栏板白色压顶',gxW,y+0.99,railZ+inwardDz*0.45,gwW,0.10,0.28,terrazzoMat);
+          campusBox(group,'银杏内院白色楼板边梁',gxW,y-0.02,edge,gwW,0.24,0.24,white);
+          campusBox(group,'银杏内院红砖外廊栏板',gxW,y+0.52,edge,gwW,0.84,0.13,longBrick);
+          campusBox(group,'银杏内院外廊内侧白墙',gxW,y+0.52,edge+inwardDz,gwW,0.84,0.06,parapetInnerWhite);
+          campusBox(group,'红砖栏板白色压顶',gxW,y+0.99,edge+inwardDz*0.45,gwW,0.10,0.28,terrazzoMat);
         }
       }
       const xE0=C.bridgeX1,xE1=49.5,gwE=xE1-xE0,gxE=(xE0+xE1)/2;
-      campusBox(group,'银杏内院逐层外廊楼板',gxE,y-0.1,z,gwE,0.2,2.9,f===0?courtPavingMat:floorMat);
+      campusBox(group,'银杏内院逐层外廊楼板',gxE,y-0.1,z,gwE,0.2,4.5,f===0?courtPavingMat:floorMat);
       if(f>0){
         campusBox(group,'银杏内院白色楼板边梁',gxE,y-0.02,edge,gwE,0.24,0.24,white);
         campusBox(group,'银杏内院红砖外廊栏板',gxE,y+0.52,edge,gwE,0.84,0.13,longBrick);
@@ -235,8 +232,8 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:1.0,z1:20.6,
     });
   }
   [-49.5,-40.5,-31.5,-22.35,-13.65,-9.2,-0.5,8.5,17.5,26.5,35.5,44.5,49.5].forEach(x=>{
-    [0.85,x<=-31.5?19.05:20.65].forEach(z=>{
-      const colH=(z===0.85&&x<S.westX)?15.5:C.height;
+    [C.z0,C.z1].forEach(z=>{
+      const colH=(z===C.z0&&x<S.westX)?15.5:C.height;
       const baseY=5.05;
       campusBox(group,'银杏内院通高白色立柱',x,(colH+baseY)/2,z,0.26,colH-baseY,0.24,white);
     });
@@ -334,7 +331,7 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:1.0,z1:20.6,
     }
     batchStaticBoxes(end);
   }
-  makeSeniorRoadGallery(group,{...C,z1:19.05},courtFloorY,floorMat,courtPavingMat,white,endBrick);
+  makeSeniorRoadGallery(group,C,courtFloorY,floorMat,courtPavingMat,white,endBrick);
   eastCourtEnd();
 
   // 底层与前排走廊、二排教学楼一楼、临街连廊、东端楼梯及连接翼统一坐落在与入口最上一阶等高的 courtY=2.035m 台基之上，铺装采用中性石材灰地砖。

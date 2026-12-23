@@ -24,6 +24,7 @@
     "scene/senior-road-gallery.js",
     "scene/senior-banners.js",
     "scene/senior-courtyard.js",
+    "scene/senior-countdown.js",
     "scene/senior-colonnade.js",
     "scene/details.js",
     "scene/senior-gate.js",

@@ -238,7 +238,7 @@ function campusWindows(floors, columns, band) {
   _campusWindowsCache.set(key, tex);
   return tex;
 }
-const SENIOR_SCHOOL = { x: 0, z: 116, angle: THREE.MathUtils.degToRad(8), floorH: 3.6, floors: 7, height: 25.2, westX: -40.5, eastX: 50.0 };
+const SENIOR_SCHOOL = { x: -3.2, z: 132, angle: THREE.MathUtils.degToRad(-2.8), floorH: 3.6, floors: 7, height: 25.2, westX: -40.5, eastX: 50.0 };
 const SENIOR_FRONT_WALL = { points:Array.from({length:92},(_,i)=>{
   const x=SENIOR_SCHOOL.westX+i*(SENIOR_SCHOOL.eastX-SENIOR_SCHOOL.westX)/91,t=Math.max(0,Math.min(1,(x+4)/(SENIOR_SCHOOL.eastX+4)));
   return [x,-9-(x>-4?6.8*Math.pow(Math.sin(Math.PI*t),1.35):0)];}) };
@@ -248,7 +248,7 @@ const SENIOR_ENTRY = { steps:14, rise:0.14, baseY:0.075, tread:0.30,
 const SENIOR_REAR_LAYOUT = { middleZ:28.4, middleHeight:SENIOR_SCHOOL.height, middleDepth:14.8,
   rearZ:59.0, rearHeight:43.2, rearDepth:24.0 };
 function seniorWorldPoint(x, y, z) {
-  return new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), SENIOR_SCHOOL.angle)
+  return new THREE.Vector3(x*.90, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), SENIOR_SCHOOL.angle)
     .add(new THREE.Vector3(SENIOR_SCHOOL.x, 0, SENIOR_SCHOOL.z));
 }
 

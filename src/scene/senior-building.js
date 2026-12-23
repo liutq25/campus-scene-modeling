@@ -2,7 +2,7 @@
 {
   const S = SENIOR_SCHOOL;
   const group = new THREE.Group(); group.name = '高三楼航拍细化';
-  group.position.set(S.x, 0, S.z); group.rotation.y = S.angle; scene.add(group);
+  group.position.set(S.x, 0, S.z); group.rotation.y = S.angle; group.scale.x=.90; scene.add(group);
   const white = new THREE.MeshLambertMaterial({ color: 0xedeae0 });
   const red = new THREE.MeshLambertMaterial({ color: 0xa94f3b });
   const gray = new THREE.MeshLambertMaterial({ color: 0x969c95 });

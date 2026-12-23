@@ -17,7 +17,7 @@ const SENIOR_FORECOURT = {
 };
 {
   const group = new THREE.Group(); group.name = '高三楼前棋盘广场与树池';
-  group.position.set(SENIOR_SCHOOL.x, 0, SENIOR_SCHOOL.z); group.rotation.y = SENIOR_SCHOOL.angle; scene.add(group);
+  group.position.set(SENIOR_SCHOOL.x, 0, SENIOR_SCHOOL.z); group.rotation.y = SENIOR_SCHOOL.angle; group.scale.x=.90; scene.add(group);
   const white = new THREE.MeshLambertMaterial({ color: 0xe1e0d4 });
   const gardenTurfTex = makeTex(512, 512, (g, w, h) => {
     g.fillStyle = '#5c753a'; g.fillRect(0, 0, w, h);

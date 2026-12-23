@@ -16,17 +16,19 @@ function inspect(folder){
    scene.traverse(o=>{if(o.name===n)a.push(o)});
    if(!a.length)continue;
    assert.equal(a.length,1,n+' 重复生成');
-   const h=crypto.createHash('sha256');
+   const h=crypto.createHash('sha256'),localHash=crypto.createHash('sha256');
    let meshes=0,instances=0;
-   const feed=arr=>h.update(Buffer.from(arr.buffer,arr.byteOffset,arr.byteLength));
+   const feed=arr=>{const b=Buffer.from(arr.buffer,arr.byteOffset,arr.byteLength);h.update(b);localHash.update(b);};
    a[0].traverse(o=>{
      if(!o.isMesh||o.userData.renderBatch)return;
      meshes++;instances+=o.isInstancedMesh?o.count:1;
-     h.update(o.name);h.update(JSON.stringify(o.matrixWorld.toArray()));feed(o.geometry.attributes.position.array);
+     h.update(o.name);h.update(JSON.stringify(o.matrixWorld.toArray()));
+     localHash.update(o.name);
+     for(let p=o;p;p=p.parent){localHash.update(JSON.stringify(p.matrix.toArray()));if(p===a[0])break;}feed(o.geometry.attributes.position.array);
      if(o.geometry.index)feed(o.geometry.index.array);
      if(o.isInstancedMesh)feed(o.instanceMatrix.array);
    });
-   data.groups[id]={meshes,instances,geometry:h.digest('hex')};
+   data.groups[id]={meshes,instances,relative:localHash.digest('hex'),geometry:h.digest('hex')};
  }
  // 逆变换后逐件扫旧梯井。即使残留物改了名、换了父级或已被合批也不能漏掉。
  const pos=at(0,0,0),inv=new T.Matrix4().makeBasis(at(1,0,0).sub(pos),at(0,1,0).sub(pos),at(0,0,1).sub(pos)).setPosition(pos).invert();
@@ -99,7 +101,13 @@ function validate(s,old){
  for(const p of s.barriers)assert(!p.gaps&&p.miss>1&&p.end[0]<-47.85&&p.end[0]>-49.01,JSON.stringify(p));
  if(old){
    assert(old.groups.Aold&&!old.groups.A);
-   for(const n of ['B','east','bridge','front'])assert.deepEqual(s.groups[n],old.groups[n],n);
+   for(const n of ['B','east','bridge','front']){
+     const a=old.groups[n],b=s.groups[n];
+     if(!a&&!b)continue;
+     assert(a&&b,n);
+     if(old.counts['senior-west'])assert.equal(a.geometry,b.geometry,n+' world');
+     else assert(a.relative&&a.relative===b.relative,n+' local');
+   }
    for(const [k,c] of Object.entries(old.counts))if(k!=='senior-west')assert.equal(s.counts[k],c,k);
  }
 }
