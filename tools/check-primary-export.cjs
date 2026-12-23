@@ -9,7 +9,7 @@ assert(src.readUInt32LE(0)===0x46546c67&&doc.asset.extras.metresPerUnit===1);
 const report={sha256:sum,flights:{},parts:{},floor:{},issues:[]};
 const v=new T.Vector3(),m=new T.Matrix4(),q=new T.Quaternion(),s=new T.Vector3(),zero=new T.Vector3();
 const round=x=>Math.round(x*100000)/100000;
-function boxes(label,amount){
+function boxes(label,amount,vertex){
  const result=[];
  for(const node of doc.nodes){
   if(!node.name?.startsWith(label+'__'))continue;
@@ -21,6 +21,7 @@ function boxes(label,amount){
    for(let j=0;j<a.count;j++){
     const p=(bv.byteOffset||0)+(a.byteOffset||0)+j*(bv.byteStride||12);
     v.set(bin.readFloatLE(p),bin.readFloatLE(p+4),bin.readFloatLE(p+8)).applyMatrix4(m);
+    if(vertex)vertex(v);
     b.expandByPoint(v);
    }
   }
@@ -68,6 +69,26 @@ for(const [label,top]of [['并列球场面层',2.36],['夹层下场绿色面层'
 }
 for(const [label,count]of [['下场承重圆柱',5],['夹层临场长廊柱',7],['上场篮圈',6],['下场共柱篮圈',6],['下场端线篮圈',4],
  ['中央连廊西侧梯踏步',120],['二排南侧楼梯踏步',0],['南端局部平台实体踏步',0],['小路转角正面挡墙',0],['小学部小路入口踏步',6],['南端平台北缘连续栏杆',2]])boxes(label,count);
+// 从顶点分离坡廊两端和梯口两道折线，核对高差与跨长。无需知道校舍的绝对轴位。
+function profile(label,stations,levels,bottom,top){
+ const verts=[],a=5.2*Math.PI/180;
+ boxes(label,1,p=>verts.push([p.x*Math.sin(a)+p.z*Math.cos(a),p.y]));
+ const start=Math.min(...verts.map(p=>p[0]));
+ const points=stations.map((z,j)=>{
+   const ys=verts.filter(p=>Math.abs(p[0]-start-(z-stations[0]))<.0002).map(p=>p[1]);
+   assert(ys.length>=2,label+' 轴位缺失 '+z);
+   const a=Math.min(...ys),b=Math.max(...ys);
+   near(a,levels[j]+bottom);near(b,levels[j]+top);
+   return [round(z-stations[0]),round(a),round(b)];
+ });
+ return points;
+}
+const landings=[-19.96,-7.548,-5.676,19.70],slabs=[-1.97516,-1.2925,-1.2925,.10318];
+report.gallery={
+ deck:profile('夹层侧廊承重板',landings,slabs,-.274,0),
+ rail:profile('夹层外廊白色整板',landings,slabs,-.285,1.08),
+ eave:profile('夹层临路檐口白边',[-20.129,19.849],[1.463292,3.542148],-.142,.142)
+};
 report.total=Object.values(report.flights).reduce((n,r)=>n+r.count,0);
 assert.equal(report.total,236);
 if(process.argv[3])fs.writeFileSync(process.argv[3],JSON.stringify(report,null,1)+'\n');
