@@ -108,15 +108,21 @@
   // 照片右侧两列平行的高三楼端部各向外挑出三层红檐；在最外端用
   // 多层连接楼封合两列，连接楼屋顶与最高一层檐顶连成同一块平台。
   const terraceGroup=new THREE.Group();terraceGroup.name='高三楼双列外挑红檐与右端连楼平台';group.add(terraceGroup);
-  const brickRed=new THREE.MeshLambertMaterial({color:0x812b20});
-  const flatRoof=new THREE.MeshLambertMaterial({color:0x555b57});
+  const brickRed=new THREE.MeshLambertMaterial({color:0x923337});
+  const flatRoof=campusRoofFinish('dark');
   const wingWindowMat=new THREE.MeshLambertMaterial({map:seniorClassroomFacade(1,5)});
   const endWindowMat=new THREE.MeshLambertMaterial({map:seniorClassroomFacade(1,4)});
   const connectorWindowMat=new THREE.MeshLambertMaterial({map:seniorClassroomFacade(4,4)});
+  // 航拍里两翼的临街外墙均高出红檐一截，前排的端头呈白色实墙。
+  const returnWindow=new THREE.MeshLambertMaterial({map:seniorClassroomFacade(2,2)});
+  campusBox(terraceGroup,'红檐上方前楼西端白色收头',-45.02,(S.height+14.4)/2,-5.40,9.04,S.height-14.4,7.19,
+    [white,white,flatRoof,white,returnWindow,returnWindow]);
+  campusBox(terraceGroup,'西端白墙灰顶',-45.02,S.height+.034,-5.39,9.02,.066,7.24,flatRoof);
+  campusBox(terraceGroup,'西端后排收头白墙',-49.59,18.28,29.53,.245,7.13,12.67,white);
   const rows=[
-    {id:'front',label:'前排',z0:-9,z1:-1.8,attachX:westX,tierRuns:[15.5,12.2,8.8]},
+    {id:'front',label:'前排',z0:-9,z1:-1.8,attachX:westX,tierRuns:[22.3,19.7,17.3]},
     {id:'middle',label:'中排',z0:SENIOR_REAR_LAYOUT.middleZ-SENIOR_REAR_LAYOUT.middleDepth/2,
-      z1:SENIOR_REAR_LAYOUT.middleZ+SENIOR_REAR_LAYOUT.middleDepth/2,attachX:-49.5,tierRuns:[13.2,11.4,9.6]}
+      z1:SENIOR_REAR_LAYOUT.middleZ+SENIOR_REAR_LAYOUT.middleDepth/2,attachX:-49.5,tierRuns:[13.3,10.7,8.3]}
   ];
   const tierLevels=[7.2,10.8,14.4];
   const podiumY=SENIOR_ENTRY.landingY;
@@ -144,6 +150,21 @@
       const endFacade=new THREE.Mesh(new THREE.PlaneGeometry(d-1.6,Math.min(2.1,th-.4)),endWindowMat);
       endFacade.position.set(x0-.02,(prevY+y)/2-.1,z);endFacade.rotation.y=-Math.PI/2;endFacade.name='高三楼外挑楼端部窗带';wing.add(endFacade);
     });
+    const frontZ=(row.z0+row.z1)/2,span=row.z1-row.z0;
+    const firstFloor=new THREE.Mesh(new THREE.PlaneGeometry(span-1.44,2.04),endWindowMat);
+    firstFloor.position.set(baseX0-.029,3.51,frontZ);firstFloor.rotation.y=-Math.PI/2;
+    firstFloor.name='临街退台底部窗带';wing.add(firstFloor);
+    for(let k=0;k<tierRuns.length;k++){
+      const xo=attachX-tierRuns[k]-.26,y=tierLevels[k]+.21;
+      const outside=k+1<tierRuns.length?2.82:Math.min(7,attachX-xo);
+      for(const dz of [-1,1]){
+        campusBox(wing,'退台两端矮白墙',xo+outside*.5,y+.26,frontZ+dz*(span*.5+.13),outside,.54,.15,white);
+      }
+      campusBox(wing,'临街退台白色压边',xo,y+.09,frontZ,.14,.21,span+.36,white);
+      if(k===2)continue;
+      for(const h of [.46,.91])campusBox(wing,'退台临街扶手',xo,y+h,frontZ,.046,.045,span+.19,metal);
+      for(let j=0;j<=Math.ceil(span/.40);j++)campusBox(wing,'退台栏杆细柱',xo,y+.45,row.z0+j*span/Math.ceil(span/.40),.028,.91,.028,metal);
+    }
     batchStaticBoxes(wing);
   });
   const connectorWidth=4.5,connectorEast=-59.0,connectorWest=connectorEast-connectorWidth,connectorCenterX=(connectorEast+connectorWest)/2;
@@ -156,16 +177,55 @@
   endFront.position.set(connectorCenterX,(podiumY+tierLevels[2])/2,gapZ0-.02);endFront.rotation.y=Math.PI;endFront.name='端部连接楼南向连续窗带';connector.add(endFront);
   const endRear=new THREE.Mesh(new THREE.PlaneGeometry(connectorWidth-.45,tierLevels[2]-podiumY-.3),connectorWindowMat);
   endRear.position.set(connectorCenterX,(podiumY+tierLevels[2])/2,gapZ1+.02);endRear.rotation.y=Math.PI;endRear.name='端部连接楼北向连续窗带';connector.add(endRear);
-  const outerFacade=new THREE.Mesh(new THREE.PlaneGeometry(gapDepth-1,tierLevels[2]-podiumY-.3),connectorWindowMat);
-  outerFacade.position.set(connectorWest-.02,(podiumY+tierLevels[2])/2,gapCenterZ);outerFacade.rotation.y=-Math.PI/2;
-  outerFacade.name='端部连接楼外侧窗带';connector.add(outerFacade);
+  // 两排红檐中间是较窄的白色窗间，两侧均有暗红水平檐。下方有带白色雨篷的深色玻璃开间。
+  const neutralGlass=new THREE.MeshLambertMaterial({color:0x34434b});
+  const inset=new THREE.MeshLambertMaterial({color:0x777f80});
+  const central=10.52;
+  for(const side of [-1,1]){
+    const z0=side<0?gapZ0:central+5.09,z1=side<0?central-5.09:gapZ1;
+    campusBox(connector,'连楼侧面暗色廊窗',connectorWest-.066,7.76,(z0+z1)/2,.18,12.16,z1-z0,neutralGlass);
+    for(const y of [2.44,5.19,8.29,11.53,14.12]){
+      campusBox(connector,'连楼暗红色廊沿',connectorWest-.21,y-.45,(z0+z1)/2,.27,.73,z1-z0,brickRed);
+      campusBox(connector,'连楼水平压顶',connectorWest-.24,y,(z0+z1)/2,.38,.17,z1-z0,white);
+    }
+  }
+  campusBox(connector,'白色窗间中部双列窗',connectorWest-.09,10.76,central,.22,6.13,9.72,returnWindow);
+  const curtainCenter=central-.02;
+  campusBox(connector,'街侧雨棚下玻璃隔扇',connectorWest-.13,4.16,curtainCenter,.31,5.07,9.36,neutralGlass);
+  for(let i=0;i<7;i++)campusBox(connector,'街侧窗厅细竖框',connectorWest-.33,4.12,curtainCenter-4.62+i*1.54,.094,5.28,.087,metal);
+  for(const h of [1.54,3.51,5.76,6.72])campusBox(connector,'街侧窗厅横框',connectorWest-.32,h,curtainCenter,.19,.14,9.36,metal);
+  campusBox(connector,'临街中部白色挑檐',connectorWest-1.57,6.87,curtainCenter,3.22,.21,10.53,white);
+  for(const dz of [-4.78,4.78]){
+    campusBox(connector,'临街挑檐下细立柱',connectorWest-2.89,3.82,curtainCenter+dz,.13,5.98,.16,inset);
+    campusBeam(connector,'临街挑檐撑杆',[connectorWest-2.84,6.8,central+dz],[connectorWest,8.01,central+dz],.063,metal);
+  }
   // 连接楼屋面向两侧压入最高红檐，严格保持在临街整层连廊（-58.7..-50.8）西侧以外
   const platEast=-58.85,platformX=(connectorWest+platEast)/2,platformWidth=platEast-connectorWest;
   campusBox(connector,'最高红檐与端部连楼一体化平台面',platformX,tierLevels[2]+.10,gapCenterZ,platformWidth,.20,gapDepth+.6,flatRoof);
   const frontTopX0=rows[0].attachX-rows[0].tierRuns[2],southBridgeW=frontTopX0-connectorWest+.6;
   campusBox(connector,'前排最高红檐连廊顶板',(connectorWest+frontTopX0)/2,tierLevels[2]+.10,gapZ0+.45,southBridgeW,.20,1.2,flatRoof);
-  campusBox(connector,'平台外端红色檐带',(connectorWest+.15),tierLevels[2]-.36,gapCenterZ,.30,.72,gapDepth+.7,brickRed);
+  campusBox(connector,'临街连楼平屋面盖板',connectorWest+1.98,tierLevels[2]+.231,central,4.28,.113,10.29,campusRoofFinish('pale'));
   campusBox(connector,'平台外端白色压顶',(connectorWest+.15),tierLevels[2]+.075,gapCenterZ,.38,.12,gapDepth+.85,white);
+  // 地势落至下穿道路，按临街立面补出低层窗带及端部白色雨篷。
+  const low=CAMPUS_PLAN.street.y,flankWidth=7.4;
+  for(const [a,b,x] of [[-9,-1.8,-62.8],[-1.8,21,-63.5],[21,35.8,-62.8],[35.8,70.9,-62.25]]){
+    const cx=x+flankWidth*.5,z=(a+b)/2;
+    campusBox(connector,'高三临街下层立面',cx,low/2,z,flankWidth,-low,b-a,white);
+    campusBox(connector,'高三临街腰线',x-.07,-.28,z,.26,.28,b-a,gray);
+    campusBox(connector,'高三临街勒脚',x-.05,low+.57,z,.15,1.1,b-a,flatRoof);
+    const n=Math.max(1,Math.floor((b-a)/4.2));
+    for(let j=0;j<n;j++){
+      const zz=a+(b-a)*(j+.5)/n;
+      if(zz>5.6&&zz<14.8)continue;
+      campusBox(connector,'临街下层深色方窗',x-.052,low+2.91,zz,.11,1.84,2.66,flatRoof);
+      campusBox(connector,'深色方窗浅色窗框',x-.125,low+2.91,zz,.054,1.85,.08,white);
+    }
+  }
+  const glazing=new THREE.MeshLambertMaterial({color:0x456678});
+  campusBox(connector,'临街入口通高玻璃',-63.62,low+2.64,9.6,.15,4.93,8.9,glazing);
+  for(let k=0;k<7;k++)campusBox(connector,'临街玻璃竖梃',-63.73,low+2.64,5.19+k*1.47,.12,4.98,.074,metal);
+  campusBox(connector,'临街入口雨篷白檐',-64.64,.31,9.6,2.54,.35,10.40,white);
+  for(const z of [4.72,14.48])campusBox(connector,'雨篷窄柱',-65.76,(low+.12)/2,z,.24,-low+.12,.25,metal);
   batchStaticBoxes(connector);
   terraceGroup.userData.photoLayout={rows:rows.map(({id,z0,z1,attachX,tierRuns})=>({id,z0,z1,attachX,tierRuns})),tierRuns:rows[0].tierRuns,tierLevels,
     connector:{x0:connectorWest,x1:connectorEast,z0:gapZ0,z1:gapZ1},continuousTopPlatform:true};

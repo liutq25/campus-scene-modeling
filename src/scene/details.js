@@ -577,7 +577,7 @@ addLampPost(70, -40, 6);
 
   const spots = [
     [-168, -70], [-150, 60], [-118, 44], [60, -64], [87, 96],
-    [-60, 132], [118, 132], [82, -130], [-132, -114], [104, -132]
+    [-64.22, 131.8, -5.28], [118, 132], [82, -130], [-132, -114], [104, -132]
   ];
   const n = spots.length;
   const trunk = new THREE.InstancedMesh(
@@ -594,13 +594,13 @@ addLampPost(70, -40, 6);
   const cPal = [0x2d5126, 0x385e2e, 0x264620, 0x416834];
   spots.forEach((p, i) => {
     const s = 0.85 + Math.random() * 0.30;
-    td.position.set(p[0], 1.2 * s, p[1]);
+    td.position.set(p[0], (p[2]||0)+1.2 * s, p[1]);
     td.scale.set(s, s, s);
     td.rotation.set(0, Math.random() * 3, 0);
     td.updateMatrix();
     trunk.setMatrixAt(i, td.matrix);
     [[0, 3.7, 0, 2.05, 1.95, 2.05], [-0.35, 5.2, 0.25, 1.50, 1.65, 1.50]].forEach((tier, k) => {
-      td.position.set(p[0] + tier[0] * s, tier[1] * s, p[1] + tier[2] * s);
+      td.position.set(p[0] + tier[0] * s, (p[2]||0)+tier[1] * s, p[1] + tier[2] * s);
       td.scale.set(tier[3] * s, tier[4] * s, tier[5] * s);
       td.rotation.set(0, i * 1.1 + k, 0);
       td.updateMatrix();

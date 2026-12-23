@@ -54,17 +54,48 @@
   const solarMat = new THREE.MeshLambertMaterial({ color: 0xcab993 });
   for (let gx = -46; gx <= 48; gx += 4.2) campusBox(group, '后楼屋顶光伏桁架梁', gx, 43.78, R.rearZ + 6.4, 0.32, 0.36, 9.6, solarMat);
   for (let gz = 2.0; gz <= 10.8; gz += 2.2) campusBox(group, '后楼屋顶光伏横条', rearX, 43.92, R.rearZ + gz, 98, 0.14, 0.32, solarMat);
-  [[-1.8,7.0],[13.8,69.0]].forEach(([z0,z1])=>{
-    campusBox(group,'后楼西侧七层侧翼台基',-57.3,SENIOR_ENTRY.landingY/2,(z0+z1)/2,10.4,SENIOR_ENTRY.landingY,z1-z0,roof);
-    campusBox(group,'后楼西侧七层侧翼',-57.3,(SENIOR_ENTRY.landingY+S.height)/2,(z0+z1)/2,10.4,S.height-SENIOR_ENTRY.landingY,z1-z0,
-      new THREE.MeshLambertMaterial({map:campusWindows(6,Math.max(3,Math.round((z1-z0)/4)))}));
-  });
-
-  // 下部紧贴临街四层连楼；上部沿原外墙封边，不在实墙内重复放扶手。
-  for(const z of [7.225,14.275])
-    campusBox(group,'临街端廊白色实墙',-55.57,19.76,z,6.82,10.78,.164,white);
-  campusBox(group,'临街端廊上段白墙',-58.99,19.76,10.75,.19,10.78,7.02,white);
-  campusBox(group, '西侧连接翼灰色屋面', -56, S.height+0.2, 34.6, 13.4, 0.4, 72.8, roof);
+  // 街侧退台、端墙和双窗与街面同处一个测量坐标系。后楼内部沿用原状。
+  {
+  const part=(...args)=>campusBox(group,...args);
+  const weather=roof,casement=dark,bone=white;
+  const streetWing={x:(rearX-rearW/2-62.25)/2,depth:35.4,z:53.1,width:rearX-rearW/2+62.25};
+  const {x:wx,z:wz,depth:wd,width:ww}=streetWing,wallX=wx-ww/2,wingH=S.height;
+  part('后楼西侧连接翼台基',wx,SENIOR_ENTRY.landingY/2,wz,ww,SENIOR_ENTRY.landingY,wd,white);
+  part('后楼西侧连接翼',wx,(SENIOR_ENTRY.landingY+wingH)/2,wz,ww,wingH-SENIOR_ENTRY.landingY,wd,white);
+  part('西侧连接翼灰色屋面',wx,wingH+.07,wz,ww+.29,.14,wd+.26,weather);
+  for(const sign of [-1,1]){
+    part('后翼女儿墙',wx+sign*ww/2,wingH+.46,wz,.26,.88,wd,white);
+    part('后翼女儿墙',wx,wingH+.46,wz+sign*wd/2,ww,.88,.27,white);
+  }
+  // 1 号片 00:16，西侧墙靠中排一端无窗，后侧为成排小窗与顶层开口。
+  for(let f=0;f<6;f++){
+    const y=1.92+f*3.36;
+    for(let j=0;j<8;j++){
+      if(f>1&&j===0||f===5&&j>5)continue;
+      const z=41.12+j*3.67;
+      part('后翼临街深窄窗',wallX-.036,y,z,.086,1.51,1.22,casement);
+      part('后翼临街白窗台',wallX-.111,y-.78,z,.245,.13,1.37,white);
+    }
+    for(const z of [wz-wd/2-.03,wz+wd/2+.03])
+      for(const dx of [-7.2,-3.6,0,3.6,7.2])part('后翼短边窗',wx+dx,y,z,1.74,1.56,.085,casement);
+  }
+  part('西端楼设备间贴墙基座',wx+1.36,wingH+.56,wz+3.33,ww-4.13,1.03,18.14,white);
+  part('西端楼设备间平台',wx+1.36,wingH+1.09,wz+3.33,ww-4.01,.095,18.25,bone);
+  part('临街屋面透空檐',wallX,wingH+1.28,wz-2.38,.42,.21,17.78,white);
+  for(let i=0;i<7;i++)part('临街檐下透空小柱',wallX,wingH+.84,wz-11.11+i*2.91,.35,1.05,.31,white);
+  // 临街端廊从四层连楼背后露出，顶上是灰顶白墙小间。
+  part('临街端廊外框顶梁',-58.96,S.height+2.95,10.75,.36,.64,7.25,white);
+  for(const z of [7.34,14.17])part('临街端廊外框白色立边',-58.99,19.68,z,.34,10.92,.35,white);
+  for(const z of [7.225,14.275])part('临街端廊白色实墙',-55.57,19.76,z,6.82,10.78,.164,white);
+  part('临街端廊上段白墙',-58.99,19.76,10.75,.19,10.78,7.02,white);
+  const endWindow=new THREE.MeshLambertMaterial({map:campusWindows(2,2)});
+  part('临街端廊上方窗带',-59.12,20.23,10.75,.09,6.6,6.4,endWindow);
+  for(const y of [15.13,18.49,21.85]){
+    part('临街端廊外侧红砖栏板',-59,y+.47,10.75,.18,.86,6.7,red);
+    part('临街端廊外侧白色压顶',-59,y+.95,10.75,.26,.13,6.73,white);
+  }
+  part('临街端廊顶部屋面',-55.3,S.height+3.27,10.75,7.6,.18,7.12,weather);
+  }
   campusBox(group, '后楼屋顶长设备间', rearX, 44.9, R.rearZ - 1.2, 54, 2.8, 7.6, white);
   for (let x = -48; x <= 48; x += 12) campusBox(group, '后楼屋顶小机座', x, 43.8, R.rearZ - 6.5, 2.2, 0.6, 2.4, white);
   // 东侧远处可见低层白色大屋顶。
