@@ -224,11 +224,13 @@ const primaryCourt=(()=>{
     c.save();c.beginPath();c.rect(xmin+.15,north+.28,edge-xmin-.56,31.44);c.clip();
     function halfCourt(u,z,s){
       c.save();c.translate(u,z);c.scale(1,s);
-      c.lineWidth=.055;c.strokeStyle='#dfdbcd';
+      const bySteps=u===nearEntrance.axis;
+      // 下场东端 14 号及 18 号的白漆磨损，留出浅灰绿底。其余场地没有同光照近景。
+      c.lineWidth=bySteps ? .050 : .055;c.strokeStyle=bySteps?'#919989':'#dfdbcd';
       c.fillStyle='#8b3f42';c.fillRect(-2.45,0,4.9,5.82);c.strokeRect(-2.45,0,4.9,5.82);
       c.beginPath();c.arc(0,5.82,1.8,0,Math.PI);c.stroke();
       c.beginPath();
-      if(u===nearEntrance.axis){
+      if(bySteps){
         const {radius,side,offset,join}=nearEntrance;
         const lateral=radius*Math.cos(join);
         c.moveTo(lateral,0);
