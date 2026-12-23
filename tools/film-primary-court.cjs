@@ -23,6 +23,12 @@ function timeline(key){
   hall:['跑道边','侧路','廊下','起步台','到平台','横廊入口','平段','白楼一端','回到平台','平段','长楼一端']
  };
  const labels=titles[key];
+ // 公开底版的小场较窄，原西楼基础与夹层入口间还有一段等高侧通道。
+ if(key==='fieldToCourt'&&points.length===labels.length+1){
+  if(Math.abs(points[16][0]+136.18)>.01||Math.abs(points[16][2]-points[15][2])>.01)
+    throw Error('场边入口不在连廊轴线上');
+  labels.splice(16,0,'穿西楼基础通口');
+ }
  if(points.length!==labels.length)throw Error('路线更改 '+key);
  if(key==='north'||key==='south'){
   const idx=key==='north'?5:4;
@@ -60,7 +66,7 @@ function timeline(key){
    walk(points[i],'去程 · '+labels[i]);
    if(key==='fieldToCourt'&&i===6)look(-103.19,51.58,-.088,'左转通往小学部二楼',.84);
    if(key==='fieldToCourt'&&i===12)look(-104,46.135,.107,'从场坪回望直梯',1.2);
-   if(key==='fieldToCourt'&&i===18)look(-171.1,20.1,.045,'宽阶旁的圆柱与篮板',.86);
+   if(key==='fieldToCourt'&&labels[i]==='南宽阶')look(-171.1,20.1,.045,'宽阶旁的圆柱与篮板',.86);
    if(key==='court-apron'&&i===1)look(-46.4,52.8,.19,'校门白梯仍在',.82);
    if((key==='north'||key==='south')&&labels[i]==='进直道看门洞')look(-89.5,-8,-.064,'看场内直道',.79);
    if(key==='roof'&&i===6)look(-162,35.1,.05,'上场与篮板',.85);
