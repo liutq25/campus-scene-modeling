@@ -10,7 +10,9 @@ function campusRoofFinish(type='dark'){
 }
 
 const CAMPUS_PLAN={
-  street:{west:-97,east:-55,north:-113,south:51,y:-5.40},
+  street:{west:-97,east:-55,north:-320,south:415,y:-5.40},
+  sideRoad:{end:-161,center:123.3,grade:.084,half:9.5},
+  gate:{west:-55,east:-31,north:93,south:117,landing:-3.72,roof:5.34},
   // 南端通道下六级后缓降，尽端接教学楼二层。用 9 号片棚角、墙脚、篮板重新估计小场基准。
   // 通道与二楼的关系由校友确认。级数、标高均为推估，未作现场测量。
   primary:{courtX:-187.6,west:-149.25,east:-97.20,north:-47.65,northPocket:-51.9,pocketSide:-106.60,south:55.8,surface:-4.92,paving:-4.945},
@@ -53,19 +55,29 @@ function paintBasketCourt(g,x,z,w,d,key) {
 // 限制开挖到风雨场和下沉校舍所在的轮廓内。斜廊与下穿道路共用真实地表洞口。
 function belowSportsDeck(x,z){
   if(PRIMARY_COURT.inside(x,z))return true;
-  const {primary:p,schoolPath:v}=CAMPUS_PLAN;
-  return x>p.west&&x<p.east&&z>p.north&&z<p.south||
-    x>p.pocketSide&&x<p.east&&z>p.northPocket&&z<=p.north||
-    x>=p.east&&x<v.start&&z>v.north&&z<v.south;
+  const {street:s,gate:g,primary:p}=CAMPUS_PLAN;
+  const route=CAMPUS_PLAN.schoolPath;
+  if(x>p.west&&x<p.east&&z>p.north&&z<p.south)return true;
+  if(x>p.pocketSide&&x<p.east&&z>p.northPocket&&z<=p.north)return true;
+  if(x>=p.east&&x<route.start&&z>route.north&&z<route.south)return true;
+  const r=CAMPUS_PLAN.sideRoad;
+  return (x>r.end&&x<=s.west&&Math.abs(z-r.center-(x-s.west)*r.grade)<r.half)||
+    (x>s.west&&x<s.east&&z>s.north&&z<s.south)||
+    (x>=g.west&&x<g.east&&z>g.north&&z<g.south);
 }
 function campusGroundGeometry(width,depth,cx,y){
-  const hz=depth/2;
+  const {street:s,gate:g}=CAMPUS_PLAN;
+  const hz=depth/2,r=CAMPUS_PLAN.sideRoad,endZ=r.center+(r.end-s.west)*r.grade;
   const pointsToPath=(points,ctor)=>new ctor(points.map(([x,z])=>new THREE.Vector2(x,-z)));
   const shape=pointsToPath([[cx-width/2,-hz],[cx+width/2,-hz],[cx+width/2,hz],[cx-width/2,hz]],THREE.Shape);
+  // 台阶口和二楼转角贯穿两张地形，原来分开的街道与小场洞口在这里连成一个轮廓。
   const p=CAMPUS_PLAN.primary,v=CAMPUS_PLAN.schoolPath;
-  shape.holes.push(pointsToPath([[p.east,p.northPocket],[p.east,v.north],[v.start,v.north],
-     [v.start,v.south],[p.east,v.south],[p.east,p.south],[p.west,p.south],
-     ...PRIMARY_COURT.frame,[p.west,p.north],[p.pocketSide,p.north],[p.pocketSide,p.northPocket]],THREE.Path));
+  shape.holes.push(pointsToPath([[s.west,s.north],[s.east,s.north],[s.east,v.north],[v.start,v.north],
+    [v.start,v.south],[s.east,v.south],[s.east,g.north],[g.east,g.north],[g.east,g.south],[s.east,g.south],
+    [s.east,s.south],[s.west,s.south],[s.west,r.center+r.half],[r.end,endZ+r.half],
+    [r.end,endZ-r.half],[s.west,r.center-r.half],[s.west,v.south],[p.east,v.south],[p.east,p.south],
+    [p.west,p.south],...PRIMARY_COURT.frame,[p.west,p.north],[p.pocketSide,p.north],[p.pocketSide,p.northPocket],
+    [p.east,p.northPocket],[p.east,v.north],[s.west,v.north]],THREE.Path));
   const geo=new THREE.ShapeGeometry(shape);geo.rotateX(-Math.PI/2);geo.translate(0,y,0);
   const xyz=geo.attributes.position,uv=geo.attributes.uv;
   for(let i=0;i<xyz.count;i++)uv.setXY(i,(xyz.getX(i)-cx)/width+.5,.5-xyz.getZ(i)/depth);

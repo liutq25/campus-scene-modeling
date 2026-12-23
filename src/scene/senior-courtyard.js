@@ -826,34 +826,7 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:2.45,z1:19.05,
   batchStaticBoxes(group);
 }
 
-/* 高三楼西侧服务道路与停车带，前庭中心留给行人。 */
-{
-  const group = new THREE.Group(); group.name = '高三楼西侧服务道路'; scene.add(group);
-  const asphalt = new THREE.MeshLambertMaterial({ color: 0x747b7a });
-  const white = new THREE.MeshLambertMaterial({ color: 0xe4e5d9 });
-  const paver = new THREE.MeshLambertMaterial({ color: 0xbfc5bb });
-  campusBox(group, '西侧南北服务道路', -77, 0.035, 155, 11, 0.07, 134, asphalt);
-  campusBox(group, '西侧树池步道', -67.3, 0.075, 150, 7.4, 0.15, 124, paver);
-  for (let z = 93; z <= 216; z += 12) campusBox(group, '西侧道路中线', -77, 0.078, z, 0.14, 0.012, 4.5, white);
-  [99, 150].forEach(z => {
-    for (let i = 0; i < 7; i++) campusBox(group, '西侧道路斑马线', -81.4 + i * 1.4, 0.08, z, 0.68, 0.012, 3.4, white);
-  });
-  const carPaint = new THREE.MeshLambertMaterial({ color: 0xbfc5c0 });
-  const glass = new THREE.MeshLambertMaterial({ color: 0x47616b });
-  [112, 126, 141, 161, 181, 202].forEach(z => {
-    campusBox(group, '西侧停车带车辆', -69.3, 0.58, z, 1.75, 0.80, 4.2, carPaint);
-    campusBox(group, '西侧停车带车窗', -69.3, 1.14, z, 1.62, 0.36, 2.2, glass);
-    campusBox(group, '西侧停车位标线', -68.5, 0.16, z + 3.5, 3.2, 0.01, 0.10, white);
-  });
-  const green = new THREE.MeshLambertMaterial({ color: 0x527542, flatShading: true });
-  [105, 120, 135, 155, 173, 192, 212].forEach(z => {
-    campusBox(group, '西侧行道树树池', -65.1, 0.2, z, 2.3, 0.4, 2.3, white);
-    campusBox(group, '西侧行道树树干', -65.1, 1.8, z, 0.18, 3.6, 0.18, white);
-    const tree = new THREE.Mesh(new THREE.IcosahedronGeometry(2.35,1),green);
-    tree.position.set(-65.1,4.4,z); tree.scale.y=0.78; group.add(tree);
-  });
-  batchStaticBoxes(group);
-}
+// 临街车道、停车与树池由下沉校门断面统一提供。
 
 /* 高二楼已迁至东南角小礼台后方，见前文 */
 

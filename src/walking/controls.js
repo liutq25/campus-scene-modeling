@@ -20,7 +20,11 @@ function createFirstPersonController() {
   }
   // 门厅中轴和主梯入口。其余位置仍可从上次退出处继续。
   const walkStart=document.getElementById('walkStart');
+  const V=(x,y,z)=>new THREE.Vector3(x,y,z);
   const starts={
+    gate:[V(-62,-5.275,105),V(-49,-3.72,105)],
+    road:[V(-82,-5.4,67),V(-82,-5.4,-20)],
+    'stair-g3w':[seniorWorldPoint(-56.02,5.05,9.615),seniorWorldPoint(-50.25,5.05,9.615)],
     senior:[seniorWorldPoint(-18,.078,-29),seniorWorldPoint(-18,2.035,-14)],
     ...windSchoolWalk.starts,
     ...primaryWalk.starts,...primaryLinks.starts,

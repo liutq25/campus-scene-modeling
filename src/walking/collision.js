@@ -63,6 +63,12 @@ function createWalkingWorld() {
         }
     }
   });
+  const edge=scene.getObjectByName('高中部下沉入口与圆形天井')?.userData.walkEdge||[];
+  for(let i=1;i<edge.length;i++){
+    const [a,b]=[edge[i-1],edge[i]];
+    const [u,v,w,x]=[[a,-.25],[b,-.25],[b,1.16],[a,1.16]].map(([[px,pz],y])=>new THREE.Vector3(px,y,pz));
+    addTriangle(u,v,w,'假山上层池沿步行边界');addTriangle(u,w,x,'假山上层池沿步行边界');
+  }
   // Architectural THREE.Line rails also need a physical barrier; court markings do not.
   scene.traverse(o=>{
     if(!o.isLine||!o.geometry||!/栏|扶手/.test(o.name))return;

@@ -95,34 +95,7 @@
   landing.name='高三楼入口弧形平台'; landing.userData.landingY=E.landingY; stepsGroup.add(landing);
 
 
-  // 西端有方形低楼与圆形露天采光井，夹层连廊接入北侧开口。
-  const ax = -47, az = -15.5, roofY = WF.h + 0.02;
-  const roofShape = new THREE.Shape();
-  roofShape.moveTo(ax - 10, -(az - 8)); roofShape.lineTo(ax + 10, -(az - 8));
-  roofShape.lineTo(ax + 10, -(az + 8)); roofShape.lineTo(ax - 10, -(az + 8)); roofShape.closePath();
-  const hole = new THREE.Path(); hole.absellipse(ax, -az, 3.6, 3.6, 0, Math.PI * 2, true, 0); roofShape.holes.push(hole);
-  const atriumGeo = new THREE.ExtrudeGeometry(roofShape, { depth: 0.24, bevelEnabled: false });
-  atriumGeo.rotateX(-Math.PI / 2);
-  const atriumRoof = new THREE.Mesh(atriumGeo, gray); atriumRoof.position.y = roofY - 0.24;
-  atriumRoof.name = '高三楼西侧厅圆形采光井屋面'; group.add(atriumRoof);
-  const rimGeo = new THREE.CylinderGeometry(3.75, 3.75, 0.24, 32, 1, true);
-  const rim = new THREE.Mesh(rimGeo, white); rim.position.set(ax, roofY + 0.08, az); group.add(rim);
-  const wellHeight = roofY - 0.24 - WF.mezzanineY;
-  const well = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, wellHeight, 32, 1, true),
-    new THREE.MeshLambertMaterial({ color: 0xd8d6c9, side: THREE.BackSide }));
-  well.position.set(ax, WF.mezzanineY + wellHeight / 2, az); well.name = '圆形采光井内壁'; group.add(well);
-  const wellFloor = new THREE.Mesh(new THREE.CircleGeometry(3.58, 32),
-    new THREE.MeshLambertMaterial({ color: 0x707b70 }));
-  wellFloor.rotation.x = -Math.PI / 2; wellFloor.position.set(ax, WF.mezzanineY + 0.015, az); group.add(wellFloor);
-  [-57, -37].forEach(x => campusBox(group, '西侧厅侧墙', x, (roofY - 0.24) / 2, az, 0.35, roofY - 0.24, 16, white));
-  campusBox(group, '西侧厅南墙', ax, (roofY - 0.24) / 2, -7.5, 20, roofY - 0.24, 0.35, white);
-  [-53, -41].forEach(x => campusBox(group, '西侧厅连廊入口侧墙', x,
-    (roofY - 0.24) / 2, -23.5, 8, roofY - 0.24, 0.35, white));
-  campusBox(group, '西侧厅连廊入口过梁', ax, roofY - 0.58, -23.5, 4, 0.68, 0.35, white);
-  campusBox(group, '西侧厅夹层地坪', ax, WF.mezzanineY - 0.12, az, 19.8, 0.24, 15.8, white);
-  [[ax, -23.5, 20, 0.18], [ax, -7.5, 20, 0.18], [-57, az, 0.18, 16], [-37, az, 0.18, 16]].forEach(p =>
-    campusBox(group, '西侧厅屋顶低矮护墙', p[0], roofY + 0.32, p[1], p[2], 0.55, p[3], white));
-
+  // 圆形天井与入口实际共用一处，在校门模块中生成。
   // 东端错层附楼与红色薄压顶（统一置于 2.035m 台基上，与入口最上一阶等高）。
   [[63, -1.4, 20, 15, 10.8], [67, 7.3, 14, 8, 14.4]].forEach(([x, z, w, d, h]) => {
     campusBox(group, '高三东端附楼台基', x, entryPodiumY / 2, z, w, entryPodiumY, d, gray);
@@ -204,7 +177,7 @@
 /* 风雨操场南端夹层至高三楼西侧厅的有顶架空连廊。 */
 const CAMPUS_LINK = {
   start: new THREE.Vector3(WF.x1 - 3, WF.mezzanineY, WF.z1),
-  end: seniorWorldPoint(-47, WF.mezzanineY, -23.5),
+  end: new THREE.Vector3(-51,WF.mezzanineY,78),
   level: WF.mezzanineY, roofLevel: WF.h + 0.02, width: 3.6
 };
 {
@@ -222,15 +195,15 @@ const CAMPUS_LINK = {
   [-1, 1].forEach(side => {
     const a = C.start.clone().addScaledVector(right, side * C.width / 2);
     const b = C.end.clone().addScaledVector(right, side * C.width / 2);
-    // 仅在接入风雨操场横移平台的一侧断开栏杆，保持与原校舍相接的另一端。
-    const edge=z=>a.clone().lerp(b,(z-a.z)/(b.z-a.z));
-    for(const [p,q]of side<0?[[a,b]]:[[a,edge(58.82)],[edge(61.14),b]])
-      for(const h of [.58,1.06])campusBeam(group,'连廊水平扶手',[p.x,C.level+h,p.z],[q.x,C.level+h,q.z],.055,metal);
-    for (let i = 0; i <= 12; i++) {
-      const p = a.clone().lerp(b, i / 12);
-      if(side>0&&p.z>58.82&&p.z<61.14)continue;
+    // 9.mp4 52.33 秒外梯斜段旁的水平接入处。靠临场一侧横杆在共用平台断开。
+    for(const [from,to] of side<0?[[a.z,b.z]]:[[a.z,58.82],[61.14,b.z]])
+      for(const h of [.58,1.06])campusBeam(group,'连廊水平扶手',[a.x,C.level+h,from],[b.x,C.level+h,to],.055,metal);
+    const posts=Math.ceil(length/1.45);
+    for (let i = 0; i <= posts; i++) {
+      const p = a.clone().lerp(b, i / posts);
+      if(side>0&&p.z>58.81&&p.z<61.15)continue;
       campusBox(group, '', p.x, C.level + 0.52, p.z, 0.055, 1.04, 0.055, metal);
-      if (i % 3 === 0) {
+      if (i % 4 === 0 || i===posts) {
         campusBox(group, '架空连廊落地柱', p.x, (C.level - 0.24) / 2, p.z, 0.28, C.level - 0.24, 0.28, white);
         campusBox(group, '连廊上部白柱', p.x, (C.level + C.roofLevel) / 2, p.z, 0.20, C.roofLevel - C.level - 0.1, 0.20, white);
       }
