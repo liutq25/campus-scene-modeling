@@ -21,7 +21,7 @@ function boxes(label,amount,vertex){
    for(let j=0;j<a.count;j++){
     const p=(bv.byteOffset||0)+(a.byteOffset||0)+j*(bv.byteStride||12);
     v.set(bin.readFloatLE(p),bin.readFloatLE(p+4),bin.readFloatLE(p+8)).applyMatrix4(m);
-    if(vertex)vertex(v);
+    if(vertex)vertex(v,node);
     b.expandByPoint(v);
    }
   }
@@ -81,6 +81,23 @@ report.corner={foot:round(foot),last:round(last),wall:round(Math.min(...railEnds
 steps('西场侧梯踏步',42,2,-1,[2.36,-4.945+7.305/42],true);
 const entry=boxes('夹层入口宽阶',18).sort((a,b)=>a[2]-b[2]);
 for(const [i,label]of ['北口','南口'].entries())steps('下场'+label,9,0,-1,[-4.945,-6.03+1.085/9],false,entry.slice(i*9,i*9+9));
+// 直接反读宽阶实体，局部 v 轴已随球场旋转 5.2 度。横向宽度不能用世界包围盒估算。
+const stairWidths=[],angle=5.2*Math.PI/180;
+const edges=new Map();
+boxes('夹层入口宽阶',18,(p,node)=>{
+ if(!edges.has(node))edges.set(node,[]);
+ edges.get(node).push(p.x*Math.sin(angle)+p.z*Math.cos(angle));
+});
+for(const cover of edges.values())stairWidths.push(round(Math.max(...cover)-Math.min(...cover)));
+assert.equal(stairWidths.length,18);
+stairWidths.sort((a,b)=>a-b);
+stairWidths.forEach((w,i)=>near(w,i<9?2.296:2.430));
+report.mouths={widths:stairWidths,landingSpacing:round(Math.abs(
+ (entry[0][0]-entry[9][0])*Math.sin(angle)+(entry[0][2]-entry[9][2])*Math.cos(angle)))};
+near(report.mouths.landingSpacing,6.257);
+for(const [name,count]of [['宽阶浅色鼻口',18],['宽阶浅灰踏面',18],['宽阶侧路收边墙',4],['西场栏杆分格',216],
+ ['西场梯段斜扶手',12],['西场半层竖杆',15],['西场平台横杆',3],['共柱蓝色背座',6],['共柱背板包角',12],
+ ['共柱朝宽阶红色标识',1],['共柱反向红色标识',1]])boxes(name,count);
 for(const [label,top]of [['并列球场面层',2.36],['夹层下场绿色面层',-6.03],['西侧小运动场面层',-4.92],['西场侧梯半层接廊',-1.2925],['小路转角平台',-1.52],['小学部二楼走廊承重板',-1.52]]){
  const pts=boxes(label,1);near(pts[0][1],top);
  report.floor[label]=pts[0][1];
