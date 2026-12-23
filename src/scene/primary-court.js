@@ -180,7 +180,7 @@ const primaryCourt=(()=>{
     mat.userData.campusSurfaceHint='paint';target.material=mat;
   };
   paintArea(roofFloor,1792,1024,c=>{
-    c.fillStyle='#3b996e';c.fillRect(xmin,north,edge-xmin,south-north);
+    c.fillStyle='#328761';c.fillRect(xmin,north,edge-xmin,south-north);
     for(const u of upperAxes){
       c.fillStyle='#389869';c.fillRect(u-7.52,-14.2,15.04,28.4);
       paintBasketCourt(c,u,0,14.8,28,'#a44548');
@@ -314,7 +314,29 @@ const primaryCourt=(()=>{
   test('平台上端防护',[stepX,upper,turn],[stepX,upper,capZ+.56]);
   test('中层白栏',[stepX,half,mid],[outerX+.3,half,mid]);
   test('上层临空边',[edge-1.4,upper,-4.35],[edge+1,upper,-4.35]);
-  // end-access
+  // 1 号 10.80 和 12.77 秒，靠跑道的球场近边有浅顶小棚和细网柱。
+  // 棚只覆盖楼梯出口，围网在通行缝终止。棚顶跨度、网孔直径和泛水宽度未实测。
+  const darkRoof=campusRoofFinish('pale');
+  wall('上场梯头浅色雨棚',24.92,28.56,4.91,5.056,-3.88,capZ+.41,darkRoof);
+  for(const v of [-3.61,capZ+.19]){
+    post('上场梯头支柱',25.65,v,.218,.248,upper,4.95,tile);
+    wall('梯头雨棚横枋',25.24,28.45,4.722,4.943,v-.113,v+.113,white);
+  }
+  const netMap=makeTex(64,64,(ctx,w,h)=>{
+    ctx.clearRect(0,0,w,h);ctx.fillStyle='#6a7975';
+    ctx.fillRect(0,0,2.1,h);ctx.fillRect(0,0,w,2.1);
+  });
+  const netMat=new THREE.MeshLambertMaterial({map:netMap,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false});
+  const boundaryNet=(l,r)=>{
+    const midZ=(l+r)*.5,n=Math.ceil((r-l)/4.8);
+    const geo=new THREE.PlaneGeometry(r-l,2.53),uv=geo.attributes.uv;
+    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*(r-l)/.072,uv.getY(i)*2.53/.076);
+    const pane=new THREE.Mesh(geo,netMat);
+    pane.name='上场临小场细格网';pane.rotation.y=Math.PI*.5;pane.position.set(edge-.05,upper+1.28,midZ);g.add(pane);
+    for(let j=0;j<=n;j++)post('上场细网立杆',edge-.045,l+(r-l)*j/n,.062,.062,upper,upper+2.584,steel);
+    B('上场细网顶杆',edge-.04,upper+2.553,midZ,.053,.049,r-l,steel);
+  };
+  boundaryNet(north+.05,arrive);boundaryNet(capZ,south-.05);
   g.userData.layout={estimated:true,upper,lower,street,xmin,edge,axes,upperAxes,paired,ends,posts,cutouts,rises,tread,levels,flight,run,rise,half,columns,stairX:stepX};
   batchStaticBoxes(g);
   return {group:g,routes,levels,limits,world,starts:up};
