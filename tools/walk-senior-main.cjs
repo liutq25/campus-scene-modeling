@@ -64,7 +64,7 @@ function hallItinerary(start){
  const list=routes[start];
  const steps=list.map((v,i)=>({p:v.toArray(),id:i===0||i===list.length-1?'pos-'+i:'',t:list[i+1]?.toArray(),h:-.1}));
  steps.push(...list.slice(0,-1).reverse().map(v=>({p:v.toArray()})));
- const count=({'primary-north':80,'primary-south':80,'primary-gate':50,'wind-route':6,'wind-finish':6})[start]??0;
+ const count=({'primary-north':80,'primary-south':52,'primary-gate':50,'wind-route':6,'wind-finish':6})[start]??0;
  return {steps,count,arc:0};
 }
 function go({p:target,t,id,h,checkFeet=false}){

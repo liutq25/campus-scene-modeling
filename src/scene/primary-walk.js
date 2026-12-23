@@ -46,7 +46,7 @@ const primaryWalk=(()=>{
   }
   for(const key of ['north','south']){
     const list=L.routes[key],door=L.routes[key+'Door'];
-    walks[key]={start:'primary-'+key,list,levels:80};
+    walks[key]={start:'primary-'+key,list,levels:key==='north'?80:52};
     // 经过两条侧梯的场内入口，直道边折回，验证没有将侧门堵死。
     const joint=key==='north'?5:4;
     walks[key+'Gate']={start:'primary-'+key,list:[...list.slice(0,joint+1),door[0]],levels:52};

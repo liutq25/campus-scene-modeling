@@ -68,7 +68,8 @@ function steps(label,count,axis,sign,expected,split=false,override){
 for(const [side,sign,a,mid,b]of [['北',-1,20,5.65,32],['南',1,21,5.26,31]]){
  steps('小学部'+side+'梯上段踏步',a,2,sign,[9.02,mid+(9.02-mid)/a]);
  steps('小学部'+side+'梯下段踏步',b,2,sign,[mid,.06+(mid-.06)/b]);
- steps('小学部'+side+'梯落地段踏步',28,sign<0?0:2,sign,[.06,-4.945+5.005/28]);
+ if(sign<0)steps('小学部北梯落地段踏步',28,0,-1,[.06,-4.945+5.005/28]);
+ else boxes('小学部南梯落地段踏步',0);
 }
 // 读实际踏面边界。中心间距 0.3645 米只出现在最后两级，最低级单独回读长度。
 const redEdge=[];
@@ -129,6 +130,6 @@ report.gallery={
  eave:profile('夹层临路檐口白边',[-20.129,19.849],[1.463292,3.542148],-.142,.142)
 };
 report.total=Object.values(report.flights).reduce((n,r)=>n+r.count,0);
-assert.equal(report.total,247);
+assert.equal(report.total,219);
 if(process.argv[3])fs.writeFileSync(process.argv[3],JSON.stringify(report,null,1)+'\n');
 console.log('导出实物复核',report.total,'级',report.floor);

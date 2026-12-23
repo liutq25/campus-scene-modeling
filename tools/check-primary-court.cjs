@@ -75,15 +75,15 @@ for(const [name,q]of Object.entries(links.stairs)){
   }
  }
 }
-// 固定之前从南梯向上行走时出现的两个物理帧，方向为 −Z，重放原始两个小步。
-for(const [frame,y,a,b]of [[1002,-1.90625,38.54626861105,38.46835816195],[1556,8.12476190476,16.45013857207,16.37253461039]]){
- const actor=world.createBody(V(-99.68006,y,a));
+// 原南梯 1002 帧已是平地，1556 帧在现存上跑。两处按当前落脚面重放。
+for(const [frame,y,a,b]of [[1002,get('CAMPUS_PLAN.primary.paving'),38.54626861105,38.46835816195],[1556,8.12476190476,16.45013857207,16.37253461039]]){
+ const actor=world.createBody(V(frame===1002?-99.68006:links.stairs['小学部南梯上段'].x,y,a));
  for(const dz of [-.04,b-a+.04])world.move(actor,0,dz,-dz/4);
  const drift=Math.abs(actor.position.y-y);
  contacts.frames.push({frame,expected:y,feet:actor.position.toArray(),drift});
  fail(actor.grounded&&drift<.0001,'南梯踏面复验',frame,drift);
 }
-assert(contacts.stages===160&&contacts.probes===2400);
+assert(contacts.stages===132&&contacts.probes===1980);
 report.contact=contacts;
 for(const [id,d]of Object.entries(links.stairs)){
  if(!id.startsWith('小学部'))continue;

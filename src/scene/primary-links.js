@@ -160,7 +160,7 @@ const primaryLinks=(()=>{
   for(const [id,label,c,dir,lo,hi,bays] of configs){
     const name='小学部'+label+'梯',deck=c-dir*1.31,north=id==='north';
     // 9 号与 24 号给出的南梯外、内斜边落在不同 X，半平台之后放宽到两边柱线。
-    // 南梯在双桶旁接室内，外侧落场的最后一跑留在二楼接桥以北。
+    // 南梯在双桶旁接室内，止于场内，不在低廊旁接第三跑。
     const half=north?5.65:5.26,split=north?-30.10:22.27;
     // 南梯上跑每级 30 cm，略大于脚尖前探 29.5 cm，避免回程帧提前跨到第二级。
     const turn=north?-27.90:20.874,start=north?-21.634:14.574;
@@ -168,7 +168,7 @@ const primaryLinks=(()=>{
     // 9 号仰视约束外侧栏板，31 / 21 两段反看内缘。坡长与左右边界分开拟合。
     const west=north?ledge:-100.70,east=north?-96.55:-95.52;
     const center=(west+east)/2,span=east-west;
-    const cross=c+1.31*dir,bottom=cross+28*.300*dir;
+    const cross=c+1.31*dir;
     const startZ=start-dir*(id==='north'?.62:.84);
     const railSide=(u,v,y,side)=>box(name+'平台矮栏',side-.08,side+.08,y,y+1.05,u,v,tile);
     // 从屋面侧门横穿到梯轴，顶棚仅包住梯头，不在斜跑上留原来的水平底板或长椅。
@@ -223,13 +223,11 @@ const primaryLinks=(()=>{
     let tail;
     if(north)tail=northTurn(name,inside,c);
     else{
-      descent(name+'落地段',x,cross,hall,bottom,ground,width,28,true);
-      // 短落脚面朝场内转西，直行方向以低廊北侧的实墙收住；与小路下行梯分开。
-      box(name+'小场转向平台',ledge-.67,x+1.52,ground-.20,ground,bottom,44.77,stone);
-      box(name+'转角内衬墙',x+1.32,x+1.51,ground,1.04,bottom-.19,44.77,wall);
-      box(name+'转角止步栏板',ledge-.71,x+1.5,ground,ground+1.13,44.66,44.83);
-      box(name+'转角栏板压顶',ledge-.74,x+1.54,ground+1.13,ground+1.20,44.64,44.83,stone);
-      tail=[[x,hall,c],[x,ground,bottom+.73*dir],[-105,ground,bottom+.73*dir]];
+      // 标注一圈中的是原先多接到小学部小场的 28 级。南边从室内上到屋面，
+      // 到双桶旁即转入直道，保留更南端的另一个彩色踏步通道。
+      box(name+'场内端栏板',ledge,-95.58,hall-.09,hall+1.03,cross-.09,cross+.084,tile);
+      box(name+'场内端压顶',ledge,-95.58,hall+1.03,hall+1.106,cross-.115,cross+.117,top);
+      tail=[[-93.18,hall,entry]];
     }
     for(const s of [-1,1]){
       const z=entry+s*1.307;
@@ -273,7 +271,7 @@ const primaryLinks=(()=>{
     const a1=[-93.18,hall,entry];
     const lane=north?-97.60:center,low=[lane,hall,c],m=(turn+split)/2;
     routes[id]=[[-96.14,roof,startZ],[x,roof,startZ],[x,half,m],[lane,half,m],low,...tail];
-    routes[id+'Door']=north?[a1,...tail]:[a1,low,...tail];
+    routes[id+'Door']=north?[a1,...tail]:[a1,low];
     starts['primary-'+id]=[V(...routes[id][0]),V(...routes[id][1])];
   }
   // 9 号片 56.8 秒两梯之间的实栏板与立柱。两端在梯段外缘收口。

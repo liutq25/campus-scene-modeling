@@ -116,7 +116,7 @@ sample('四五六年级人字门额',1);sample('校门中轴铺石',1);
 sample('门外侧铁格短栏',4);
 sample('体育馆侧彩绘',1);sample('馆右斜边白石压条',1);
 for(const [k,cnt] of [['小学部北梯上段踏步',20],['小学部南梯上段踏步',21],['小学部北梯下段踏步',32],['小学部南梯下段踏步',31],
- ['小学部北梯落地段踏步',28],['小学部南梯落地段踏步',28],['西场侧梯踏步',42],['夹层入口宽阶',18]])sample(k,cnt);
+ ['小学部北梯落地段踏步',28],['小学部南梯落地段踏步',0],['西场侧梯踏步',42],['夹层入口宽阶',18]])sample(k,cnt);
 (async()=>{
  const report=await gltf.validateBytes(new Uint8Array(magic.buffer,magic.byteOffset,magic.byteLength),{uri:'campus.glb',maxIssues:0});
  const {messages,...counts}=report.issues;

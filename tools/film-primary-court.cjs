@@ -17,7 +17,7 @@ function timeline(key){
  const titles={
   'court-apron':['绿带','原梯位置','端柱','低廊外'],
   north:['北梯出发','绕过端柱','上跑','半层转向','下跑','北侧直道','灰棚下梯','场坪'],
-  south:['南梯出发','绕过端柱','上跑','半层转向','下跑','双桶旁','顺向下梯','转西接小场'],
+  south:['南梯出发','绕过端柱','上跑','半层转向','下跑','双桶旁','室内直道'],
   fieldToCourt:['主场','入口','六级','低廊','缓坡','接近二楼','支路','转角','直梯起点','直梯','红色踏面','沿场边','出梯口','小场南端','红跑道','走向夹层','夹层侧路','南侧宽阶口','南宽阶','下层柱间','北宽阶','北侧路面'],
   roof:['跑道边','侧路','廊下','起步台','下跑','上跑','转进球场','近场','上场远端'],
   hall:['跑道边','侧路','廊下','起步台','到平台','横廊入口','平段','白楼一端','回到平台','平段','长楼一端']
@@ -30,8 +30,8 @@ function timeline(key){
   labels.splice(16,0,'穿西楼基础通口');
  }
  if(points.length!==labels.length)throw Error('路线更改 '+key);
- if(key==='north'||key==='south'){
-  const idx=key==='north'?5:4;
+ if(key==='north'){
+  const idx=5;
   const lobby=primaryWalk.walks[key+'Gate'].list.at(-1).toArray();
   points.splice(idx+1,0,lobby,points[idx]);labels.splice(idx+1,0,'进直道看门洞','回到楼梯间');
  }

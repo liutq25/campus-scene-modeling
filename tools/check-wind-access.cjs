@@ -137,11 +137,15 @@ assert.equal(down.axis,'x');assert.equal(down.z,-45.13);
 assert(down.x1<down.x0&&nDoor[0].x>down.x0&&down.x1>nDoor[2].x);
 assert(Math.abs(nDoor[0].z-down.z)<.001&&nDoor[2].z===down.z);
 assert.deepEqual(['上段','下段','落地段'].map(part=>links.stairs['小学部北梯'+part].count),[20,32,28]);
-const lower=links.stairs['小学部南梯下段'],southEnd=links.stairs['小学部南梯落地段'];
-assert.deepEqual(['上段','下段','落地段'].map(part=>links.stairs['小学部南梯'+part].count),[21,31,28]);
+const lower=links.stairs['小学部南梯下段'];
+assert.deepEqual(['上段','下段'].map(part=>links.stairs['小学部南梯'+part].count),[21,31]);
 assert(lower.z1>lower.z0&&lower.width>links.stairs['小学部南梯上段'].width);
-assert(southEnd.z1>southEnd.z0&&southEnd.z1<G.schoolPath.north-1.4);
-assert(W.group.userData.route.spur.topX<southEnd.x-southEnd.width/2);
+assert(!('小学部南梯落地段' in links.stairs));
+assert(!Object.keys(ends).some(k=>/^小学部南梯(落地段|小场转向平台|转角内衬墙|转角止步栏板|转角栏板压顶)/.test(k)));
+assert(Math.abs(links.routes.south.at(-1).y-.06)<.001);
+assert.equal(links.routes.south.at(-1).x,links.routes.southDoor[0].x);
+assert.equal(links.routes.southDoor.length,2);
+assert.equal(W.group.userData.route.spur.count,27);
 for(const x of [-51.93,-51,-50.07]){
  const body=world.createBody(vec(x,G.hall.mezzanineY,44.31));
  for(let j=0;j<58;j++)world.move(body,0,-.04,.01);
@@ -171,14 +175,18 @@ assert.equal(H.tracks.length,2);assert.equal(G.primary.surface,-4.92);
 assert.equal(W.route.at(-1).y,G.primary.surface+3.4);
 assert(Math.abs(W.route.at(-1).x+122.413)<.002);
 travel('弯道至小学部二楼',[vec(-38,.14,G.schoolPath.z),...W.route],6);
-travel('弯道经直梯到小场',W.direct,26);
-for(const offset of [-.66,.66])
- travel('小路直梯偏移 '+offset,W.direct.slice(7,11).map(q=>q.clone().add(vec(0,0,offset))),20);
+travel('弯道经直梯到小场',W.direct,33);
+// 两条偏移线起步点设在真正直梯的顶级前沿，避免从二楼转角的门垛里出发。
+const corner=W.group.userData.route.spur;
+for(const offset of [-.66,.66]){
+ const z=corner.z+offset;
+ travel('小路直梯偏移 '+offset,[vec(corner.topX+.72,corner.top,z),vec(corner.footX-.74,corner.bottom,z)],27);
+}
 travel('转角直梯下方横向穿行',[vec(-103.14,G.primary.paving,44.18),vec(-103.14,G.primary.paving,48.1)],0);
 travel('篮球区实际转向路线',[W.starts['wind-court'][0],vec(-81.59,.06,22.5),vec(-72,.06,22.5),vec(-72,.06,-84.5)],0);
 for(const off of [-1.18,1.18])travel('沿墙 '+off,W.route.slice(0,7).map(q=>q.clone().add(vec(0,0,off))),6);
 for(const x of [-82,-71])travel('桥下 '+x,[vec(x,-5.4,-95),vec(x,-5.4,49)],0);
-for(const [k,n]of Object.entries({north:80,south:80,northDoor:28,southDoor:28,gate:50,hall:0,apron:0,ramp:0}))
+for(const [k,n]of Object.entries({north:80,south:52,northDoor:28,southDoor:0,gate:50,hall:0,apron:0,ramp:0}))
  travel(k,links.routes[k],n);
 for(const [i,[,,line,w]]of H.tracks.entries())for(let k=0;k<5;k++){
  const x=line+(k+.5)*w;travel((i?'东':'西')+(k+1),[vec(x,.06,-96),vec(x,.06,28)],0);
