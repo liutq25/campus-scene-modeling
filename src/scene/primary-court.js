@@ -31,7 +31,6 @@ const primaryCourt=(()=>{
   // 避免西端长楼的影子或整张地面穿过夹层。东侧路面与小操场基层严格共边。
   wall('夹层下场承重板',xmin,edge,lower-.34,lower-.008,north,south,concrete);
   wall('西场架空层顶板',xmin,edge,upper-.47,upper-.008,north,south,gray);
-  const westEnd=outer(0);
   slab('夹层与小学部跑道侧路',[[edge,north],[outer(north),north],[outer(south),south],[edge,south]],street,.26,gray);
   wall('小场西廊后壁',xmin,xmin+.24,lower-.34,.085,north,south,concrete);
   for(const v of [north+.11,south-.11]){
@@ -139,6 +138,8 @@ const primaryCourt=(()=>{
     f.rotation.x=-Math.PI/2;f.position.set((edge+xmin)/2,y,0);f.name=name;g.add(f);
     return f;
   };
+  for(const m of [tile,white,gray,concrete,porcelain,rim,roundMat,glass,reveal,pane,stripe])
+    m.userData.windBounce='primaryFrame';
   const lowerFloor=deck('夹层下场绿色面层',lower,floor);
   const roofFloor=deck('并列球场面层',upper,paint(0x379f72,'paint'));
   const cutouts=[-4.65,4.65];
@@ -216,6 +217,7 @@ const primaryCourt=(()=>{
       c.fillStyle=v;c.fillRect(x-1.22,-1.22,2.44,2.44);
     }
   });
+  lowerFloor.material.userData.windBounce='primaryFloor';
   const back=paint(0x246566,'metal'),arm=paint(0x2b6793,'metal'),ringColor=paint(0xc43d2e,'paint');
   const acrylic=new THREE.MeshLambertMaterial({color:0xc2dfdf,transparent:true,opacity:.18,depthWrite:false});
   const rimTube=new THREE.TorusGeometry(.226,.017,6,28),cord=courtNet.mat.clone();cord.color.setHex(0xc4b39e);
@@ -317,3 +319,58 @@ const primaryCourt=(()=>{
   batchStaticBoxes(g);
   return {group:g,routes,levels,limits,world,starts:up};
 })();
+
+// 只用于小学部西场的局部遮光。下场的地面反光按视线与三排洞口的交点估计，
+// 不存储现场影像，也不开额外渲染通道。室外上场和周边建筑不调用这段着色。
+function primaryCourtLight(type){
+  const c=PRIMARY_COURT,co=Math.cos(c.angle).toFixed(8),si=Math.sin(c.angle).toFixed(8);
+  const shader=`
+  {
+    mat2 localAxis=mat2(${co},${si},-${si},${co});
+    vec2 courtXY=localAxis*(vCampusSurface.xz-vec2(${c.cx.toFixed(3)},${c.cz.toFixed(3)}));
+    float above=vCampusSurface.y+${(-c.lower).toFixed(3)};
+    float edgeLight=smoothstep(10.,26.1,courtXY.x)*.65+smoothstep(6.,15.5,abs(courtXY.y))*.42;
+    float covered=1.-smoothstep(7.85,8.32,above);
+    float ceiling=smoothstep(5.82,8.45,above);
+    float blocked=covered*(1.-min(.69,edgeLight*.55));
+    reflectedLight.directDiffuse*=1.-.89*blocked;
+    reflectedLight.directSpecular*=1.-.96*blocked;
+    reflectedLight.indirectDiffuse*=1.-.55*blocked;
+    reflectedLight.indirectSpecular*=1.-.61*blocked;
+    float shadeRoof=1.-.69*ceiling*covered;
+    reflectedLight.indirectDiffuse*=shadeRoof;
+    reflectedLight.directDiffuse*=shadeRoof;
+    reflectedLight.indirectSpecular*=shadeRoof;
+    reflectedLight.indirectDiffuse+=material.diffuseColor*vec3(1.,.982,1.015)*covered*
+      (.049+.39*edgeLight)*(1.-ceiling*.92);
+  `;
+  if(type!=='primaryFloor')return shader+'}';
+  return shader+`
+    vec3 ray=normalize(vCampusSurface-cameraPosition);
+    vec2 axis=localAxis*ray.xz;
+    vec2 distances=(mix(vec2(-28.24,-15.7),vec2(26.10,15.7),step(vec2(0.),axis))-courtXY)
+       / (axis+vec2(.00001));
+    float tx=distances.x, tz=distances.y, travel=min(tx,tz);
+    vec2 opening=courtXY+travel*axis;
+    float elevation=-ray.y*travel;
+    float scaleBlur=.14+clamp(travel*.018,.0,.65);
+    float ledge=smoothstep(.8-scaleBlur,1.7+scaleBlur,elevation)*(1.-smoothstep(6.2,9.4,elevation));
+    float band=abs(fract((opening.x+4.5)/9.)-.5)*9.;
+    float strip=abs(fract(opening.y/3.1+.5)-.5)*3.1;
+    float east=smoothstep(-.9,.9,tz-tx)*step(.0,axis.x);
+    float openSky=east*mix(.08,.38,smoothstep(.16,.34+scaleBlur,strip));
+    float ends=smoothstep(-.9,.9,tx-tz)*mix(.031,.19,smoothstep(.13,.73+scaleBlur,band));
+    float rough=fract(sin(dot(floor(courtXY*28.),vec2(26.7,59.47)))*3812.17);
+    float fres=pow(1.-clamp(abs(ray.y),.0,1.),3.);
+    float wear=.842+.185*rough+.057*sin(courtXY.x*27.+sin(courtXY.y*6.));
+    float backLight=smoothstep(-.3,.5,axis.y);
+    // 北向窗外是白色近墙，南向和东向开口可见天空，反射亮度因立面而异。
+    float gloss=.21+.63*backLight;
+    reflectedLight.indirectSpecular+=vec3(.96,.95,1.)*wear*gloss*(openSky+ends)*fres*ledge;
+    reflectedLight.indirectDiffuse*=.69;
+    reflectedLight.directDiffuse*=.38;
+    reflectedLight.indirectDiffuse+=material.diffuseColor*(.11+.14*edgeLight);
+    reflectedLight.indirectSpecular*=.87+.09*wear;
+    reflectedLight.indirectDiffuse*=wear;
+  }`;
+}

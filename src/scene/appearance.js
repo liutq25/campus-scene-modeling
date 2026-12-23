@@ -73,6 +73,7 @@ const campusAppearance=(()=>{
   if(m.bumpMap){n.bumpMap=m.bumpMap;n.bumpScale=m.bumpScale||.025;}
   if(m.normalMap){n.normalMap=m.normalMap;n.normalScale.copy(m.normalScale);}
   if(m.emissive){n.emissive.copy(m.emissive).convertSRGBToLinear();n.emissiveIntensity=m.emissiveIntensity||1;}
+  if(m.userData.windBounce==='primaryFloor'){n.roughness=.48;n.envMapIntensity=.33;}
   if(surface==='glass'){n.color.lerp(new THREE.Color(.12,.18,.20),.34);n.metalness=.15;}
   if(m.name==='实拍蓝灰陶瓦'){n.roughness=.34;n.envMapIntensity=.36;}
   if(surface==='water'){
@@ -120,7 +121,8 @@ const campusAppearance=(()=>{
     ].join('\n');
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+detail);
     if(m.userData.windBounce){
-      const light=m.userData.windBounce==='passage'?windPassageLight():windHallBounce(m.userData.windBounce==='floor');
+      const light=m.userData.windBounce?.startsWith('primary')?primaryCourtLight(m.userData.windBounce):
+       m.userData.windBounce==='passage'?windPassageLight():windHallBounce(m.userData.windBounce==='floor');
       shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>','#include <aomap_fragment>\n'+light);
     }
    };
