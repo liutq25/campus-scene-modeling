@@ -1,29 +1,98 @@
 /* Export the logical Three.js meshes once, including instanced transforms and Canvas textures. */
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),crypto=require('node:crypto');
-const {createCanvas}=require('C:/Users/liutq/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/@napi-rs/canvas');
+const {createCanvas,loadImage}=require('./review-dependencies.cjs').reviewModule('@napi-rs/canvas');
+const standalone=process.argv.includes('--glb');
 const root=path.resolve(__dirname,'..'),out=path.resolve(process.argv[2]||'vork-campus/pilot');
 const profile=process.argv[3]||'pilot',html=path.resolve(process.argv[4]||'校园运动场场景还原.html');
-const runtime=process.env.VORK_EXE||'C:/Users/liutq/Desktop/GPT 临时/Vork/vork-runtime/vork.exe';
+const runtime=process.env.VORK_EXE||'vork.exe';
 fs.mkdirSync(out,{recursive:true});
+async function exportCampus(){
+const bundle=path.join(path.dirname(html),'dist','campus.js');
+const fingerprint=()=>crypto.createHash('sha256').update(fs.readFileSync(bundle)).digest('hex');
+const sceneSHA256=standalone?fingerprint():null;
 const {THREE,scene,get}=require('./load-scene.cjs')(html,profile);
+// 静态交付保留完整桌椅和书本。浏览器启动时的远景简化只用于实时漫游。
+scene.traverse(o=>{
+ if(o.userData.deskDetail){
+   o.geometry=o.userData.deskDetail[0];
+   o.visible=true;
+ }
+});
+// Node VM 不使用浏览器的 Image。将相同的内嵌 WebP 贴图解码后交给导出器。
+const film=get('typeof campusFilmTextures==="undefined"?[]:campusFilmTextures');
+if(film.length){
+ const sources=get('CAMPUS_FILM_FRAGMENTS');
+ for(const texture of film){
+  const key=texture.name.split(' · ')[1];
+  texture.image=await loadImage(Buffer.from(sources[key].split(',')[1],'base64'));
+  if(!texture.image.width)throw Error('无法解码 '+key);
+ }
+}
 const doc={asset:{version:'2.0',generator:'Campus logical-mesh exporter'},scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],materials:[],accessors:[],bufferViews:[],buffers:[],images:[],textures:[],samplers:[],extensionsUsed:['KHR_texture_transform']};
 const blocks=[];let offset=0;const geometries=new Map(),textures=new Map(),materials=new Map(),normalTextures=new Map();
 const stats={profile,source:html,nodes:0,sharedMeshes:0,materials:0,textures:0,triangles:0,mirroredNodes:0,skippedShaderMeshes:0,skippedRenderBatches:0,bounds:{min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]},approximations:['Lambert/Phong surfaces translated to metallic-roughness PBR','Procedural browser sky replaced by a Vork Nishita sky','Browser controls and collision stay in the HTML application']};
+const grouped=new Map();
+function addNode(node,o){
+ const index=doc.nodes.push(node)-1;
+ if(!standalone){doc.scenes[0].nodes.push(index);return;}
+ // 各构件保留世界坐标，以无变换父节点分组，方便在建模软件中单独选中。
+ let top=o;
+ while(top.parent&&top.parent!==scene)top=top.parent;
+ const label=top.name||'';
+ const region=label.includes('风雨操场以西')?'08 西侧相邻校舍':
+   /下沉入口|下方道路/.test(label)?'01 下穿路与天井':
+   /高中部田径场|主场|升旗|礼台与看台|国旗/.test(label)?'02 主场与主席台':
+   /风雨|屋顶球场|屋顶篮球|网球场|矮槛/.test(label)?'03 风雨操场':
+   /高一/.test(label)?'04 高一教学区':
+   /高二高三|校史馆|过渡绿地|前棋盘/.test(label)?'06 连廊与前庭':
+   /高二/.test(label)?'05 高二教学区':
+   /高三/.test(label)?'07 高三教学区':
+   /山林|树冠|树干|灌木|山脊/.test(label)||o.userData.botanicalDetail?'09 植被与山地':'10 环境与其他构件';
+ if(!grouped.has(region))grouped.set(region,new Map());
+ const family=[];
+ for(let t=o.parent;t&&t!==scene;t=t.parent){
+   if(t.name&&t.children.length>1&&!t.name.includes('静态构件'))family.unshift(t.name);
+ }
+ const section=family.slice(0,3).join(' / ')||label||'场地散件';
+ const part=grouped.get(region);
+ if(!part.has(section))part.set(section,[]);
+ part.get(section).push(index);
+}
+function finishGroups(){
+ if(!standalone)return;
+ for(const [name,pieces] of [...grouped].sort(([a],[b])=>a.localeCompare(b))){
+  const children=[];
+  for(const [key,ids] of pieces)children.push(doc.nodes.push({name:key,children:ids})-1);
+  doc.scenes[0].nodes.push(doc.nodes.push({name,children})-1);
+ }
+ doc.scenes[0].name='汕头市潮阳实验学校高中部 · 影像估算';
+ doc.asset.extras={metresPerUnit:1,sceneSHA256,origin:'跑道中心',up:'+Y',north:'近似 -Z',description:'全校高度与楼脚含影像估计。'};
+}
 function block(bytes){const b=Buffer.from(bytes);const index=doc.bufferViews.length;doc.bufferViews.push({buffer:0,byteOffset:offset,byteLength:b.length});blocks.push(b);const pad=(4-b.length%4)%4;if(pad)blocks.push(Buffer.alloc(pad));offset+=b.length+pad;return index;}
-function accessor(values,size,type=5126){const array=type===5125?new Uint32Array(values):new Float32Array(values);const a={bufferView:block(Buffer.from(array.buffer,array.byteOffset,array.byteLength)),componentType:type,count:values.length/size,type:{1:'SCALAR',2:'VEC2',3:'VEC3',4:'VEC4'}[size]};
+const sharedAccessors=new Map();
+function accessor(values,size,type=5126){
+ const array=type===5125?new Uint32Array(values):new Float32Array(values);
+ const signature=size+':'+type+':'+crypto.createHash('sha256').update(array).digest('hex');
+ if(sharedAccessors.has(signature))return sharedAccessors.get(signature);
+ const a={bufferView:block(Buffer.from(array.buffer,array.byteOffset,array.byteLength)),componentType:type,count:values.length/size,type:{1:'SCALAR',2:'VEC2',3:'VEC3',4:'VEC4'}[size]};
  if(size===3&&type===5126){a.min=[Infinity,Infinity,Infinity];a.max=[-Infinity,-Infinity,-Infinity];for(let i=0;i<values.length;i++) {const k=i%3;a.min[k]=Math.min(a.min[k],values[i]);a.max[k]=Math.max(a.max[k],values[i]);}}
- doc.accessors.push(a);return doc.accessors.length-1;}
+ doc.bufferViews[a.bufferView].target=size===1?34963:34962;
+ doc.accessors.push(a);sharedAccessors.set(signature,doc.accessors.length-1);return doc.accessors.length-1;}
 function texture(map,isNormal=false){
  const key=map.uuid+(isNormal?'n':'');if(textures.has(key))return textures.get(key);
  const image=map.image;if(!image||!image.width||!image.height)throw Error('Texture without a decoded image');
  const canvas=createCanvas(image.width,image.height),g=canvas.getContext('2d');
  if(map.flipY){g.translate(0,canvas.height);g.scale(1,-1);}g.drawImage(image,0,0);
- const imageIndex=doc.images.length;doc.images.push({bufferView:block(canvas.toBuffer('image/png')),mimeType:'image/png',name:'canvas-'+imageIndex});
+ const imageIndex=doc.images.length;doc.images.push({bufferView:block(canvas.toBuffer('image/png')),mimeType:'image/png',name:map.name||'canvas-'+imageIndex});
  const sampler={wrapS:map.wrapS===THREE.RepeatWrapping?10497:33071,wrapT:map.wrapT===THREE.RepeatWrapping?10497:33071,magFilter:9729,minFilter:9987};
  const si=doc.samplers.findIndex(s=>JSON.stringify(s)===JSON.stringify(sampler));const samplerIndex=si<0?doc.samplers.push(sampler)-1:si;
  const index=doc.textures.push({source:imageIndex,sampler:samplerIndex})-1;textures.set(key,index);return index;
 }
-function binding(map,isNormal=false){return{index:texture(map,isNormal),extensions:{KHR_texture_transform:{scale:[map.repeat.x,map.repeat.y],offset:[map.offset.x,map.offset.y],rotation:map.rotation||0}}};}
+function binding(map,isNormal=false){
+ const index=texture(map,isNormal);
+ const a=map.rotation||0,c=Math.cos(a),s=Math.sin(a),{x,y}=map.center,rx=map.repeat.x,ry=map.repeat.y;
+ return {index,extensions:{KHR_texture_transform:{scale:[rx,ry],offset:[map.offset.x+x-rx*(c*x+s*y),map.offset.y+y-ry*(c*y-s*x)],rotation:-a}}};
+}
 function bumpNormal(m){
  const map=m.bumpMap;if(!map)return null;const key=map.uuid+'|'+m.bumpScale;if(normalTextures.has(key))return normalTextures.get(key);
  const image=map.image,w=image.width,h=image.height,cv=createCanvas(w,h),g=cv.getContext('2d');g.drawImage(image,0,0);
@@ -33,9 +102,13 @@ function bumpNormal(m){
 }
 function material(m,tint){
  const key=m.uuid+'|'+tint.toArray().map(v=>v.toFixed(5)).join(',');if(materials.has(key))return materials.get(key);
- const color=m.color?m.color.clone():new THREE.Color(0xffffff);if(!m.userData.physicallyLinear)color.convertSRGBToLinear();color.multiply(tint);
+ const color=m.color?m.color.clone():new THREE.Color(0xffffff);if(!m.userData.physicallyLinear)color.convertSRGBToLinear();color.multiply(tint);color.r=Math.min(1,Math.max(0,color.r));color.g=Math.min(1,Math.max(0,color.g));color.b=Math.min(1,Math.max(0,color.b));
  const n={name:'campus_material_'+doc.materials.length,pbrMetallicRoughness:{baseColorFactor:[...color.toArray(),m.opacity===undefined?1:m.opacity],metallicFactor:m.metalness||0,roughnessFactor:m.roughness===undefined?.80:m.roughness},doubleSided:true};
  if(m.map)n.pbrMetallicRoughness.baseColorTexture=binding(m.map);
+ if(standalone&&m.isMeshBasicMaterial&&m.map?.name?.startsWith('视频局部')){
+   if(!doc.extensionsUsed.includes('KHR_materials_unlit'))doc.extensionsUsed.push('KHR_materials_unlit');
+   n.name=m.map.name;n.extensions={KHR_materials_unlit:{}};
+ }
  const normal=m.normalMap||bumpNormal(m);if(normal)n.normalTexture=binding(normal,true);
  if(m.alphaTest){n.alphaMode='MASK';n.alphaCutoff=m.alphaTest;}else if(m.transparent)n.alphaMode='BLEND';
  // Browser-unlit values have display brightness, while Vork exposes physical radiance.
@@ -47,11 +120,40 @@ function material(m,tint){
 function mesh(geometry,mats,tint){
  const ids=mats.map(m=>material(m,tint)),key=geometry.uuid+'|'+ids.join(',');if(geometries.has(key))return geometries.get(key);
  const p=geometry.attributes.position;if(!geometry.attributes.normal||geometry.attributes.normal.count!==p.count)geometry.computeVertexNormals();const normal=geometry.attributes.normal,uv=geometry.attributes.uv,col=geometry.attributes.color;
- const data={POSITION:accessor(Array.from(p.array),3),NORMAL:accessor(Array.from(normal.array),3)};
- if(uv&&uv.count===p.count)data.TEXCOORD_0=accessor(Array.from(uv.array),2);
- if(col&&col.count===p.count&&mats.some(m=>m.vertexColors))data.COLOR_0=accessor(Array.from(col.array),col.itemSize);
+ // 退化三角形、薄片和斜交实例偶有零法线，导出前统一为有限的单位向量。
+ const nrm=normal.array.slice();
+ for(let k=0;k<nrm.length;k+=3){
+   const d=Math.hypot(nrm[k],nrm[k+1],nrm[k+2]);
+   if(d>1e-10){nrm[k]/=d;nrm[k+1]/=d;nrm[k+2]/=d;}
+   else{nrm[k]=0;nrm[k+1]=1;nrm[k+2]=0;}
+ }
+ const data={POSITION:accessor(p.array,3),NORMAL:accessor(nrm,3)};
+ if(uv&&uv.count===p.count&&ids.some(id=>doc.materials[id].normalTexture||doc.materials[id].pbrMetallicRoughness.baseColorTexture)){
+   data.TEXCOORD_0=accessor(uv.array,2);
+ }
+ if(ids.some(id=>doc.materials[id].normalTexture)){
+   const surface=geometry.clone();
+   if(!surface.index)surface.setIndex(Array.from({length:p.count},(_,k)=>k));
+   surface.computeTangents();
+   const t=surface.attributes.tangent.array.slice(),axis=new THREE.Vector3(),n=new THREE.Vector3();
+   for(let k=0;k<t.length;k+=4){
+     axis.fromArray(t,k);n.fromArray(nrm,k*.75);
+     axis.addScaledVector(n,-axis.dot(n));
+     if(!(axis.lengthSq()>1e-10))axis.set(0,Math.abs(n.z)>.7?1:0,Math.abs(n.z)>.7?0:1).cross(n);
+     axis.normalize().toArray(t,k);t[k+3]=t[k+3]<0?-1:1;
+   }
+   data.TANGENT=accessor(t,4);surface.dispose();
+ }
+ if(col&&col.count===p.count&&mats.some(m=>m.vertexColors))data.COLOR_0=accessor(Array.from(col.array,c=>Math.max(0,Math.min(1,c))),col.itemSize);
  const indices=geometry.index?Array.from(geometry.index.array):Array.from({length:p.count},(_,i)=>i),groups=mats.length>1?geometry.groups:[{start:0,count:indices.length,materialIndex:0}],primitives=[];
- for(const g of groups){const index=indices.slice(g.start,g.start+g.count);if(!index.length)continue;primitives.push({attributes:data,indices:accessor(index,1,5125),material:ids[g.materialIndex||0],mode:4});stats.triangles+=index.length/3;}
+ for(const g of groups){
+   const index=indices.slice(g.start,g.start+g.count);if(!index.length)continue;
+   const id=ids[g.materialIndex||0],m=doc.materials[id],attrs={...data};
+   if(!m.normalTexture&&!m.pbrMetallicRoughness.baseColorTexture)delete attrs.TEXCOORD_0;
+   if(!m.normalTexture)delete attrs.TANGENT;
+   primitives.push({attributes:attrs,indices:accessor(index,1,5125),material:id,mode:4});
+   stats.triangles+=index.length/3;
+ }
  const index=doc.meshes.push({primitives})-1;geometries.set(key,index);return index;
 }
 const matrix=new THREE.Matrix4(),im=new THREE.Matrix4(),position=new THREE.Vector3(),rotation=new THREE.Quaternion(),scale=new THREE.Vector3(),tint=new THREE.Color();
@@ -71,7 +173,7 @@ scene.traverse(o=>{
   }
   tint.setRGB(1,1,1);if(o.isInstancedMesh&&o.instanceColor){o.getColorAt(i,tint);if(!o.userData.campusInstanceLinear)tint.convertSRGBToLinear();}
   const name=(o.userData.parts?.[i]?.name||o.name||'mesh').replace(/\//g,'_')+'__'+doc.nodes.length;
-  const node={name,mesh:mesh(exportGeometry,mats,tint),translation:position.toArray(),rotation:rotation.toArray(),scale:scale.toArray()};doc.scenes[0].nodes.push(doc.nodes.push(node)-1);
+  const node={name,mesh:mesh(exportGeometry,mats,tint),translation:position.toArray(),rotation:rotation.normalize().toArray(),scale:scale.toArray()};addNode(node,o);
   const b=o.geometry.boundingBox.clone().applyMatrix4(matrix);for(let k=0;k<3;k++){stats.bounds.min[k]=Math.min(stats.bounds.min[k],b.min.getComponent(k));stats.bounds.max[k]=Math.max(stats.bounds.max[k],b.max.getComponent(k));}
   if(matrix.determinant()<0)stats.mirroredNodes++;
  }
@@ -89,15 +191,28 @@ scene.traverse(o=>{
   const up=Math.abs(direction.y)>.99?new THREE.Vector3(0,0,1):axisY,right=new THREE.Vector3().crossVectors(direction,up).normalize(),third=new THREE.Vector3().crossVectors(right,direction).normalize();
   const basis=new THREE.Matrix4().makeBasis(right,direction,third),quat=new THREE.Quaternion().setFromRotationMatrix(basis),center=a.clone().add(b).multiplyScalar(.5),width=o.isLineLoop?.055:.014;
   const node={name:(o.name||'线段').replace(/\//g,'_')+'__'+doc.nodes.length,mesh:mesh(lineUnit,[o.material],new THREE.Color(0xffffff)),translation:center.toArray(),rotation:quat.toArray(),scale:[width,length,o.isLineLoop?.006:width]};
-  doc.scenes[0].nodes.push(doc.nodes.push(node)-1);stats.lineSegmentsPreserved=(stats.lineSegmentsPreserved||0)+1;
+  addNode(node,o);stats.lineSegmentsPreserved=(stats.lineSegmentsPreserved||0)+1;
  }
 });
+finishGroups();
 stats.approximations.push('WebGL line primitives converted to narrow physical prisms for ray tracing; decorative sun sprite replaced by physical sky/sun');
 stats.approximations.push('Browser-unlit signs, cloud meshes and line paint receive diffuse physical lighting in Vork');
 doc.buffers.push({byteLength:offset});const json=Buffer.from(JSON.stringify(doc));const jsonPad=Buffer.alloc((4-json.length%4)%4,32),bin=Buffer.concat(blocks),header=Buffer.alloc(12),jh=Buffer.alloc(8),bh=Buffer.alloc(8);
 header.writeUInt32LE(0x46546c67,0);header.writeUInt32LE(2,4);header.writeUInt32LE(12+8+json.length+jsonPad.length+8+bin.length,8);jh.writeUInt32LE(json.length+jsonPad.length,0);jh.writeUInt32LE(0x4e4f534a,4);bh.writeUInt32LE(bin.length,0);bh.writeUInt32LE(0x004e4942,4);
+if(standalone&&fingerprint()!==sceneSHA256)throw Error('导出期间页面版本发生变化');
 const file=path.join(out,'campus.glb');fs.writeFileSync(file,Buffer.concat([header,jh,json,jsonPad,bh,bin]));
 stats.nodes=doc.nodes.length;stats.sharedMeshes=doc.meshes.length;stats.materials=doc.materials.length;stats.textures=doc.textures.length;stats.bytes=fs.statSync(file).size;stats.sha256=crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+if(standalone){
+ stats.source=path.relative(root,html);stats.sceneSHA256=sceneSHA256;
+ stats.areas=grouped.size;stats.embeddedFilmImages=doc.images.filter(t=>t.name.startsWith('视频局部')).length;
+ stats.approximations=[
+  '米制几何，建筑高度、内装、道路标高按影像估计。',
+  '保留正常浏览时的门头和倒计时牌，隐藏备用画面及可选的人群。',
+  '静态模型不包含第一人称、对照界面、浏览器天空、水面反射和动画。线条转为细棱柱。'
+ ];
+ fs.writeFileSync(path.join(out,'export-report.json'),JSON.stringify(stats,null,2)+'\n');
+ console.log(JSON.stringify(stats));return;
+}
 const env={...process.env,VORK_NO_UPDATE_NOTIFIER:'1',VORK_CACHE_DIR:path.join(root,'.scene-review/vork-cache')};
 const sky=JSON.parse(cp.execFileSync(runtime,['std','sky',JSON.stringify({sun_elevation:.95,sun_rotation:-1.0,aerosol_density:1.5})],{env,encoding:'utf8',windowsHide:true}));
 sky.nodes.find(n=>n.shape==='sun').angle=.035;
@@ -108,3 +223,5 @@ for(const c of cameras){const map=p=>{if(c.space==='east'){const q=get(`eastCour
 fs.writeFileSync(path.join(out,'export-report.json'),JSON.stringify({...stats,cameras},null,2));
 fs.writeFileSync(path.join(out,'CREDITS.md'),'Geometry and existing procedural textures: campus project, retained and converted to glTF.\nNew water-wave normal texture: generated mathematically by src/scene/appearance.js.\nNo new third-party model or texture was downloaded.\nSky and sunlight: Vork std/sky; browser fog and glow are not exported as volumes.\nBrowser-unlit signs and markings are relit as diffuse surfaces for physical exposure; alpha masks remain transparent.\nReference photos are used for checking; they are not embedded in the GLB.\n');
 console.log(JSON.stringify(stats));
+}
+exportCampus().catch(error=>{console.error(error);process.exitCode=1;});

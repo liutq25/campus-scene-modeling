@@ -45,8 +45,9 @@ function steps(label,count,axis,sign,expected,split=false,override){
   const b=bodies[i-1];
   rise.push(round(b[1]-a[1]));
   const d=Math.hypot(a[0]-b[0],a[2]-b[2]);
-  if(label==='小路转角直下操场踏步'&&i===count-1){
-   near(d,(.408+.60)/2);
+  if(label==='小路转角直下操场踏步'){
+   near(d,i===count-1?(.269+.46)/2:.269);
+   near(rise.at(-1),3.425/27);
    run.push(d);
   }else if(split&&i===21)assert(d>2&&d<2.28);
   else{assert(d>.272&&d<.42,label+' '+d);run.push(d);}
@@ -58,6 +59,9 @@ function steps(label,count,axis,sign,expected,split=false,override){
   assert.equal(count,9);
   for(const h of rise)near(h,1.085/9);
   for(const d of run)near(d,.300);
+ }else if(label==='小路转角直下操场踏步'){
+   assert.equal(count,27);
+   for(const h of rise)near(h,3.425/27);
  }else assert(Math.max(...rise)<.204&&Math.min(...rise)>.135);
  report.flights[label]={count,first:high,last,rise:[Math.min(...rise),Math.max(...rise)],run:[round(Math.min(...run)),round(Math.max(...run))]};
 }
@@ -66,17 +70,17 @@ for(const [side,sign,a,mid,b]of [['北',-1,20,5.65,32],['南',1,21,5.26,31]]){
  steps('小学部'+side+'梯下段踏步',b,2,sign,[mid,.06+(mid-.06)/b]);
  steps('小学部'+side+'梯落地段踏步',28,sign<0?0:2,sign,[.06,-4.945+5.005/28]);
 }
-// 读实际踏面边界。中心间距 0.504 米只出现在最后两级，最低级单独回读长度。
+// 读实际踏面边界。中心间距 0.3645 米只出现在最后两级，最低级单独回读长度。
 const redEdge=[];
-const treads=boxes('小路转角直下操场踏步',20,p=>{
- if(Math.abs(p.y-(-4.945+3.425/20))<.0001)redEdge.push(p.x);
+const treads=boxes('小路转角直下操场踏步',27,p=>{
+ if(Math.abs(p.y-(-4.945+3.425/27))<.0001)redEdge.push(p.x);
 });
-steps('小路转角直下操场踏步',20,0,-1,[-1.52,-4.945+3.425/20],false,treads);
+steps('小路转角直下操场踏步',27,0,-1,[-1.52,-4.945+3.425/27],false,treads);
 const foot=Math.min(...redEdge),last=Math.max(...redEdge)-foot;
-near(last,.6);near(foot,-112.542);
+near(last,.46);near(foot,-111.854);
 const railEnds=[];
 boxes('小路直梯白色斜栏板',2,p=>railEnds.push(p.x));
-near(Math.min(...railEnds),-111.8);
+near(Math.min(...railEnds),-110.863);
 report.corner={foot:round(foot),last:round(last),wall:round(Math.min(...railEnds))};
 steps('西场侧梯踏步',42,2,-1,[2.36,-4.945+7.305/42],true);
 const entry=boxes('夹层入口宽阶',18).sort((a,b)=>a[2]-b[2]);
@@ -125,6 +129,6 @@ report.gallery={
  eave:profile('夹层临路檐口白边',[-20.129,19.849],[1.463292,3.542148],-.142,.142)
 };
 report.total=Object.values(report.flights).reduce((n,r)=>n+r.count,0);
-assert.equal(report.total,240);
+assert.equal(report.total,247);
 if(process.argv[3])fs.writeFileSync(process.argv[3],JSON.stringify(report,null,1)+'\n');
 console.log('导出实物复核',report.total,'级',report.floor);

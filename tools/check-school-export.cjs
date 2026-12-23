@@ -1,0 +1,113 @@
+/* 反读导出的真实顶点、内容指纹与所在页面。通过 --public 可额外检查公开文件没有本地实景图。 */
+'use strict';
+const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs'),crypto=require('node:crypto');
+const root=path.resolve(process.argv[2]||'.'),dir=path.resolve(process.argv[3]||'campus-review/model');
+const file=path.join(dir,'campus.glb');
+const T=require(path.join(root,'vendor/three-r147.min.js'));
+const read=p=>JSON.parse(fs.readFileSync(p,'utf8').replace(/^\uFEFF/,''));
+const gltf=require(require.resolve('gltf-validator',{paths:[__dirname,root,path.join(process.cwd(),'.scene-review/scale/gltf-test')]}));
+const sha=p=>crypto.createHash('sha256').update(p).digest('hex');
+const summary=read(path.join(dir,'export-report.json')),entry=read(path.join(root,'src/manifest.json')).entry;
+const app=sha(fs.readFileSync(path.join(root,'dist/campus.js')));
+const magic=fs.readFileSync(file);
+assert.equal(magic.readUInt32LE(0),0x46546c67);
+assert.equal(magic.readUInt32LE(8),magic.length);
+const digest=sha(magic),n=magic.readUInt32LE(12),doc=JSON.parse(magic.subarray(20,20+n)),bin=magic.subarray(28+n);
+assert.equal(app,summary.sceneSHA256);assert.equal(digest,summary.sha256);
+assert.equal(doc.asset.extras.sceneSHA256,app);assert.equal(doc.asset.extras.metresPerUnit,1);
+assert(fs.readFileSync(path.join(root,entry),'utf8').includes('data-scene-rev="'+app.slice(0,16)+'"'));
+const privateNames=doc.images.filter(t=>/^(?:视频局部|照片局部)/.test(t.name||'')).length;
+if(process.argv.includes('--public'))assert.equal(privateNames,0);
+const meshNodes=doc.nodes.filter(o=>o.mesh!==undefined);
+const index=new Map();
+for(const o of meshNodes){
+ const key=o.name.replace(/__\d+$/,'');
+ if(!index.has(key))index.set(key,[]);index.get(key).push(o);
+}
+const round=x=>Math.round(x*100000)/100000,xyz=p=>p.toArray().map(round),near=(a,b,e=.0005)=>assert(Math.abs(a-b)<e,a+' vs '+b);
+const rows={},tops={},identities={};
+function sample(k,count,yaw=0){
+ const nodes=index.get(k)||[];assert.equal(nodes.length,count,k);
+ const a=yaw*Math.PI/180,c=Math.cos(a),s=Math.sin(a),points=[];
+ const boxes=[];
+ for(const o of nodes){
+   const m=new T.Matrix4().compose(new T.Vector3(...o.translation),new T.Quaternion(...o.rotation),new T.Vector3(...o.scale));
+   const bounds=new T.Box3(),local=new T.Box3(),v=new T.Vector3();
+   const verts=[];
+   for(const p of doc.meshes[o.mesh].primitives){
+     const a=doc.accessors[p.attributes.POSITION],bv=doc.bufferViews[a.bufferView];
+     assert.equal(a.componentType,5126);
+     for(let j=0;j<a.count;j++){
+       const q=(bv.byteOffset||0)+(a.byteOffset||0)+j*(bv.byteStride||12);
+       v.set(bin.readFloatLE(q),bin.readFloatLE(q+4),bin.readFloatLE(q+8)).applyMatrix4(m);
+       bounds.expandByPoint(v);local.expandByPoint(new T.Vector3(v.x*c-v.z*s,v.y,v.x*s+v.z*c));
+       verts.push([v.x,v.y,v.z].map(x=>Math.round(x*1000)).join(','));
+     }
+   }
+   assert(!bounds.isEmpty());
+   points.push(sha(verts.sort().join(' ')));
+   boxes.push({lo:xyz(bounds.min),hi:xyz(bounds.max),center:xyz(bounds.getCenter(new T.Vector3())),size:xyz(local.getSize(new T.Vector3()))});
+ }
+ rows[k]=count;
+ if(count)identities[k]=sha(points.sort().join(' '));
+ return boxes;
+}
+for(const k of ['内院西端上半跑实体踏步','内院西端下半跑实体踏步','二排南侧楼梯踏步','西端楼梯弧形红砖栏板',
+ '内院西端楼梯斜跑底板','内院西端楼梯半层休息平台','西端两跑之间的梯井隔墙','西端弧台折角白柱',
+ '小学部场边缓坡','小学部坡边横杆','小学部坡道立柱','小学部缓坡引导栏'])sample(k,0);
+const order=(a,b)=>a.hi[1]-b.hi[1];
+const floors=sample('临街连廊整层通板',7,-2.8).sort(order);
+tops.levels=floors.map(o=>o.hi[1]);
+const nominal=privateNames?[2.035,5.05,8.41,11.77,15.13,18.49,21.85]:[2.035,5.05,8.4083333,11.7666667,15.125,18.4833333,21.8416667];
+nominal.forEach((h,i)=>near(tops.levels[i],h));
+sample('中央连廊西侧梯踏步',120,-2.8);
+for(const s of ['上','下'])sample('内院东端'+s+'半跑实体踏步',66,-2.8);
+const cloth=sample('内院走廊红色励志横幅',10,-2.8);
+tops.cloth=cloth.map(o=>[o.size[0],o.size[1],...o.center]);
+assert.equal(cloth.filter(o=>Math.abs(o.size[0]-22.65)<.01).length,5);
+assert.equal(cloth.filter(o=>Math.abs(o.size[0]-24.65)<.01).length,5);
+sample('高三内院横幅系带',75);
+const plate=sample('校名石整板背衬',1)[0];
+sample('石牌分板与刻槽',25);sample('石牌近黑基脚',1);
+tops.lettering=[];
+for(const w of '潮阳实验学校'){
+ const parts=sample('校名阴刻金字·'+w,w==='学'?2:1);
+ const g={center:[0,1,2].map(i=>round((Math.min(...parts.map(b=>b.lo[i]))+Math.max(...parts.map(b=>b.hi[i])))*.5))};
+ assert(g.center[0]<plate.center[0]);
+ tops.lettering.push(g.center);
+}
+for(let i=1;i<tops.lettering.length;i++)assert(tops.lettering[i][2]>tops.lettering[i-1][2]);
+const corner=sample('小路转角直下操场踏步',27).sort(order);
+for(let i=0;i<corner.length;i++){
+ const e=corner[i];near(e.hi[1],-4.945+(i+1)*3.425/27);near(e.center[2],46.58);
+ near(e.size[2],3.38);near(e.size[0],i?.269:.46);
+}
+sample('小路直梯白色斜栏板',2);const coping=sample('转角斜栏板浅色压顶',2).sort((a,b)=>a.center[2]-b.center[2]);
+tops.spur={high:[corner.at(-1).hi[0],corner.at(-1).hi[1],corner.at(-1).center[2]],foot:[corner[0].lo[0],-4.945,corner[0].center[2]],lastTreadTop:corner[0].hi[1],clear:round(coping[1].lo[2]-coping[0].hi[2]),full:round(coping[1].hi[2]-coping[0].lo[2])};
+near(tops.spur.clear,3.188);near(tops.spur.full,3.572);near(corner[0].lo[0],-111.854);near(corner.at(-1).hi[0],-104.40);
+sample('直梯前架空折梁方柱',3);
+sample('体育馆广场宽阶',8);
+sample('校门至体育馆和红跑道连续铺地',1);
+const short=sample('馆右下行短坡铺装',1,7.3-90)[0];
+tops.slope={head:short.hi[1],foot:short.lo[1],gradeDifference:round(short.hi[1]-short.lo[1])};near(tops.slope.gradeDifference,.35);
+const curb=sample('圆池白石基座',1,7.3-90)[0];
+near(curb.size[0],16.86);near(curb.size[2],16.86);
+sample('年级门厅进深平台',1);sample('小学部门柱圆身',2);
+const posts=sample('校门铜质雕花球芯',2);
+const plan=(p,q)=>Math.hypot(p[0]-q[0],p[2]-q[2]);near(plan(...posts.map(p=>p.center)),8.74);
+sample('四五六年级人字门额',1);sample('校门中轴铺石',1);
+sample('门外侧铁格短栏',4);
+sample('体育馆侧彩绘',1);sample('馆右斜边白石压条',1);
+for(const [k,cnt] of [['小学部北梯上段踏步',20],['小学部南梯上段踏步',21],['小学部北梯下段踏步',32],['小学部南梯下段踏步',31],
+ ['小学部北梯落地段踏步',28],['小学部南梯落地段踏步',28],['西场侧梯踏步',42],['夹层入口宽阶',18]])sample(k,cnt);
+(async()=>{
+ const report=await gltf.validateBytes(new Uint8Array(magic.buffer,magic.byteOffset,magic.byteLength),{uri:'campus.glb',maxIssues:0});
+ const {messages,...counts}=report.issues;
+ const data={sha256:digest,app,nodes:doc.nodes.length,triangles:report.info.totalTriangleCount,privateNames,rows,tops,identities,counts};
+ if(counts.numErrors||counts.numWarnings){
+   console.error(messages.filter(m=>m.severity<2).slice(0,4));process.exitCode=1;
+ }
+ if(process.argv[4]&&!process.argv[4].startsWith('--'))fs.writeFileSync(process.argv[4],JSON.stringify(data,null,1)+'\n');
+ console.log('GLB',digest.slice(0,16),JSON.stringify(counts));
+ assert(!counts.truncated);assert.equal(counts.numErrors,0);assert.equal(counts.numWarnings,0);
+})().catch(e=>{console.error(e);process.exitCode=1;});
