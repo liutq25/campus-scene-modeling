@@ -8125,7 +8125,7 @@ addLampPost(70, -40, 6);
   scene.add(ring);
 
   const spots = [
-    [-168, -75.2, PRIMARY_APPROACH.y0], [-150, 60], [-118, 44], [60, -64], [87, 96],
+    [-169.16, -88.81, PRIMARY_APPROACH.y0], [-150, 60], [-118, 44], [60, -64], [87, 96],
     [-64.22, 131.8, -5.28], [118, 132], [82, -130], [-132, -114], [104, -132]
   ];
   const n = spots.length;
@@ -8920,8 +8920,28 @@ function buildSchoolInscription(parent){
       const zz=side*(depth/2-4.4);
       const balcony=name==='西侧内院'&&side<0;
       const depthEnd=balcony?len-4.2:len;
-      campusBox(g,'回形楼南北两翼',(depthEnd-len)/2,8.5,zz,depthEnd,17,8.8,
-        [balcony?shadow:endMat,endMat,roof,stone,facade,facade]);
+      const frontBox=[balcony?shadow:endMat,endMat,roof,stone,facade,facade];
+      if(!balcony){
+        campusBox(g,'回形楼南北两翼',(depthEnd-len)/2,8.5,zz,depthEnd,17,8.8,frontBox);
+      }else{
+        // 按 10.mp4 9.47 秒门厅与竖向白缝分段。只在朝馆首层掏出约 3 m 深的门廊，
+        // 保留上层原轮廓和窗材质坐标，后方看不清的室内在深色内墙处截止。
+        const left=-len/2,right=left+depthEnd,axis=13.84;
+        const segment=(x0,x1,y0,y1,z1,z2,materials=frontBox)=>{
+          const m=campusBox(g,'回形楼临路保留墙体',(x0+x1)/2,(y0+y1)/2,(z1+z2)/2,x1-x0,y1-y0,z2-z1,materials);
+          const uv=m.geometry.attributes.uv,pt=m.geometry.attributes.position;
+          for(let i=0;i<uv.count;i++){
+            const f=i>>2;
+            const coord=pt.getX(i)+m.position.x;
+            const u=f===5?(right-coord)/depthEnd:f===4?(coord-left)/depthEnd:uv.getX(i);
+            uv.setXY(i,u,(pt.getY(i)+m.position.y)/17);
+          }
+        };
+        segment(left,right,3.36,17,zz-4.4,zz+4.4);
+        segment(left,axis-6.02,0,3.36,zz-4.4,zz+4.4);
+        segment(axis+6.02,right,0,3.36,zz-4.4,zz+4.4);
+        segment(axis-6.02,axis+6.02,0,3.36,zz-1.46,zz+4.4,shadow);
+      }
       if(balcony){
         // 00:10 与 00:12，架空场北侧端头有敞开的折廊，栏板随转角回到房间。
         const x=len*.5,voidX=x-2.08;
@@ -9467,7 +9487,7 @@ const primaryApproach=(()=>{
     const [u,v]=edging[i];
     bud('分流岛低绿篱',u*.82+2.973,.74+y0,v*.82+3.025,.612,.502,.583,shortHedge[i%5]);
   }
-  const trib=[[13.28,34.49],[13.65,32.76],[14.79,31.93],[17.01,31.88],[18.43,33.79],
+  const trib=[[13.28,34.49],[13.65,33.16],[14.79,32.73],[17.01,34.07],[18.43,36.33],
      [18.66,69.71],[17.34,71.18],[14.22,71.42],[13.21,69.52]];
   raised('右侧校道连续树池',trib,-.048,.125,sod);
   band('门厅外树池路缘',trib,.131,.009,.175,edge,true);
@@ -9538,6 +9558,95 @@ const primaryApproach=(()=>{
     box('侧棚细白柱',u,atGate+1.21,v,.077,2.42,.077,ivory);
   box('校门小棚浅檐',7.296,atGate+2.462,73.36,3.998,.115,2.758,cap);
   box('门棚侧挡板',8.809,atGate+.935,73.36,.08,1.831,2.112,postTone);
+  // 10 号片 9.47，入口正面是通路。中间孤植树与成排树不连成一堵墙。
+  tr('年级厅左手植树穴',1.26,1.26,.157,22.61,y0+.066,22.44,edge);
+  tr('年级厅左手绿岛树圈',1.14,1.14,.156,22.61,y0+.138,22.44,sod);
+  // 朝向体育馆的年级门厅。10.mp4 9.03–10.13 秒可辨四五六年级门廊、短阶与三角门楣。
+  // 相机与馆宽联合反投，门厅沿墙轴距 31.2±2 m。阶数据浅色平行边估 2 级，室内未知。
+  const [doorU,doorV]=[26.454,31.219];
+  const entrance=new THREE.Group();entrance.name='四五六年级临馆入口';
+  entrance.position.set(doorU,y0,doorV);entrance.rotation.y=-PI/2-.8*PI/180;group.add(entrance);
+  const vestibule=(n,x,y,z,w,h,d,m)=>campusBox(entrance,n,x,y,z,w,h,d,m);
+  const kicker=(n,a,b,size,m)=>campusBeam(entrance,n,a,b,size,m);
+  const umber=paint(0x86483d),charcoal=paint(0x3a4047),redSkirt=paint(0x9e5d50);
+  // 两级踏台一直延伸至可见内墙，保留侧柱之间的通行缝。
+  vestibule('年级门厅低阶',0,.073,1.836,8.732,.146,.485,slate).userData.flightTread=true;
+  vestibule('年级门厅高阶',0,.145,1.371,8.498,.29,.47,base).userData.flightTread=true;
+  vestibule('年级门厅进深平台',0,.145,-.89,11.98,.29,4.08,edge).userData.flightTread=true;
+  vestibule('门厅顶层低梁',0,3.121,.267,12.21,.469,.82,plaster);
+  vestibule('门厅檐下吊顶',0,3.209,.438,7.431,.218,1.862,plaster);
+  for(const s of [-1,1]){
+    vestibule('年级门厅对联方柱',s*3.472,1.686,1.06,.492,2.893,.56,ivory);
+    vestibule('年级入口方柱脚',s*3.472,.358,1.06,.539,.289,.602,ashlar);
+    vestibule('年级门廊侧柱',s*5.881,1.649,.35,.382,3.29,.484,plaster);
+    vestibule('年级檐下侧面墙',s*5.971,1.712,-1.115,.136,3.19,2.411,slate);
+    kicker('白石三角檐斜边',[s*3.79,3.275,1.516],[0,4.662,1.516],.191,ivory);
+    kicker('门头石线脚内沿',[s*3.61,3.241,1.522],[0,4.512,1.522],.066,edge);
+  }
+  const monogram=new THREE.Shape([new THREE.Vector2(-3.83,3.21),new THREE.Vector2(0,4.63),new THREE.Vector2(3.83,3.21)]);
+  const capstone=new THREE.Mesh(new THREE.ExtrudeGeometry(monogram,{bevelEnabled:false,depth:1.46}),plaster);
+  capstone.position.z=.014;capstone.name='四五六年级人字门额';entrance.add(capstone);
+  vestibule('年级入口檐边石',0,3.121,1.429,7.812,.187,.223,cap);
+  const words=(parent,n,str,u,y,v,w,h,rot,ink,vertical=false)=>{
+    const tex=makeTex(vertical?128:768,vertical?768:128,(g,a,b)=>{
+      g.clearRect(0,0,a,b);g.font='bold 100px "KaiTi","SimSun",serif';
+      g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';
+      [...str].forEach((c,i)=>g.fillText(c,vertical?a/2:a*(i+.5)/str.length,vertical?b*(i+.5)/str.length:b/2));
+    });
+    const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,alphaTest:.28}));
+    o.name=n;o.position.set(u,y,v);o.rotation.y=rot;parent.add(spare(o));
+  };
+  words(entrance,'门楣年级字','四五六年级',0,3.539,1.552,4.284,.498,0,'#3f352f');
+  // 门厅背景为深色同心弧线板，保留弧形分格与浅边，海报及具体小字无可靠读数。
+  vestibule('门厅深处展板墙',0,1.518,-2.845,5.96,2.578,.145,blue);
+  for(const s of [-1,1]){
+    vestibule('入口深处玻璃分格',4.34*s,1.53,-2.798,2.54,2.478,.081,charcoal);
+    vestibule('入口深处推拉框',4.34*s,1.53,-2.739,.061,2.478,.054,ivory);
+  }
+  for(const r of [1.14,1.69,1.802,2.12,2.37]){
+    const m=new THREE.Mesh(new THREE.TorusGeometry(r,r===1.69?.103:.046,5,40,PI),r===1.14?ashlar:chalk);
+    m.name='年级门厅同心半弧';m.position.set(0,.294,-2.717);entrance.add(m);
+  }
+  // 台阶外侧临路窗裙和白缝。覆盖范围限于入口旁三个面宽。
+  for(let j=1;j<=3;j++){
+    vestibule('临校道红砖窗裙',7.22,j*3.4+.343,.062,27.33,.761,.123,redSkirt);
+    vestibule('临校道白色分层线',7.22,j*3.4-.062,.094,27.33,.09,.118,cap);
+  }
+  for(let j=0;j<=6;j++){
+    vestibule('靠门厅竖向分格',-6.2+j*4.469,8.48,.108,.334,16.9,.291,plaster);
+  }
+  vestibule('实验楼白色竖带',-12.158,8.45,.167,4.388,16.93,.526,plaster);
+  words(entrance,'实验楼竖题','实验楼',-12.158,11.015,.434,1.3,4.176,0,'#5d412d',true);
+  batchStaticBoxes(entrance);
+  // 左侧红砖校道与贴墙篮球架。10.mp4 10.17–11.27，16.mp4 14.73、22.87。
+  // 不沿墙推演更多篮架；只在能与校门和馆面同时配准的这一面建一组。
+  const wing=new THREE.Group();wing.name='图书馆外侧红砖校道';
+  wing.position.set(A.local(-212,-91)[0],grade(46),A.local(-212,-91)[1]);
+  wing.rotation.y=PI/2-2.30*PI/180;group.add(wing);
+  const wbox=(n,x,y,z,w,h,d,m)=>campusBox(wing,n,x,y,z,w,h,d,m);
+  const brickBase=paint(0x894238),pewter=paint(0x879399);
+  wbox('校道红墙饰面',-15.9,2.03,8.311,21.68,4.26,.122,brickBase);
+  for(let j=0;j<22;j++)wbox('红墙砖缝',-15.9,.045+.192*j,8.389,21.68,.013,.041,redSkirt);
+  for(const k of [-25.02,-20.56,-16.1,-11.64,-7.18]){
+    wbox('红墙球架后格窗',k,1.623,8.423,2.56,1.788,.106,charcoal);
+    for(const j of [-1,0,1])wbox('球架后格窗横框',k,1.623+.884*j,8.484,2.62,.041,.044,ivory);
+    for(let j=0;j<12;j++)wbox('球架后格窗竖框',k-1.27+.23*j,1.623,8.502,.038,1.804,.039,pewter);
+    wbox('砖墙深色竖缝',k-1.647,2.096,8.428,.118,4.303,.118,umber);
+  }
+  const poleX=-9.41;
+  wbox('侧道蓝色篮球架立管',poleX,1.692,9.42,.233,3.216,.242,blue);
+  wbox('侧道蓝色篮球架挑臂',poleX,3.306,10.634,.204,.179,2.612,blue);
+  for(const s of [-1,1])campusBeam(wing,'侧道篮架斜撑',[poleX,2.65,9.42],[poleX+s*.633,3.324,11.78],.093,blue);
+  wbox('红墙篮板',poleX,3.557,11.949,1.803,1.059,.079,paint(0x47757c));
+  for(const s of [-1,1]){
+    wbox('侧篮板竖边',poleX+s*.874,3.557,11.996,.036,1.079,.034,chalk);
+    wbox('侧篮板横边',poleX,3.557+s*.518,11.996,1.798,.04,.034,chalk);
+    wbox('侧篮板内线',poleX+.292*s,3.376,12.012,.046,.468,.025,ivory);
+    wbox('侧篮板内线',poleX,3.376+.234*s,12.012,.606,.046,.025,ivory);
+  }
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.229,.024,7,18),brick);
+  rim.name='侧道篮圈';rim.rotation.x=-PI/2;rim.position.set(poleX,3.05,12.253);wing.add(rim);
+  batchStaticBoxes(wing);
   // 灌木及入口构件
   // 场馆侧墙根
   const vec=(u,v)=>new THREE.Vector3(...at(u,v));
@@ -10977,7 +11086,13 @@ const treeList = [
   [-72, 118, 1.20], [80, 110, 1.10],
   // 北侧抬高喷泉平台上的树
   [-32, -113, 1.10], [25, -113, 1.10], [-35, -88, 1.05],
-  [30, -88, 1.05], [10, -86, 1.00], [48, -110, 1.05]
+  [30, -88, 1.05], [10, -86, 1.00], [48, -110, 1.05],
+  ...[-236,-230,-224,-219].map((x,i)=>[x,-76.18-.83*i,1.16+.14*(i%2)]),
+  ...[[-201,-78.37,1.11],[-195,-78.3,1.34],[-188.6,-80.07,1.21],[-182.37,-86.34,1.1],[-174.54,-86.71,1.39]],
+  // 8 号片球门轴右侧为连续乔木带，左侧透过棕榈仍可看到贴墙球架。
+  ...[[16.91,16.25,1.01],[22.61,22.44,1.39],[16.9,40.46,1.24],[-19.68,16.14,.99],
+      ...[41.91,45.86,49.86,53.94,57.84,62.14,65.91,69.91].map((v,i)=>[15.75+i%2*1.45,v,1.17+.144*Math.cos(i)])]
+    .map(([u,v,s])=>[...PRIMARY_APPROACH.world(u,v),s,PRIMARY_APPROACH.grade(v)]),
 ].filter(([x,z])=>!(x>=-90&&x<=70&&z>=-120&&z<=-82)&&!(x> -97&&x< -55&&z>51));
 
 {

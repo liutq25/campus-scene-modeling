@@ -162,8 +162,28 @@
       const zz=side*(depth/2-4.4);
       const balcony=name==='西侧内院'&&side<0;
       const depthEnd=balcony?len-4.2:len;
-      campusBox(g,'回形楼南北两翼',(depthEnd-len)/2,8.5,zz,depthEnd,17,8.8,
-        [balcony?shadow:endMat,endMat,roof,stone,facade,facade]);
+      const frontBox=[balcony?shadow:endMat,endMat,roof,stone,facade,facade];
+      if(!balcony){
+        campusBox(g,'回形楼南北两翼',(depthEnd-len)/2,8.5,zz,depthEnd,17,8.8,frontBox);
+      }else{
+        // 按 10.mp4 9.47 秒门厅与竖向白缝分段。只在朝馆首层掏出约 3 m 深的门廊，
+        // 保留上层原轮廓和窗材质坐标，后方看不清的室内在深色内墙处截止。
+        const left=-len/2,right=left+depthEnd,axis=13.84;
+        const segment=(x0,x1,y0,y1,z1,z2,materials=frontBox)=>{
+          const m=campusBox(g,'回形楼临路保留墙体',(x0+x1)/2,(y0+y1)/2,(z1+z2)/2,x1-x0,y1-y0,z2-z1,materials);
+          const uv=m.geometry.attributes.uv,pt=m.geometry.attributes.position;
+          for(let i=0;i<uv.count;i++){
+            const f=i>>2;
+            const coord=pt.getX(i)+m.position.x;
+            const u=f===5?(right-coord)/depthEnd:f===4?(coord-left)/depthEnd:uv.getX(i);
+            uv.setXY(i,u,(pt.getY(i)+m.position.y)/17);
+          }
+        };
+        segment(left,right,3.36,17,zz-4.4,zz+4.4);
+        segment(left,axis-6.02,0,3.36,zz-4.4,zz+4.4);
+        segment(axis+6.02,right,0,3.36,zz-4.4,zz+4.4);
+        segment(axis-6.02,axis+6.02,0,3.36,zz-1.46,zz+4.4,shadow);
+      }
       if(balcony){
         // 00:10 与 00:12，架空场北侧端头有敞开的折廊，栏板随转角回到房间。
         const x=len*.5,voidX=x-2.08;
