@@ -377,6 +377,18 @@ const windSchoolWalk=(()=>{
     }
   }
   cheek(lip0,lip1,2.058,.865);
+  // 10.mp4 6.90 秒能看到斜板前的两根柱及交接的白梁。9.mp4 57.53 秒
+  // 从另一侧确认梁在踏面之前转折，向蓝牌一侧收头。只补可辨的外缘，不虚构上层通路。
+  // 柱脚由场地反投，东北柱外移至斜板外，坐标误差约 0.6–1 m。
+  const elbow=[-111.035,44.21],postA=[-106.435,44.51],postB=[elbow[0],48.776];
+  const lowA=.865+(-.47-.865)*(postA[0]-lip1[0])/(elbow[0]-lip1[0]);
+  cheek(lip1,elbow,.865,-.47);
+  cheek(elbow,postB,-.47,-.41);
+  for(const [p,h] of [[postA,lowA],[elbow,-.47],[postB,-.41]]){
+    const [x,v]=p,head=h-.125;
+    box('直梯前架空折梁方柱',x,(P.paving+head)*.5,v,.478,head-P.paving,.462,post);
+  }
+  box('直梯折梁端头立杆',postB[0],1.709,postB[1],.065,.813,.065,rail);
   // 顶板以下的跨口底缘不能切断新直梯，折坡段沿两侧墙垛收头。
   cheek(lip1,[lip1[0],b+.10],.865,.865);
   // 在洞口外垛竖直收边，不能用一块陡斜板压进过梁。

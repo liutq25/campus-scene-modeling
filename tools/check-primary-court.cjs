@@ -116,6 +116,25 @@ for(const side of [-1,1])for(const offset of [.04,.095,.155,.20]){
  const high=V(x,corner.bottom+corner.stepH,z);
  follow('直梯彩阶侧向 '+side+' '+offset,[low,high],1,2.2);
 }
+// 两根正面柱必须挡人，彩阶上端与底部横穿路线另验。
+// 梁下净空以实际网格顶/底面反向射线核对，不能只取模型传入的标高。
+for(const [x,z] of [[-106.435,44.51],[-111.035,44.21]]){
+ bump('直梯前方柱 '+x,V(x,corner.bottom,z-1.6),V(x,corner.bottom,z+.65));
+}
+follow('直梯白梁前通道',[V(-102.82,corner.bottom,43.42),V(-112.87,corner.bottom,43.42)],0,2.75);
+const underRail=[];
+get('windSchoolWalk').group.traverse(o=>{
+ if(o.isMesh&&(o.name==='小学部斜连廊下挂边梁'||o.userData.parts?.some(p=>p.name==='小学部斜连廊下挂边梁')))underRail.push(o);
+});
+let minClear=Infinity;
+for(const dz of [-1,0,1]){
+ const x=-111.035,z=corner.z+dz,y=world.support(x,z,-3.3,corner.bottom-.05);
+ const hits=new T.Raycaster(V(x,y+.01,z),V(0,1,0),0,6).intersectObjects(underRail,false);
+ assert(Number.isFinite(y)&&hits.length>0,'楼梯或梁底缺失');
+ minClear=Math.min(minClear,hits[0].point.y-y);
+}
+assert(minClear>2.2&&minClear<4.5);
+report.stairClearance=minClear;
 for(const x of [-103.14,-104.58,-105.88]){
  follow('直梯高侧穿底 '+x,[V(x,corner.bottom,44.13),V(x,corner.bottom,48.04)],0,2.4);
 }
