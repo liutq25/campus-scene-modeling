@@ -75,15 +75,15 @@ for(const [i,f]of main.entries()){
    }
  }
 }
-for(const z of [10.7,11.56,14.47,17.4,19.48]){
-  const p=toWorld(-20.6,y,z),edge=toWorld(-22.23,y,z);
+for(const z of [7.42,8.38,9.38,13.85,15.50]){
+  const p=toWorld(-17.15,y,z),edge=toWorld(-18.78,y,z);
   push('入口侧墙 Z='+z,p,edge,p.distanceTo(edge)-world.radius-.16,p.distanceTo(edge)-world.radius+.035);
 }
 for(const x of [-12.35,-11.95,-11.3,-10.5,-9.75,-9,-8.1,-7.2]){
   const p=toWorld(x,y,27.8),edge=toWorld(x,y,30.69);
   push('二排原梯口 X='+x,p,edge,p.distanceTo(edge)-world.radius-.045,p.distanceTo(edge)-world.radius+.02);
 }
-for(const offset of [-.8,0,.8])flat(entry.centerX+offset);
+for(const offset of [-.8,0,.8])flat(entry.centerX+.62+offset);
 assert.equal(report.barriers.length,85);assert.equal(report.routes.length,3);
 if(process.argv[3])fs.writeFileSync(process.argv[3],JSON.stringify(report,null,1)+'\n');
 console.log('护栏与墙面',report.barriers.length,'中轴往返',report.routes.length,'问题',report.issues.length);

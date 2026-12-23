@@ -20,29 +20,29 @@ function itinerary(start){
   add(body.position,'gate',d(-18,-9));
   add(d(-18,-17.3),'door',d(-18,6));
   add(d(-18,1.87),'axis',d(-18,16));
-  add(d(-18,10.74),'approach',d(-23,13));
-  add(d(-18,13),'jamb',d(-27.45,13),.018);
- }else add(body.position,'start',d(-27,13));
- add(d(-23.33,13));
+   add(d(-17.15,3.81),'approach',d(-17.15,11.53));
+   add(d(-17.15,11.53),'jamb',d(-24.78,11.53),.018);
+ }else add(body.position,'start',d(-24.78,11.53));
+ add(d(-19.79,11.53));
  const n=start==='senior'?6:1;
  for(let i=0;i<n;i++){
-  const a=c[i*2],b=c[i*2+1],m=a.end[1],t=b.end[1],q=i===0||i===5;
-  add(d(-28.2,13,m),q?'half-'+i:'',d(-28.2,15.48,m),-.32);
-  add(d(-28.2,15.48,m),q?'turn-'+i:'',d(-22,15.48,t),.107);
-  add(d(-23.33,15.48,t));
-  add(d(-20.3,15.48,t),q?'join-'+i:'',d(-16,21,t));
-  add(d(-20.3,13,t),q?'level-'+i:'',d(-26.5,13,t));
-  if(i!==n-1)add(d(-23.33,13,t));
+   const a=c[i*2],b=c[i*2+1],m=a.end[1],t=b.end[1],q=i===0||i===5;
+   add(d(-24.785,11.53,m),q?'half-'+i:'',d(-24.785,9.05,m),-.32);
+   add(d(-24.785,9.05,m),q?'turn-'+i:'',d(-19.79,9.05,t),.107);
+   add(d(-19.79,9.05,t));
+   add(d(-17.15,9.05,t),q?'join-'+i:'',d(-16,21,t));
+   add(d(-17.15,11.53,t),q?'level-'+i:'',d(-24.78,11.53,t));
+   if(i!==n-1)add(d(-19.79,11.53,t));
  }
  const steps=dest.concat(dest.slice(0,-1).reverse().map(({p})=>({p})));
  if(start==='senior'){
    const entry=steps.splice(steps.length-4,4);
-   add(d(-18,21.86),'through',d(-18,31));
+   add(d(-17.15,21.86),'through',d(-18,31));
    add(d(-18,26.17),'rear',d(6,26.17));
    add(d(-11.952,26.17),'wall',d(-11.952,30.8));
    add(d(-11.952,29.16),'flat',d(-11.952,30.8));
    const last=dest.slice(-4);
-   steps.push(...last,...last.slice(0,-1).reverse().map(({p})=>({p})),{p:d(-18,13).toArray()},...entry);
+   steps.push(...last,...last.slice(0,-1).reverse().map(({p})=>({p})),{p:d(-17.15,11.53).toArray()},...entry);
  }
  return {steps,arc:start==='senior'?e.steps:0,count:n*20};
 }

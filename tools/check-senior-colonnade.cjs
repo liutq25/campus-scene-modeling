@@ -60,11 +60,17 @@ record('高三首层与二排走廊全联通且无下沉隧道侧墙阻挡',()=>
   assert(Math.abs(body.position.y-floorY)<.05,JSON.stringify(cross));
   const eastWalk=reaches(body,46.8,2.0),toSecondRow=reaches(body,46.8,26.3),corridor=reaches(body,-18,26.3);
   assert(Math.abs(body.position.y-floorY)<.05,JSON.stringify({eastWalk,toSecondRow,corridor}));
-  const directBridge=bodyAt(-18,floorY,2.0),toCenterBridge=reaches(directBridge,-18,13.5);
+  const directBridge=bodyAt(-17.15,floorY,2.0),toCenterBridge=reaches(directBridge,-17.15,11.53);
   assert(Math.abs(directBridge.position.y-floorY)<.05,JSON.stringify(toCenterBridge));
-  const rightIntoStair=reaches(directBridge,-26.0,13.5);
-  assert(rightIntoStair.high>floorY+.8,JSON.stringify(rightIntoStair));
-  const backToBridge=reaches(directBridge,-18,13.5),toJunction=reaches(directBridge,-18,26.3);
+  const westEdge=reaches(directBridge,-18,11.53);
+  const alongEdge=reaches(directBridge,-18,8.50);
+  const backToDoor=reaches(directBridge,-18,11.53);
+  const door=reaches(directBridge,-19.78,11.53);
+  for(const p of [westEdge,alongEdge,backToDoor,door])
+    assert(Math.abs(p.high-floorY)<.05&&Math.abs(p.low-floorY)<.05,JSON.stringify(p));
+  const rightIntoStair=reaches(directBridge,-22.55,11.53);
+  assert(rightIntoStair.high>floorY+.8&&rightIntoStair.high<floorY+1.2,JSON.stringify(rightIntoStair));
+  const backToBridge=reaches(directBridge,-17.15,11.53),toJunction=reaches(directBridge,-17.15,26.3);
   assert(Math.abs(directBridge.position.y-floorY)<.05,JSON.stringify({backToBridge,toJunction}));
   return {cross,eastWalk,toSecondRow,corridor,toCenterBridge,toJunction,rightIntoStair};
 });
@@ -75,7 +81,7 @@ record('二排一楼走廊东端拐角可左右双向通行且左转经花坛边
   assert(Math.abs(body.position.y-floorY)<.05,JSON.stringify(local(body.position)));
   return {toEnd,rightTurn,backCenter,leftTurn,alongGarden,toClinic,gardenExit,clinicHall};
 });
-const out=path.join(root,'.scene-review/senior-colonnade');fs.mkdirSync(out,{recursive:true});
+const out=path.resolve(process.argv[3]||path.join(root,'.scene-review/senior-colonnade'));fs.mkdirSync(out,{recursive:true});
 const report={allPassed:results.every(r=>r.pass),columnCount:columns.length,floorY,collision:world.stats,results};
 fs.writeFileSync(path.join(out,'walking-checks.json'),JSON.stringify(report,null,2));
 if(!report.allPassed)process.exitCode=1;

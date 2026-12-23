@@ -12,14 +12,25 @@ scene.traverse(o=>{
  for(const p of (o.userData.parts||[o])){if(p.name){counts[p.name]=(counts[p.name]||0)+1;parts.push(p.name);}}
 });
 assert.equal(C.groundY,E.landingY);
-assert.equal(E.centerX,(C.bridgeX0+C.bridgeX1)/2);
+// 两跑按俯视标注挪到圆厅后的真实开间，入口中轴仍须位于穿院走道内。
+assert(E.centerX>C.bridgeX0+.6&&E.centerX<C.bridgeX1-.6);
+assert.equal(C.stairX1,-19.15);assert.equal(C.stairX0,-25.75);
 assert.equal(C.stairX1,C.bridgeX0);
 assert.equal(counts['中央连廊西侧梯踏步'],120);
 assert.equal(counts['西侧主楼梯层间平台'],6);
 assert.equal(counts['西侧主楼梯半层休息平台'],6);
 assert.equal(counts['二排一楼内侧实墙'],11);
 assert(!parts.some(n=>/二排南侧楼梯|二排梯井|二排楼梯口安全出口牌|二排南梯/.test(n)));
-assert(!stairs.flights.find(t=>t.id==='senior-back'));
+assert.deepEqual([...new Set(stairs.flights.map(t=>t.id).filter(n=>n.startsWith('senior-')))].sort(),['senior-center','senior-east']);
+for(const id of ['senior-center','senior-east']){
+ const runs=stairs.flights.filter(t=>t.id===id);
+ assert.equal(runs.length,12);
+ for(let i=0;i<runs.length;i+=2){
+  const [a,b]=runs.slice(i,i+2);
+  assert(a.start[0]>a.end[0]&&b.start[0]<b.end[0]&&a.start[2]>b.start[2]);
+  assert.equal(a.end[1],b.start[1]);
+ }
+}
 assert.equal(stairsAt.length,12);
 const app=createHash('sha256').update(fs.readFileSync(path.join(root,'dist/campus.js'))).digest('hex');
 const report={app,entrance:E.centerX,height:E.landingY,observed:{},samples:0,issues:[],checks:[]};
@@ -59,12 +70,12 @@ function pathTest(label,nodes,steps){
 }
 const y=E.landingY;
 for(const offset of [0,.18,-.18]){
- const pts=[s(E.centerX,y,1.85),s(E.centerX,y,13+offset),s(-23.32,y,13+offset)];
+ const near=-19.79,turn=-24.785,corridor=-17.15,first=11.53+offset,last=9.05+offset;
+ const pts=[s(E.centerX,y,1.85),s(corridor,y,2.42),s(corridor,y,first),s(near,y,first)];
  for(let j=0;j<6;j++){
   const a=stairsAt[2*j],b=stairsAt[2*j+1],m=a.end[1],t=b.end[1];
-  pts.push(s(-28.2,m,13+offset),s(-28.2,m,15.48+offset),s(-23.33,t,15.48+offset),
-    s(-20.3,t,15.48+offset),s(-20.3,t,13+offset));
-  if(j!==5)pts.push(s(-23.33,t,13+offset));
+  pts.push(s(turn,m,first),s(turn,m,last),s(near,t,last),s(corridor,t,last),s(corridor,t,first));
+  if(j!==5)pts.push(s(near,t,first));
  }
  pathTest('中轴至屋面 '+offset,pts,120);
 }
