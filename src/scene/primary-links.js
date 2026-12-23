@@ -209,7 +209,14 @@ const primaryLinks=(()=>{
     box(name+'底层封边',west,west+.14,ground,hall+.13,split,deck,concrete);
     // 31 号 3.8 秒能透视到梯板背面。梯下凹位有铺装，外侧仅端部实墙。
     box(name+'梯下铺装',west+.03,inside+1.46,hall-.146,hall,split,deck,windPaint(0x92b1ad,'concrete'));
-    box(name+'梯下封边',west+.01,west+.13,hall,1.79,split,deck,tile);
+    // 逐级侧推校验中，水平 1.79 米墙帽会从低端穿出踏面。按真实斜底把封边收在板下。
+    const pitch=(half-hall)/(deck-split),height=1.79;
+    const cut=split+(half-height-.34)/pitch,tip=deck-.34/pitch;
+    const skirt=new THREE.ExtrudeGeometry(new THREE.Shape([[split,hall],[tip,hall],[cut,height],[split,height]]
+      .map(([z,h])=>new THREE.Vector2(-z,h))),{depth:.12,steps:1,bevelEnabled:false});
+    skirt.rotateY(Math.PI/2);
+    const panel=new THREE.Mesh(skirt,tile);panel.name=name+'梯下封边';panel.position.x=west+.01;
+    panel.userData.noSupport=true;group.add(panel);
     box(name+'梯底踢脚',east-.055,east+.066,hall,hall+.19,split,deck,tile).userData.noSupport=true;
     box(name+'梯底端柱',east-.17,east+.08,hall,half,split-.124,split+.124,tile);
     runMember(name+'深色斜底',center,split,deck,half-.341,hall-.341,span-.09,.11,concrete);
