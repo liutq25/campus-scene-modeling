@@ -113,6 +113,38 @@ function buildSchoolInscription(parent){
       }
     }
   }
+  // 1.mp4 18.9–21.6 秒从车道上方看，阶右枝叶遮住牌顶。A001 从低处可看清所有金字。
+  // 从既有树池主干分叉，枝端落在两条不同高度的视线之间，不增加新树或收窄人行道。
+  const wood=material(0x51443a,'宽阶树池侧枝');
+  const drift=(a,b,w)=>{
+    const obj=campusBeam(street,'校名牌上方垂枝',a,b,w,wood);
+    obj.userData.noCollision=true;
+  };
+  const foliageCore=material(0x264931,'阶侧乔木内冠');
+  const under=[-3.92,3.002,2.75];
+  drift(under,[-1.21,3.485,3.36],.147);
+  drift([-1.21,3.485,3.36],[1.292,2.993,3.41],.09);
+  drift([1.292,2.993,3.41],[2.42,2.64,3.96],.061);
+  for(const [x,y,z,r] of [[-3.46,2.462,3.44,1.11],[-2.413,2.252,3.93,1.056],
+      [-1.41,2.357,4.01,1.14],[-.49,2.26,4.13,1.17],[.54,2.265,4.08,1.126],[1.57,2.404,3.95,1.07],
+      [2.435,2.415,3.91,.996]]){
+    const m=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),foliageCore);
+    m.name='阶右大树低垂冠内层';m.position.set(x,y,z);m.scale.set(r*.92,r*.813,r*.758);
+    m.userData.noCollision=true;street.add(m);
+    for(let j=0;j<530;j++){
+      const q=rand()*Math.PI*2,bias=rand()*2-1,r0=r*(.84+.16*rand()),j0=Math.sqrt(1-bias*bias)*r0;
+      const u=Math.sin(q)*j0,v=bias*r0*.91,w=Math.cos(q)*j0*.831,flank=new THREE.Vector3(x+u,y+v,z+w);
+      for(let i=0;i<6;i++){
+        const ph=2.36*i+q;
+        c.setHex([0x325d35,0x416445,0x305336,0x25472b][(i+j)%4]);
+        d.set(u*.45+.54*Math.sin(ph),-.5+v*.45+.45*rand(),w*.56+.52*Math.cos(ph)).normalize();
+        lat.crossVectors(d,up).normalize().multiplyScalar(.021+.012*rand());
+        a.copy(flank).add(lat);b.copy(flank).sub(lat);
+        tip.copy(flank).addScaledVector(d,.096+.143*rand());tip.y-=.056;
+        vertex(a,.28);vertex(b,.32);vertex(tip,.48+rand()*.23);
+      }
+    }
+  }
   const leaves=new THREE.BufferGeometry();
   leaves.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
   leaves.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));leaves.computeVertexNormals();
