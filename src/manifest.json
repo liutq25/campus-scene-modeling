@@ -29,6 +29,7 @@
     "scene/primary-court.js",
     "scene/primary-links.js",
     "scene/wind-school-path.js",
+    "scene/primary-walk.js",
     "scene/trees.js",
     "scene/landscape.js",
     "scene/botanical-detail.js",

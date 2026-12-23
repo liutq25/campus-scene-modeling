@@ -23,9 +23,14 @@ function createFirstPersonController() {
   const starts={
     senior:[seniorWorldPoint(-18,.078,-29),seniorWorldPoint(-18,2.035,-14)],
     ...windSchoolWalk.starts,
-    ...primaryLinks.starts,
+    ...primaryWalk.starts,...primaryLinks.starts,
     'stair-center':[seniorWorldPoint(-19.92,SENIOR_ENTRY.landingY,13),seniorWorldPoint(-27.49,SENIOR_ENTRY.landingY,13)]
   };
+  if(walkStart?.options){
+    const block=document.createElement('optgroup');block.label='小学部场边与夹层 · 尺寸推估';
+    for(const [id,[label]]of Object.entries(primaryWalk.labels))block.appendChild(new Option(label,id));
+    walkStart.appendChild(block);
+  }
   if(walkStart?.options&&starts[location.hash.slice(1)])walkStart.value=location.hash.slice(1);
   function enter() {
     if(active){leave();return;}
@@ -38,7 +43,7 @@ function createFirstPersonController() {
       if(Number.isFinite(level))body.position.y=level;
       yaw=Math.atan2(origin.x-look.x,origin.z-look.z);
       pitch=({'wind-route':-.185,'wind-finish':-.067,'wind-lanes':-.01,'wind-court':.017,
-        'primary-north':-.31,'primary-south':-.31,'primary-gate':-.41,'primary-ramp':-.19,'stair-center':.037})[walkStart.value]??0;
+        'primary-north':-.31,'primary-south':-.31,'primary-gate':-.41,'primary-ramp':-.19,'stair-center':.037})[walkStart.value]??primaryWalk.labels[walkStart.value]?.[1]??0;
       walkStart.value='resume';
       walkStart.options[0].textContent='继续上次位置';
     }else if(!body){body=world.createBody(new THREE.Vector3(16,0.14,20));body.position.y=world.support(16,20,1);}

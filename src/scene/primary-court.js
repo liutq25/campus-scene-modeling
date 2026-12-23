@@ -159,7 +159,7 @@ const primaryCourt=(()=>{
       B('宽阶前缘防滑条',x-tread*.5+.043,top-.005,v,.046,.013,2.642,iron).userData.noSupport=true;
     }
     const key=v<0?'northEntry':'southEntry',s=v<0?-1:1;
-    mark(key,rises,[[outer(v)+1.24,street,v],[edge+.63,street,v],[23.23,lower,v],[13,lower,v],[5.4,lower,v]]);
+    mark(key,rises,[[outer(v)+.723,street,v],[edge+.63,street,v],[23.23,lower,v],[13,lower,v],[5.4,lower,v]]);
     test(key+' 邻跨矮墙',[23.6,lower,v+s*3.1],[27,lower,v+s*3.1]);
   }
   mark('crossFloor',14,[[outer(-4.65)+1,street,-4.65],[26.7,street,-4.65],[22.4,lower,-4.65],
@@ -307,7 +307,7 @@ const primaryCourt=(()=>{
   for(const [u,v] of [[north,arrive],[capZ,south]])railLine([edge-.012,u],[edge-.012,v],upper);
   railLine([xmin+.035,north],[xmin+.035,south],upper);
   for(const z of [north+.05,south-.05])railLine([xmin,z],[edge,z],upper);
-  const turn=arrive+.99,plaza=[outer(-4.65)+1.24,street,-4.65];
+  const turn=arrive+.99,plaza=[outer(-4.65)+.723,street,-4.65];
   const streetRoute=[plaza,[29.18,street,-4.65],[29.18,street,lo-.87],[stepX,street,lo-.87],[stepX,half,mid]];
   mark('toRoof',flight*2,[...streetRoute,[stepX,upper,turn],[22,upper,turn],[9,upper,turn],[-22,upper,turn]]);
   mark('toGallery',flight,[...streetRoute,[29.01,half,mid],[29.01,half,10.28]]);

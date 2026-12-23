@@ -1,0 +1,50 @@
+/* 小学部实走起点与折点。向西的两处入口从各自廊外开始，不跳过楼梯或传送。 */
+const primaryWalk=(()=>{
+  const W=windSchoolWalk,L=primaryLinks,C=primaryCourt,Q=PRIMARY_COURT;
+  const v=(...p)=>new THREE.Vector3(...p);
+  const spur=W.direct,lower=Q.lower,entry=C.routes.northEntry;
+  const paths={
+    'court-apron':L.routes.apron,
+    'court-corner':[v(-97.55,-1.52,46.69),...spur.slice(6)],
+    'court-field':spur.slice(6,11).reverse(),
+    'court-side':entry,
+    'court-lower':[C.world(14.97,lower,-10.35),C.world(17.9,lower,-1.63),
+      C.world(20.84,lower,-1.63),C.world(20.84,lower,4.65),...C.routes.southEntry.slice(0,3).reverse()],
+    'court-upper':C.routes.toRoof.slice(5).reverse()
+  };
+  const labels={
+    'court-apron':['小路口 · 绿带通行',-.12],
+    'court-corner':['小路转角 · 直梯及二楼',-.24],
+    'court-field':['小学部操场 · 回看直梯',.14],
+    'court-side':['小学部夹层 · 宽阶入口',-.19],
+    'court-lower':['小学部夹层 · 下场篮板',.079],
+    'court-upper':['小学部夹层 · 上场',-.08]
+  };
+  const starts={};
+  for(const [id,list]of Object.entries(paths))starts[id]=[list[0],list[1]];
+  // 沿小场红道侧缘到对面宽阶，再经下场抵达另一宽阶。保持在现有校舍轴线外。
+  const sidewalk=-134.21;
+  const south=C.routes.southEntry,q=south[0],wall=v(-136.18,Q.street,q.z);
+  const reach=[...spur,v(-131,Q.street,40.65),v(sidewalk,Q.street,35.52),v(sidewalk,Q.street,q.z)];
+  if(wall.x<sidewalk)reach.push(wall);
+  reach.push(q,...C.routes.crossFloor.slice().reverse().slice(1));
+  const walks={
+    direct:{start:'wind-route',list:spur,levels:26},
+    gallery:{start:'wind-route',list:W.route,levels:6},
+    fieldToCourt:{start:'wind-route',list:reach,levels:40},
+    roof:{start:'court-side',list:C.routes.toRoof,levels:42},
+    hall:{start:'court-side',list:C.routes.toGallery,levels:21}
+  };
+  for(const [key,list]of Object.entries(paths)){
+    const levels=({'court-corner':20,'court-field':20,'court-side':7,'court-lower':7})[key]||0;
+    walks[key]={start:key,list,levels};
+  }
+  for(const key of ['north','south']){
+    const list=L.routes[key],door=L.routes[key+'Door'];
+    walks[key]={start:'primary-'+key,list,levels:80};
+    // 经过两条侧梯的场内入口，直道边折回，验证没有将侧门堵死。
+    const joint=key==='north'?5:4;
+    walks[key+'Gate']={start:'primary-'+key,list:[...list.slice(0,joint+1),door[0]],levels:52};
+  }
+  return {starts,labels,walks};
+})();

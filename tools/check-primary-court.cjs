@@ -48,6 +48,11 @@ function bump(key,from,to){
  fail(travel>.1&&travel<distance-.21&&air===0&&Math.abs(p.y-from.y)<.04,key,'阻挡',coords(p),travel,distance);
 }
 for(const [key,v]of Object.entries(C.routes))for(const speed of [2.2,4.6])follow(key,v,C.levels[key],speed);
+const overlay=get('primaryWalk'),starts=get('firstPerson.starts');
+for(const [key,{start,list,levels}]of Object.entries(overlay.walks)){
+ assert(starts[start]&&list.length>=3&&starts[start][0].distanceTo(list[0])<.002,key);
+ follow('全程 '+key,list,levels,4);
+}
 for(const {id,from,to}of C.limits)bump(id,from,to);
 const parts={};
 C.group.traverse(o=>{
