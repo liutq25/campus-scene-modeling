@@ -26,7 +26,7 @@ function createFirstPersonController() {
     'stair-g2n':entryAt('east-north'),
     'stair-g2s':entryAt('east-south'),
     'stair-g2w':entryAt('east-west'),
-    'stair-vent':[V(68.62,3.64,43.73),V(68.90,5.44,37.43)],
+    'stair-vent':[V(70.645,3.64,43.73),V(70.994,5.44,37.43)],
     gate:[V(-62,-5.275,105),V(-49,-3.72,105)],
     road:[V(-82,-5.4,67),V(-82,-5.4,-20)],
     'stair-g3w':[seniorWorldPoint(-50.75,5.05,6.04),seniorWorldPoint(-50.75,5.05,18.11)],

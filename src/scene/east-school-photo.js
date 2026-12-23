@@ -167,7 +167,7 @@ function buildEastVentedCore(root,white,slab,blue,metal){
   }
   batchStaticBoxes(stairs);
   // 由图二左上两箭头合取坡向，局部横轴要扣除方孔塔楼的窄化。
-  schoolStairs.align(stairs,'east-vent',2,40.15,-.0755);
+  schoolStairs.align(stairs,'east-vent',2,40.15,-.142);
   box('楼梯间灰色平屋面',70.05,H+.15,(z0+z1)/2,6.4,.30,w+.3,slab);
   box('楼梯间檐口白色收边',66.54,H+.11,(z0+z1)/2,1.01,.18,w+.96,white);
   for(const [vx,vz,vh] of [[68.2,32.5,1.94],[68.4,36.2,1.89],[68.4,36.8,1.96],[68.4,41.0,1.58]]){
@@ -179,7 +179,7 @@ function buildEastVentedCore(root,white,slab,blue,metal){
 function buildEastPhotoRoof(group,material){
   const B=EAST_SCHOOL;
   // 南楼高出一层，屋顶泛水随改位后的梯井终止，不保留原先孤立的两座顶房。
-  for(const [a,b,z0,z1,h] of [[67,105,31.6,45.2,21.62],[B.southWest,103.4,74.8,86.8,25.22]]){
+  for(const [a,b,z0,z1,h] of [[B.towerWest,105,31.6,45.2,21.62],[B.southWest,103.4,74.8,86.8,25.22]]){
     for(const z of [z0,z1])campusBox(group,'高二楼蓝色屋顶檐带',(a+b)/2,h+.19,z,b-a,.30,.35,material);
     campusBox(group,'高二楼山墙蓝色屋檐',a,h+.19,(z0+z1)/2,.35,.3,z1-z0,material);
   }

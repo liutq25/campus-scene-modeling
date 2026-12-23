@@ -163,7 +163,7 @@ const EAST_STAND = {
 
 /* 高二楼：两栋独立教学楼，中间为湖；后部由窄架空连廊联系。 */
 const EAST_SCHOOL = {
-  west: 69.4, towerWest:67, towerNorth:31.60, southWest:59.4, southTopEnd:103.4, southFloors:6, joinX: 105, centerZ: 60, outerRX: 16.8, outerRZ: 26.8,
+  west: 69.4, towerWest:69.85, towerNorth:31.60, southWest:59.4, southTopEnd:103.4, southFloors:6, joinX: 105, centerZ: 60, outerRX: 16.8, outerRZ: 26.8,
   innerRX: 8, innerRZ: 14.8, floors: 5, floorH: 3.6, height: 18,
   baseY: EAST_STAND.height, courtyardY: EAST_STAND.height
 };
