@@ -8145,7 +8145,7 @@ const primaryCourt=(()=>{
     mark(key,rises,[[outer(v)+.723,street,v],[edge+.63,street,v],[23.23,lower,v],[13,lower,v],[5.4,lower,v]]);
     test(key+' 邻跨矮墙',[23.6,lower,v+s*3.1],[27,lower,v+s*3.1]);
   }
-  mark('crossFloor',14,[[outer(-4.65)+1,street,-4.65],[26.7,street,-4.65],[22.4,lower,-4.65],
+  mark('crossFloor',14,[[outer(-4.65)+.723,street,-4.65],[26.7,street,-4.65],[22.4,lower,-4.65],
     [22.4,lower,4.65],[26.7,street,4.65],[outer(4.65)+1,street,4.65]]);
   mark('lowerLong',0,[[21,lower,-8.61],[-25.26,lower,-8.61],[-25.26,lower,8.61],[21,lower,8.61]]);
   for(const u of axes)test('圆柱 '+u,[u,lower,-1.92],[u,lower,.52]);
@@ -8590,8 +8590,8 @@ const primaryLinks=(()=>{
     // 9 号与 24 号给出的南梯外、内斜边落在不同 X，半平台之后放宽到两边柱线。
     // 南梯在双桶旁接室内，外侧落场的最后一跑留在二楼接桥以北。
     const half=north?5.65:5.26,split=north?-30.10:22.27;
-    // 南梯上跑保证一个脚跟相抵时下一个实体踏面仍在脚下，21 级各 29 cm。
-    const turn=north?-27.90:20.874,start=north?-21.634:14.784;
+    // 南梯上跑每级 30 cm，略大于脚尖前探 29.5 cm，避免回程帧提前跨到第二级。
+    const turn=north?-27.90:20.874,start=north?-21.634:14.574;
     const nUp=north?20:21,nDown=52-nUp;
     // 9 号仰视约束外侧栏板，31 / 21 两段反看内缘。坡长与左右边界分开拟合。
     const west=north?ledge:-100.70,east=north?-96.55:-95.52;
@@ -9180,7 +9180,7 @@ const windSchoolWalk=(()=>{
     [-100.25,Y,48.53],[-103.19,Y,51.58],
     ...[59.20,55.32,49.32,40.7].map(u=>{const [x,pz]=at(u,-10.417);return [x,Y,pz];})];
   const direct=[...route.slice(0,7),[endX+.40,Y,az],[topX+.09,Y,az],[footX-.66,P.paving,az],
-    [footX-2,P.paving,az],[footX-2,P.paving,42.65],[-116.38,P.paving,42.65]];
+    [footX-2,P.paving,az],[footX-2,P.paving,44.26],[-116.38,P.surface,40.65]];
   g.userData.route={route,steps,bridge:[A,B,C,D],faceEnd,corridor:[at(34,-10.4),at(62,-10.4)],slope,width:W,
     headroom:p.clear,estimate:true,spur:{...spur,rampEnd,footX,stepH,direct}};
   const vec=a=>new THREE.Vector3(...a),pts=route.map(vec);
@@ -9254,9 +9254,12 @@ const primaryWalk=(()=>{
   const starts={};
   for(const [id,list]of Object.entries(paths))starts[id]=[list[0],list[1]];
   // 沿小场红道侧缘到对面宽阶，再经下场抵达另一宽阶。保持在现有校舍轴线外。
-  const sidewalk=-134.21;
-  const south=C.routes.southEntry,q=south[0],wall=v(-136.18,Q.street,q.z);
-  const reach=[...spur,v(-131,Q.street,40.65),v(sidewalk,Q.street,35.52),v(sidewalk,Q.street,q.z)];
+  const field=scene.getObjectByName('西侧小运动场'),ground=CAMPUS_PLAN.primary.surface;
+  const along=(u,z)=>v(field.position.x+field.scale.x*u,ground,z);
+  const south=C.routes.southEntry,q=south[0],wall=v(-136.18,ground,q.z);
+  const lane=along(-21.04,q.z),sidewalk=lane.x;
+  // 弧道上按现有场宽转向，避开沿 25 mm 场地边缘近切线行走。
+  const reach=[...spur,along(-7,40.65),along(-17.05,32.14),lane];
   if(wall.x<sidewalk)reach.push(wall);
   reach.push(q,...C.routes.crossFloor.slice().reverse().slice(1));
   const walks={
