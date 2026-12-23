@@ -208,11 +208,14 @@
   campusBox(connector,'平台外端白色压顶',(connectorWest+.15),tierLevels[2]+.075,gapCenterZ,.38,.12,gapDepth+.85,white);
   // 地势落至下穿道路，按临街立面补出低层窗带及端部白色雨篷。
   const low=CAMPUS_PLAN.street.y,flankWidth=7.4;
-  for(const [a,b,x] of [[-9,-1.8,-62.8],[-1.8,21,-63.5],[21,35.8,-62.8],[35.8,70.9,-62.25]]){
+  // 右树池与低层台基原先相互穿插，石牌后的外墙沿校门原转角退出树池。
+  // 只处理地下背衬，保留两翼全部楼板与上方退台。
+  for(const [a,b,x] of [[-9,-5.58,-55.93],[-5.58,-1.8,-62.8],[-1.8,21,-63.5],[21,35.8,-62.8],[35.8,70.9,-62.25]]){
     const cx=x+flankWidth*.5,z=(a+b)/2;
     campusBox(connector,'高三临街下层立面',cx,low/2,z,flankWidth,-low,b-a,white);
     campusBox(connector,'高三临街腰线',x-.07,-.28,z,.26,.28,b-a,gray);
     campusBox(connector,'高三临街勒脚',x-.05,low+.57,z,.15,1.1,b-a,flatRoof);
+    if(a===-9)continue;
     const n=Math.max(1,Math.floor((b-a)/4.2));
     for(let j=0;j<n;j++){
       const zz=a+(b-a)*(j+.5)/n;

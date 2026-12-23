@@ -30,7 +30,7 @@ addGroundShadow(111, -82, 36, 24, 0.12);
 addGroundShadow(-145, 15, 20, 96, 0.12);
 addGroundShadow(5, -112, 114, 12, 0.14);
 addGroundShadow(0, 132, 118, 28, 0.16);
-addGroundShadow(0, 112, 120, 18, 0.10);
+addGroundShadow(6, 118, 65, 12, 0.10);
 
 /* 高层建筑构件 */
 {

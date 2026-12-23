@@ -128,6 +128,7 @@
     box('街边大树抬高花圃',-58.02,s.y+.79,z,4.94,1.42,10.06,soil);
     box('街边树池侧石',-58.02,s.y+.85,105+sign*19.8,5.24,1.49,.18,stoneTrim);
     for(let j=0;j<9;j++){
+      if(sign>0)continue; // 石牌前实拍分株，原大灌木与铭文重叠
       const shrub=new THREE.Mesh(crownGeo,leafMat);
       shrub.name='临街入口花圃灌木';shrub.position.set(-59.1+.6*Math.sin(j*6.85),s.y+1.97,105+sign*(10.82+j*1.01));
       shrub.rotation.y=j*2.45;shrub.scale.set(1.64,.99+.16*Math.cos(j*4.9),1.14);group.add(shrub);
@@ -148,7 +149,7 @@
   const lobe=new THREE.Object3D();
   leaves.name='高中入口临街树冠垂枝';
   for(const [i,[x,y,z,w,h,d,side]] of clusters.entries()){
-    lobe.position.set(x,y,z);lobe.rotation.set(.31*Math.sin(i),i*.28,.34*Math.cos(i*.43));
+    lobe.position.set(x,side>0&&z>114?Math.max(y,-.36+h):y,z);lobe.rotation.set(.31*Math.sin(i),i*.28,.34*Math.cos(i*.43));
     lobe.scale.set(w,h,d);lobe.updateMatrix();
     leaves.setMatrixAt(i,lobe.matrix);
     const c=new THREE.Color(side<0?0x406d31:0x355836).multiplyScalar(1+.16*Math.sin(i*5.43)+.22*(y/8));
@@ -156,7 +157,7 @@
   }
   group.add(leaves);
   const bark=mat(0x644837);
-  for(const [z,scale]of [[93.15,1.63],[116.85,1.78]]){
+  for(const [z,scale]of [[93.15,1.63],[115.36,1.78]]){
     const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.2,.34,3,9),bark);
     trunk.name='门前树池乔木树干';trunk.scale.setScalar(scale);
     trunk.position.set(z<105?-58.45:-58.61,-5.28+scale*1.5,z);group.add(trunk);
@@ -197,8 +198,10 @@
     for(let i=0;i<n;i++){
       const h=y0+(y1-y0)*(i+1)/n;
       const step=range(name,x0+i*run,x0+(i+1)*run,z-width/2,z+width/2,y0-.1,h,stairStone);
+      // 两种入口梯都是实踏面，下降时让后脚延迟到踏沿再落下。
+      step.userData.flightTread=true;
       step.rotation.y=Math.PI/2;step.scale.set(width/run,1,run/width);
-      box('石阶浅灰前沿',x0+i*run+.035,h-.014,z,.072,.029,width,nosing);
+      box('石阶浅灰前沿',x0+i*run+.035,h-.014,z,.072,.029,width,nosing).userData.flightTread=true;
     }
     for(const sign of [-1,1]){
       const z0=z+sign*(width/2+.09);
@@ -456,5 +459,6 @@
   range('南端斜梯落地铺面',-54.8,-33,90.2,93,-.05,top,slab);
   box('天井北边矮墙',-45.5,.55,93,19,1.1,.20,slab);
   box('天井南边矮墙',-45.5,.55,117,19,1.1,.2,slab);
+  buildSchoolInscription(group);
   batchStaticBoxes(group);
 }

@@ -10,7 +10,7 @@ function forecourtFeaturePoint(x,z){
   return [F.originX+x*c+z*s,F.originZ-x*s+z*c];
 }
 const SENIOR_FORECOURT = {
-  plaza: [[-38, -24.75], [-5, -24.75], [-2, -43], [-13, -50], [-35, -43]],
+  plaza: [[-32,-18.5],[6,-18.5],[6,-42],[-8,-42],[-22,-47],[-32,-44]],
   garden: new THREE.CatmullRomCurve3([[9,-18],[20,-18.3],[38,-18.1],[48,-17],[50,-26],[43,-36],[32,-41],[15,-41],[9,-36],[8.2,-28],[8.2,-20]]
     .map(([x,z]) => new THREE.Vector3(x,0,z)), true, 'centripetal').getPoints(80).slice(0,-1).map(p => [p.x,p.z]),
   landingLevel: SENIOR_ENTRY.landingY
@@ -51,7 +51,7 @@ const SENIOR_FORECOURT = {
   }, [1, 1]);
   const paving = new THREE.MeshLambertMaterial({ map: pavingTex });
   patch('高三楼前斜向棋盘广场', SENIOR_FORECOURT.plaza, 0.075, paving);
-  patch('高三楼入口近前棋盘地面',[[-39,-37],[-.8,-37],[-.8,-20],[-39,-20]],.078,paving);
+  patch('高三楼入口近前棋盘地面',[[-32,-37],[-.8,-37],[-.8,-20],[-32,-20]],.078,paving);
   patch('高三楼东侧连续花坛', SENIOR_FORECOURT.garden, 0.22, soil);
   const g = SENIOR_FORECOURT.garden;
   g.forEach((a, i) => {
@@ -59,18 +59,12 @@ const SENIOR_FORECOURT = {
     campusBeam(group, '花坛浅色弧折边石', [a[0], 0.16, a[1]], [b[0], 0.16, b[1]], 0.24, white);
   });
   // 楼前与操场之间的步行联系，用斜向铺装收拢成清楚的入口方向。
-  patch('操场至高三楼入口铺装', [[-35, -43], [-13, -50], [-3, -52], [-6, -55], [-28, -53], [-40, -45]], 0.065, paving);
+  patch('操场至高三楼入口铺装', [[-32,-43],[-17,-43],[-9,-42],[-26,-49],[-39,-52],[-41,-43]], 0.065, paving);
   campusBox(group, '入口广场靠楼坐凳', 2, 0.30, -17.3, 8, 0.60, 0.65, white);
-  const island = new THREE.Mesh(new THREE.CircleGeometry(3.5, 32), soil);
-  island.rotation.x = -Math.PI / 2; island.position.set(-37.8, 0.2, -31); island.scale.y = 1.30;
-  island.name = '采光井前独立弧形树池'; group.add(island);
-  const islandRing = new THREE.Mesh(new THREE.RingGeometry(3.5, 3.85, 40), white);
-  islandRing.rotation.x = -Math.PI / 2; islandRing.scale.y = 1.30;
-  islandRing.position.set(-37.8, 0.22, -31); group.add(islandRing);
-  // 分别对应楼前树带、跑道弧边树簇和采光井前独立大树，园路中心留空。
+  // 首层旧树池与天井侧阶重叠，树干回到实景可见的上口北侧。
   const trees = [[11,-36.5,3.1],[17,-34.8,2.8],[22,-32.2,2.5],[39.7,-20.2,2.6],
     [45,-21,3.0],[46,-27,3.1],[43,-33.5,3.3],[37,-36.7,3.7],[30,-37,3.4],
-    [22,-35.5,3.6],[16,-33,3.0],[11.8,-33.2,3.5],[-37.8,-31,3.8]];
+    [22,-35.5,3.6],[16,-33,3.0],[11.8,-33.2,3.5],[-41.8,-43.3,4.1]];
   group.userData.planting={broadleaf:trees.map(t=>t.slice()),palms:[[38.8,-24.2],[39.6,-28],[27,-35.5]],
     basis:'aerial-clusters-and-museum-garden-photo',hiddenTreesEstimated:true};
   const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.25, 3.8, 6),

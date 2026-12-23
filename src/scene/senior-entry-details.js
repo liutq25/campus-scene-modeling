@@ -341,7 +341,8 @@ function buildSeniorPhotoEntrance(group,white,gray) {
   }
   const planting=new THREE.Group();planting.name='高三楼正门两侧绿化池';group.add(planting);
   const green=new THREE.MeshLambertMaterial({color:0x365b2b,flatShading:true}),trunkMat=new THREE.MeshLambertMaterial({color:0x5e4d3b});
-  for(const x of [tx-17.7,tx+17.7]){
+  // 天井右梯顶口与花池之间需要留步行带，西花池外缘沿弧阶收回。
+  for(const x of [tx-13.64,tx+17.7]){
     campusBox(planting,'入口侧边白色花池',x,.96,-15.3,2.4,1.77,7,white);
     campusBox(planting,'入口侧边绿地',x,1.89,-15.3,2.2,.15,6.8,green);
     for(const dx of [-1.15,1.15])campusBox(planting,'花池浅色压顶',x+dx,1.98,-15.3,.16,.16,7.1,white);
