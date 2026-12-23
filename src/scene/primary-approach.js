@@ -69,6 +69,289 @@ const primaryApproach=(()=>{
   // 南面弯道看台基，16.mp4 14.97 秒所见的红瓦檐下不再高悬一层。
   box('馆右墙根石带',17.544,P.paving+.247,-27.56,.18,.494,49.02,edge);
   box('实验楼临路基脚',28.08,y0-.226,-1.36,2.66,.451,6.26,slate);
+  // 8.mp4 0.00、3.04，16.mp4 15.17。灰色长方大板的铺法和明暗来自画面，
+  // 砖模数与磨耗是纹理推估。所有噪点独立设种，避免移动其他区域的随机树或行人。
+  let seed=950601;
+  const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  const pavement=(name,color,cols,rows,shift,depth=1)=>{
+    const map=makeTex(512,512,(ctx,w,h)=>{
+      const dx=w/cols,dy=h/rows;
+      ctx.fillStyle='#726e6c';ctx.fillRect(0,0,w,h);
+      const lighten=k=>'rgb('+color.map(v=>Math.round(v+k)).join(',')+')';
+      for(let i=0;i<rows;i++)for(let j=-1;j<cols;j++){
+        const a=(j+(i%2)*shift)*dx,b=i*dy,t=(rnd()-.5)*15;
+        ctx.fillStyle=lighten(t);
+        ctx.fillRect(a+.39,b+.3,dx-.75,dy-.61);
+        ctx.fillStyle=lighten(t+11);ctx.fillRect(a,b+.3,dx,.8);
+        ctx.fillStyle=lighten(t-9);ctx.fillRect(a+.5,b+dy-1.3,dx,.81);
+      }
+      for(let i=0;i<5200;i++){
+        ctx.fillStyle=i%3?'rgba(53,45,39,.065)':'rgba(248,251,235,.15)';
+        ctx.fillRect(rnd()*w,rnd()*h,.35+rnd()*1.75,.35+rnd()*1.6);
+      }
+    },[1,1]);
+    const m=new THREE.MeshLambertMaterial({map,polygonOffset:depth>1,polygonOffsetFactor:0,polygonOffsetUnits:1-depth});
+    m.name=name;m.userData.campusSurfaceHint='concrete';return m;
+  };
+  const spare=(o)=>{o.userData.noCollision=true;return o;};
+  const tr=(n,r,b,h,u,y,v,m,N=24)=>{
+    const f=face(n,new THREE.CylinderGeometry(r,b,h,N),m);f.position.set(u,y,v);return f;
+  };
+  const smooth=(a,b,c,d,k=12)=>Array.from({length:k+1},(_,i)=>{
+    const t=i/k,s=1-t;
+    return [0,1].map(j=>a[j]*s*s*s+3*b[j]*s*s*t+3*c[j]*t*t*s+d[j]*t*t*t);
+  });
+  // 挤出平面多边形后将顶、底和侧壁一起落到分段地面，不以平盒代替斜路缘。
+  const raised=(name,pts,low,high,m)=>{
+    const poly=new THREE.Shape(pts.map(([u,v])=>new THREE.Vector2(u,-v)));
+    const g=new THREE.ExtrudeGeometry(poly,{depth:high-low,bevelEnabled:false,steps:1});
+    g.rotateX(-Math.PI*.5);
+    const pos=g.attributes.position;
+    for(let i=0;i<pos.count;i++)pos.setY(i,pos.getY(i)+grade(pos.getZ(i))+low);
+    g.computeVertexNormals();return face(name,g,m);
+  };
+  const band=(n,list,w,low,high,m,closed=false)=>{
+    for(let i=1;i<list.length+(closed?1:0);i++){
+      const [u,v]=list[i-1],[p,q]=list[i%list.length],du=p-u,dv=q-v;
+      const c=box(n,(u+p)/2,(grade(v)+grade(q)+low+high)/2,(v+q)/2,Math.hypot(du,dv)+.01,high-low,w,m);
+      c.rotation.y=-Math.atan2(dv,du);c.rotation.z=Math.atan2(grade(q)-grade(v),Math.hypot(du,dv));
+    }
+  };
+  // 植物按同材质合批。石缘参与阻挡，蓬松树叶不替代石缘。
+  const shrubGeo=new THREE.IcosahedronGeometry(1,1),finishes=new Map();
+  const bud=(n,u,y,v,x,h,z,color)=>{
+    if(!finishes.has(n))finishes.set(n,[]);
+    finishes.get(n).push([u,y,v,x,h,z,color,rnd()*Math.PI]);
+  };
+  function finishPlants(){
+    for(const [name,list]of finishes){
+      const g=new THREE.InstancedMesh(shrubGeo,new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true}),list.length);
+      g.name=name;
+      const a=new THREE.Object3D();
+      list.forEach(([u,y,v,x,h,z,color,t],i)=>{
+        a.position.set(u,y,v);a.rotation.set(.05*Math.sin(i),t,.081*Math.cos(i));a.scale.set(x,h,z);a.updateMatrix();
+        g.setMatrixAt(i,a.matrix);g.setColorAt(i,new THREE.Color(color));
+      });
+      group.add(spare(g));
+    }
+  }
+  const cap=paint(0xe7e3d2),loam=paint(0x604b36),sod=paint(0x566937),verdant=paint(0x869548);
+  const shortHedge=[0x657b37,0x677d31,0x74843c,0x53682e,0x4d692c];
+  const honey=[0xb0b642,0xb6b650,0x9da944,0xc0bc61,0x9ba138];
+  const PI=Math.PI;
+  const orbit=(r,t)=>[Math.sin(t)*r,A.pool+Math.cos(t)*r];
+  const arc=(r,a,b,k=28)=>Array.from({length:k+1},(_,j)=>orbit(r,a+(b-a)*j/k));
+  const fieldSurface=pavement('馆前深灰砖及接缝',[136,134,131],5,9,.0);
+  const spine=pavement('校门通长石板',[115,115,117],5,8,.5,3);
+  const trackside=pavement('馆侧与红跑道衔接灰板',[144,141,137],6,8,0,3);
+  const drives=pavement('校门外缘停车带',[102,101,99],2,2,0,3);
+  yard.material=fieldSurface;
+  // 门内轴线无车道虚线。沿两列花箱向环池敞开，前坪绕行后分到馆前和右门厅。
+  const inner=smooth([4.92,36.42],[3.46,39.46],[3.38,39.8],[3.28,44.86],14);
+  inner.push([3.28,68.83],[3.45,70.03],[3.72,70.77],[4.10,71.31],[4.13,74.12]);
+  const carpet=(n,ps,m,h=.005)=>spare(paving(n,ps,m,h));
+  carpet('校门中轴铺石',inner.concat(inner.slice().reverse().map(([u,v])=>[-u,v])),spine);
+  carpet('校门前黄格底面',[[-14.5,74.12],[14.5,74.12],[12,113],[-12,113]],drives);
+  // 1 号片 49.5 秒右侧花池外的浅色斜收边，2 号 5.73 秒从正面可辨。
+  carpet('馆右下行短坡铺装',[[18.35,9.1],[21.15,12.17],[26.14,11.34],[26.34,-5.7],[24.55,-7.97],[18.48,-9.35]],trackside);
+  carpet('体育馆左侧球场支路',[[-18.08,8.4],[-21.9,12],[-25.69,11.67],[-27.35,.8],[-29.5,-9],[-18.15,-7.97]],trackside);
+  const wedge=new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape([
+    new THREE.Vector2(6.35,0),new THREE.Vector2(11.66,0),new THREE.Vector2(11.66,.05),
+    new THREE.Vector2(6.35,.88)]),{depth:.135,bevelEnabled:false}),edge);
+  wedge.name='侧花台短斜收边';wedge.position.set(18.26,y0,0);wedge.rotation.y=-PI/2;group.add(wedge);
+  beam('馆右斜边白石压条',[18.2,y0+.91,6.34],[18.2,y0+.076,11.66],.146,cap);
+  // 校门外一圈黄网格线。在柱间留伸缩门开启后的净口，避免在地上放置碰撞薄片。
+  const yellow=paint(0xd6af62);
+  yellow.polygonOffset=true;yellow.polygonOffsetFactor=-.14;yellow.polygonOffsetUnits=-5;
+  const glaze=(n,u,v,p,q,w,m)=>{
+    const l=Math.hypot(p-u,q-v),o=box(n,(u+p)/2,grade((v+q)*.5)+.016,(v+q)/2,l,.009,w,m);
+    o.rotation.y=-Math.atan2(q-v,p-u);return spare(o);
+  };
+  for(const u of [-3.78,3.78])glaze('校门黄格纵边',u,74.66,u,81.94,.091,yellow);
+  for(const z of [74.66,81.94])glaze('校门黄格横边',-3.78,z,3.78,z,.091,yellow);
+  for(const s of [-1,1])for(let i=-2;i<=2;i++){
+    const t=i*2.52,l=Math.max(-3.78,-3.78+t),r=Math.min(3.78,3.78+t);
+    glaze('校门黄色斜网格',s*l,78.30+(l-t)*.963,s*r,78.30+(r-t)*.963,.063,yellow);
+  }
+  // 8 号 26.64–31.40 的俯拍能辨出弧形水池、扇形矮绿篱、两片赭石与中间拱口。
+  // 16 号 15.17 补充池边白石花箱、短栏杆和通行空间。临时合影牌没有做成永久墙。
+  const pool=A.pool,iron=paint(0x484842),sand=paint(0xd4c8b7);
+  tr('圆池白石基座',A.radius,A.radius,.19,0,y0+.059,pool,edge,96);
+  tr('池沿环形步面',A.radius-.046,A.radius-.046,.084,0,y0+.180,pool,sand,96);
+  tr('圆池内壁',7.03,7.11,.275,0,y0+.320,pool,slate,96);
+  const pond=tr('浅绿圆池水面',6.935,6.935,.032,0,y0+.457,pool,
+    new THREE.MeshPhongMaterial({color:0x637669,shininess:47,specular:0x8b8f81}),96);
+  pond.material.name='体育馆环池水面';
+  const jet=(n,r,y,m)=>{
+    const f=face(n,new THREE.TorusGeometry(r,.023,5,52),m);
+    f.rotation.x=PI/2;f.position.set(0,y0+y,pool+2.42);spare(f);
+  };
+  for(const r of [.94,2.41]){
+    jet('环形喷管',r,.498,steel);
+    for(let j=0;j<12;j++){
+      const t=j*PI/6;
+      spare(box('环管短喷嘴',r*Math.sin(t),y0+.542,pool+2.42+r*Math.cos(t),.064,.104,.064,steel));
+    }
+  }
+  const bank=smooth([-6.56,pool-2.10],[-4.24,pool-1.38],[-2.4,pool-.62],[0,pool-.31],18);
+  const shelf=bank.concat(bank.slice(0,-1).reverse().map(([u,v])=>[-u,v]));
+  raised('池后半月花圃',shelf.concat(arc(6.88,1.91,2*PI-1.91,36)),.314,.78,loam);
+  band('月牙花池内沿',shelf,.106,.42,.85,cap);
+  for(let i=0;i<5;i++){
+    const a=1.954+i*.475,b=a+.449;
+    raised('池后放射花床',arc(6.6,a,b,11).concat(arc(2.63,b,a,7)),.773,.933,i%2?verdant:sod);
+    for(let j=0;j<24;j++){
+      const r=2.69+rnd()*3.86;
+      const [u,v]=orbit(r,a+rnd()*.45);
+      bud('池后细叶扇带',u,y0+1.011,v,.63,.264,.483,i%2?[0xa9a940,0xa4ad50,0x868a46][j%3]:[0x705040,0x653e30,0x744537][j%3]);
+    }
+  }
+  for(let j=0;j<shelf.length;j++){
+    const [u,v]=shelf[j];
+    bud('池后弧线矮篱',u,y0+.971,v-.346,.335,.272,.44,honey[j%5]);
+  }
+  // 环带在入口正面和左右开口，以细金属栏杆连接。圆周半径按同画面馆宽标定。
+  for(let i=0;i<8;i++){
+    const t=PI*(i+.5)/4,a=t-.316,b=t+.316;
+    const crescent=(r1,r2)=>arc(r2,a,b,12).concat(arc(r1,b,a,12));
+    raised('水池外弧白石花槽',crescent(7.35,8.39),.21,.669,ivory);
+    raised('水池弧形压顶',crescent(7.306,8.426),.662,.735,cap);
+    raised('水池花槽种植土',crescent(7.48,8.27),.733,.769,loam);
+    for(let j=0;j<18;j++){
+      const s=j/17,rad=a+.027+(b-a-.054)*s,[u,v]=orbit(j%2?7.73:8.031,rad);
+      bud('外圈修剪灌木',u,y0+.895+.042*rnd(),v,.421,.35,.428,(Math.abs(t-PI)>1.33?honey:shortHedge)[j%5]);
+    }
+    const [x,z]=orbit(7.89,t);
+    bud('水池丛生矮球',x,y0+1.13,z,.472,.496,.47,shortHedge[i%5]);
+    const end=a+PI/4;
+    for(let j=0;j<=7;j++){
+      const [u,v]=orbit(8.22,b+(end-b)*j/7);
+      box('弧池外短栏竖杆',u,y0+.581,v,.033,.746,.033,steel);
+    }
+    band('弧池短栏顶管',arc(8.22,b,end,3),.051,.953,1.013,steel);
+  }
+  for(let i=0;i<72;i++){
+    const [u,v]=orbit(7.09,i*PI/36);
+    box('池边细杆',u,y0+.744,v,.029,1.06,.029,iron);
+  }
+  for(const h of [.676,1.245])band('池边深色横栏',arc(7.09,0,2*PI,72),.04,h,h+.045,iron);
+  const redStone=paint(0x783e3f),shadeStone=paint(0x522f33);
+  for(const s of [-1,1]){
+    box('养德迪智双石基',1.444*s,y0+.622,pool,1.24,.408,.95,slate);
+    box('养德迪智石腿',1.444*s,y0+1.74,pool,.976,2.33,.82,redStone);
+    box('养德迪智双牌额',s*1.14,y0+2.997,pool,2.084,1.442,.93,redStone);
+    box('双石上浅灰压边',s*1.14,y0+3.718,pool,2.084,.063,.938,edge);
+    const tex=makeTex(320,190,(c,w,h)=>{
+      c.clearRect(0,0,w,h);c.font='bold 122px KaiTi,serif';c.fillStyle='#edce8e';
+      c.textAlign='center';c.textBaseline='middle';c.fillText(s<0?'养':'迪',w*.26,h*.5);c.fillText(s<0?'德':'智',w*.74,h*.5);
+    });
+    const board=face('圆池金字',new THREE.PlaneGeometry(2.046,1.38),new THREE.MeshLambertMaterial({map:tex,alphaTest:.36}));
+    board.position.set(s*1.14,y0+3.02,pool+.468);spare(board);
+  }
+  const arch=new THREE.Shape();
+  arch.absarc(0,0,1.21,0,PI,false);arch.absarc(0,0,.934,PI,0,true);arch.closePath();
+  const hoop=face('池心石牌拱券',new THREE.ExtrudeGeometry(arch,{depth:.574,bevelEnabled:false,curveSegments:18}),shadeStone);
+  hoop.position.set(0,y0+.59,pool-.277);
+  const paintBrass=paint(0xac894a),paintPalm=paint(0x958276),leafBase=paint(0x506b37);
+  const shade=paint(0xefe5cd),bulb=new THREE.SphereGeometry(.159,10,7);
+  // 16.mp4 14.50、10.mp4 11.00 和 8.mp4 正视。叶片受重力下垂，羽状小叶绕主轴分生。
+  const palmPos=[],palmRGB=[];
+  function palm(u,y,v,phase){
+    const addFace=(a,b,c,color)=>{
+      for(const p of [a,b,c]){
+        palmPos.push(...p);
+        palmRGB.push(color.r,color.g,color.b);
+      }
+    };
+    for(let i=0;i<15;i++){
+      const ang=phase+i*2.39996,r=2.7+.8*rnd(),c=Math.cos(ang),s=Math.sin(ang);
+      const lift=i<9?.53+i*.047:1.21+(i-9)*.193,drop=i<9?2.9-rnd()*.58:1.89;
+      const along=(t,a=0,h=0)=>[u+r*t*c-s*a,y+lift*Math.sin(t*2.56)+t*(.65-drop*t)+h,v+r*t*s+c*a];
+      const col=new THREE.Color([0x38622d,0x446c31,0x5d803e,0x396535,0x416d42][(i+phase+10)%5]).convertSRGBToLinear();
+      for(let j=0;j<11;j++){
+        const t0=j/11,t1=(j+1)/11,w=.027*(1-t0*.67);
+        addFace(along(t0,w),along(t1,w),along(t0,-w),col);
+        addFace(along(t0,-w),along(t1,w),along(t1,-w),col);
+        if(j===0)continue;
+        const len=.549*Math.sin(t0*2.92)+.08;
+        for(const side of [-1,1]){
+          const mid=along(t0+.074,side*len*.716,-len*.26);
+          const tip=along(t0+.165,side*len,-len*(.83+.3*rnd()));
+          addFace(along(t0),mid,along(t1),col);
+          addFace(mid,tip,along(t1),col);
+        }
+      }
+    }
+  }
+  function finishPalm(){
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(palmPos,3));
+    geo.setAttribute('color',new THREE.Float32BufferAttribute(palmRGB,3));
+    geo.computeVertexNormals();
+    spare(face('棕榈长羽叶',geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})));
+  }
+  // 主路两边是分段的黄色绿篱，后方是棕榈及树荫通道。沿照片可辨的弧头逐渐收窄。
+  // 远景花箱被树盖住，按 8.mp4 56.08 秒可见间距连续布置，盆数并非实测。
+  for(const s of [-1,1]){
+    const endX=v=>3.28+1.58*Math.pow(Math.max(0,Math.min(1,(44.28-v)/7.25)),2.04);
+    for(let i=0;i<12;i++){
+      const v1=37.2+i*2.72,v2=v1+2.45;
+      const row=[[s*endX(v1),v1],[s*endX(v2),v2],[s*(endX(v2)+1.42),v2],[s*(endX(v1)+1.42),v1]];
+      raised('校门主路花箱座',row,-.024,.552,iron);
+      const capLine=row.map(([u,v])=>[u-.026*s,v]);
+      band('深色花箱黄铜上沿',capLine,.063,.45,.51,paintBrass,true);
+      for(let j=0;j<9;j++){
+        const r=v1+.21+j*.25;
+        const u=s*(endX(r)+.52+j%2*.36);
+        bud('校门两行金叶篱',u,grade(r)+.987+.089*rnd(),r,.614,.639,.536,honey[(j+i)%5]);
+      }
+    }
+    const bed=[[s*8.04,37.6],[s*8.91,36.99],[s*11.19,37.44],[s*11.64,38.44],
+      [s*11.64,66.02],[s*11.21,67.39],[s*10.01,67.9],[s*8.32,67.55],[s*7.83,66.4],[s*7.83,38.54]];
+    raised('校门棕榈绿带',bed,-.042,.131,sod);
+    band('树带齐平码边',bed,.156,-.053,.166,edge,true);
+    for(let j=0;j<69;j++){
+      const v=38.6+j*.412;
+      bud('树下高低色带',s*(j%2?9.45:8.68),grade(v)+.303,v,.66,.31+rnd()*.17,.643,
+        (j%18<9?shortHedge:[0x653738,0x884b44,0x773e40,0x743732,0x6b3a40])[j%5]);
+    }
+    for(let i=0;i<7;i++){
+      const z=39.18+i*4.49,u=9.98*s,h=7.19+(i%3)*.44+.28*rnd();
+      const y=grade(z);
+      tr('校道棕榈灰干',.215,.325,h,u,y+h/2,z,paintPalm,12);
+      tr('棕榈根座',.329,.404,.62,u,y+.383,z,paintPalm,12);
+      tr('棕榈葱绿叶鞘',.292,.231,.91,u,y+h+.297,z,leafBase,10);
+      for(let k=0;k<3;k++){
+        const t=h-.42-k*.355;
+        tr('棕榈叶痕',.247,.249,.039,u,y+t,z,edge,10).userData.noCollision=true;
+      }
+      palm(u,y+h+.67,z,i+s);
+    }
+    for(const v of [38.4,47.2,55.7,64.2]){
+      const u=s*(endX(v)+.822),y=grade(v);
+      box('校道矮灯竖管',u,y+1.053,v,.051,2.14,.051,iron);
+      for(const a of [-1,1]){
+        beam('双头灯短臂',[u,y+1.82,v],[u+.22*a,y+2.16,v],.035,iron);
+        const ball=face('校道双头灯乳白玻璃',bulb,shade);
+        ball.position.set(u+.22*a,y+2.21,v);spare(ball);
+      }
+    }
+  }
+  // 1 号片 47.77 和 16 号片 15.17 的馆前右侧分流岛。朝门厅一侧留通口。
+  const curve=smooth([15.27,20.76],[13.52,19.24],[13.79,15.84],[16.27,14.41],16);
+  const edging=curve.concat([[18.34,13.21],[18.97,13.44],[19.09,14.08],[18.95,20.72],[17.79,21.77]]);
+  raised('实验楼门前分流绿岛',edging,-.035,.34,brick);
+  band('分流岛浅色缘石',edging,.12,.33,.403,cap,true);
+  raised('分流岛草皮',edging,.35,.407,sod);
+  for(let i=0;i<21;i++){
+    const [u,v]=edging[i];
+    bud('分流岛低绿篱',u*.82+2.973,.74+y0,v*.82+3.025,.612,.502,.583,shortHedge[i%5]);
+  }
+  const trib=[[13.28,34.49],[13.65,32.76],[14.79,31.93],[17.01,31.88],[18.43,33.79],
+     [18.66,69.71],[17.34,71.18],[14.22,71.42],[13.21,69.52]];
+  raised('右侧校道连续树池',trib,-.048,.125,sod);
+  band('门厅外树池路缘',trib,.131,.009,.175,edge,true);
+  finishPalm();
   // 入口和门厅的路面分区
   // 灌木及入口构件
   // 场馆侧墙根
@@ -79,6 +362,8 @@ const primaryApproach=(()=>{
   };
   group.userData.layout={base:y0,apron:grade(A.gate),lower:P.paving,axis:[A.x0,A.z0],
     high:A.bend,low:A.foot,width:7.06,ramp:routes.ramp.map(v=>v.toArray()),estimated:true};
+  finishPlants();
   batchStaticBoxes(group);
-  return {group,routes};
+  const starts={'gym-gate':[vec(0,79.17),vec(0,33)],'gym-steps':[vec(0,11.62),vec(0,51)]};
+  return {group,routes,starts};
 })();

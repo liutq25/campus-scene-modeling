@@ -27,7 +27,7 @@ function createFirstPersonController() {
     'stair-g3w':[seniorWorldPoint(-56.02,5.05,9.615),seniorWorldPoint(-50.25,5.05,9.615)],
     senior:[seniorWorldPoint(-18,.078,-29),seniorWorldPoint(-18,2.035,-14)],
     ...windSchoolWalk.starts,
-    ...primaryWalk.starts,...primaryLinks.starts,
+    ...primaryWalk.starts,...primaryLinks.starts,...primaryApproach.starts,
     'stair-center':[seniorWorldPoint(-19.92,SENIOR_ENTRY.landingY,13),seniorWorldPoint(-27.49,SENIOR_ENTRY.landingY,13)]
   };
   if(walkStart?.options){
@@ -47,7 +47,7 @@ function createFirstPersonController() {
       if(Number.isFinite(level))body.position.y=level;
       yaw=Math.atan2(origin.x-look.x,origin.z-look.z);
       pitch=({'wind-route':-.185,'wind-finish':-.067,'wind-lanes':-.01,'wind-court':.017,
-        'primary-north':-.31,'primary-south':-.31,'primary-gate':-.41,'primary-ramp':-.10,'stair-center':.037})[walkStart.value]??primaryWalk.labels[walkStart.value]?.[1]??0;
+        'primary-north':-.31,'primary-south':-.31,'primary-gate':-.41,'primary-ramp':-.10,'gym-gate':.032,'gym-steps':-.057,'stair-center':.037})[walkStart.value]??primaryWalk.labels[walkStart.value]?.[1]??0;
       walkStart.value='resume';
       walkStart.options[0].textContent='继续上次位置';
     }else if(!body){body=world.createBody(new THREE.Vector3(16,0.14,20));body.position.y=world.support(16,20,1);}

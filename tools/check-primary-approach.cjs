@@ -79,6 +79,22 @@ checkPoints('原长坡范围内的平路',Array.from({length:65},(_,i)=>V(-146+.
 walk('馆侧短边沿跑道',[V(-145,-4.945,-44.4),V(-114,-4.945,-44.4)],0);
 block('体育馆墙脚',at(21,0),at(16,0));
 block('教学楼沿街面',at(22,7.5),at(29,7.5));
+const poolAt=(s,k,r=11.61)=>{const a=.34+(Math.PI-.68)*k/11;return at(s*r*Math.sin(a),A.pool+r*Math.cos(a));};
+const way=(side,r)=>[at(0,79.17),at(0,72.73),at(0,59.6),at(0,43.4),
+  ...Array.from({length:12},(_,i)=>poolAt(side,i,r)),at(0,11.62),at(0,3.12,1.205)];
+for(const s of [-1,1]){
+  for(const r of [10.05,11.61,12.68])for(const v of [2.6,4,7])walk('环池 '+s+' '+r,way(s,r),8,v,45);
+  for(let j=0;j<12;j++){
+    block('花槽 '+s+' '+j,poolAt(s,j,10.25),poolAt(s,j,6.3));
+  }
+  for(const v of [42.47,53.08,66.15])block('主路花箱 '+s+' '+v,at(s*1.84,v),at(s*4.45,v));
+}
+checkPoints('校门至环池中心带',Array.from({length:9*90},(_,i)=>at((i%9-4)*.656,35+Math.floor(i/9)*.517)));
+checkPoints('两侧绕池',Array.from({length:94},(_,i)=>{
+  const t=2*Math.PI*i/94;return at(11.61*Math.sin(t),A.pool+11.61*Math.cos(t));
+}));
+assert.equal(scene.getObjectByName('圆池白石基座').geometry.parameters.radiusTop,8.43);
+assert(Math.abs(scene.getObjectByName('圆池白石基座').position.z-24.35)<.001);
 // 其余分支验收
 const total=k=>data.walks.reduce((v,row)=>v+row[k],0);
 data.summary={walks:data.walks.length,blockers:data.barriers.length,samples:data.heights.reduce((s,r)=>s+r.count,0),
