@@ -105,8 +105,7 @@
     [-1, 1].forEach(k => campusBox(group, '', x, h + 0.48, z + k * d / 2, w + 0.5, 0.36, 0.2, red));
   });
 
-  // 照片右侧两列平行的高三楼端部各向外挑出三层红檐；在最外端用
-  // 多层连接楼封合两列，连接楼屋顶与最高一层檐顶连成同一块平台。
+  // 高三临街侧两排红檐保留三层退台。楼板间只有五楼天台贯通。
   const terraceGroup=new THREE.Group();terraceGroup.name='高三楼双列外挑红檐与右端连楼平台';group.add(terraceGroup);
   const brickRed=new THREE.MeshLambertMaterial({color:0x923337});
   const flatRoof=campusRoofFinish('dark');
@@ -115,16 +114,14 @@
   const connectorWindowMat=new THREE.MeshLambertMaterial({map:seniorClassroomFacade(4,4)});
   // 航拍里两翼的临街外墙均高出红檐一截，前排的端头呈白色实墙。
   const returnWindow=new THREE.MeshLambertMaterial({map:seniorClassroomFacade(2,2)});
-  campusBox(terraceGroup,'红檐上方前楼西端白色收头',-45.02,(S.height+14.4)/2,-5.40,9.04,S.height-14.4,7.19,
-    [white,white,flatRoof,white,returnWindow,returnWindow]);
-  campusBox(terraceGroup,'西端白墙灰顶',-45.02,S.height+.034,-5.39,9.02,.066,7.24,flatRoof);
-  campusBox(terraceGroup,'西端后排收头白墙',-49.59,18.28,29.53,.245,7.13,12.67,white);
+  // 图三红线范围五楼露天。原西端两块封顶外壳及后排收头的高墙均不保留。
   const rows=[
     {id:'front',label:'前排',z0:-9,z1:-1.8,attachX:westX,tierRuns:[22.3,19.7,17.3]},
-    {id:'middle',label:'中排',z0:SENIOR_REAR_LAYOUT.middleZ-SENIOR_REAR_LAYOUT.middleDepth/2,
+    {id:'middle',label:'中排',z0:23.20,
       z1:SENIOR_REAR_LAYOUT.middleZ+SENIOR_REAR_LAYOUT.middleDepth/2,attachX:-49.5,tierRuns:[13.3,10.7,8.3]}
   ];
-  const tierLevels=[7.2,10.8,14.4];
+  // 外挑翼每层完成面严格对齐教学楼走廊，厚板底面不再沿用场外标高。
+  const tierLevels=[1,2,3].map(n=>5.05+n*((S.height-5.05)/6)-.20);
   const podiumY=SENIOR_ENTRY.landingY;
   rows.forEach(row=>{
     const {attachX,tierRuns}=row;
@@ -157,10 +154,11 @@
     for(let k=0;k<tierRuns.length;k++){
       const xo=attachX-tierRuns[k]-.26,y=tierLevels[k]+.21;
       const outside=k+1<tierRuns.length?2.82:Math.min(7,attachX-xo);
-      for(const dz of [-1,1]){
+      // 朝廊侧不横一段墙。五楼外周由统一天台收边。
+      if(k<2)for(const dz of [row.id==='front'?-1:1]){
         campusBox(wing,'退台两端矮白墙',xo+outside*.5,y+.26,frontZ+dz*(span*.5+.13),outside,.54,.15,white);
       }
-      campusBox(wing,'临街退台白色压边',xo,y+.09,frontZ,.14,.21,span+.36,white);
+      if(k<2)campusBox(wing,'临街退台白色压边',xo,y+.09,frontZ,.14,.21,span+.36,white);
       if(k===2)continue;
       for(const h of [.46,.91])campusBox(wing,'退台临街扶手',xo,y+h,frontZ,.046,.045,span+.19,metal);
       for(let j=0;j<=Math.ceil(span/.40);j++)campusBox(wing,'退台栏杆细柱',xo,y+.45,row.z0+j*span/Math.ceil(span/.40),.028,.91,.028,metal);
@@ -168,7 +166,7 @@
     batchStaticBoxes(wing);
   });
   const connectorWidth=4.5,connectorEast=-59.0,connectorWest=connectorEast-connectorWidth,connectorCenterX=(connectorEast+connectorWest)/2;
-  const gapZ0=rows[0].z1,gapZ1=rows[1].z0,gapDepth=gapZ1-gapZ0,gapCenterZ=(gapZ0+gapZ1)/2;
+  const gapZ0=rows[0].z1,gapZ1=21,gapDepth=gapZ1-gapZ0,gapCenterZ=(gapZ0+gapZ1)/2;
   const connector=new THREE.Group();connector.name='高三楼平行两翼最右端连接楼';terraceGroup.add(connector);
   connector.userData.endConnector={connects:['front','middle'],x0:connectorWest,x1:connectorEast,z0:gapZ0,z1:gapZ1,floors:4,topPlatformY:tierLevels[2]};
   campusBox(connector,'两翼端部连接楼台基',connectorCenterX,podiumY/2,gapCenterZ,connectorWidth,podiumY,gapDepth,gray);
@@ -199,11 +197,9 @@
     campusBox(connector,'临街挑檐下细立柱',connectorWest-2.89,3.82,curtainCenter+dz,.13,5.98,.16,inset);
     campusBeam(connector,'临街挑檐撑杆',[connectorWest-2.84,6.8,central+dz],[connectorWest,8.01,central+dz],.063,metal);
   }
-  // 连接楼屋面向两侧压入最高红檐，严格保持在临街整层连廊（-58.7..-50.8）西侧以外
+  // 临街玻璃门厅保持原立面。上方盖板与天台分开，不能越过原有街墙。
   const platEast=-58.85,platformX=(connectorWest+platEast)/2,platformWidth=platEast-connectorWest;
   campusBox(connector,'最高红檐与端部连楼一体化平台面',platformX,tierLevels[2]+.10,gapCenterZ,platformWidth,.20,gapDepth+.6,flatRoof);
-  const frontTopX0=rows[0].attachX-rows[0].tierRuns[2],southBridgeW=frontTopX0-connectorWest+.6;
-  campusBox(connector,'前排最高红檐连廊顶板',(connectorWest+frontTopX0)/2,tierLevels[2]+.10,gapZ0+.45,southBridgeW,.20,1.2,flatRoof);
   campusBox(connector,'临街连楼平屋面盖板',connectorWest+1.98,tierLevels[2]+.231,central,4.28,.113,10.29,campusRoofFinish('pale'));
   campusBox(connector,'平台外端白色压顶',(connectorWest+.15),tierLevels[2]+.075,gapCenterZ,.38,.12,gapDepth+.85,white);
   // 地势落至下穿道路，按临街立面补出低层窗带及端部白色雨篷。

@@ -4985,8 +4985,7 @@ function buildSeniorPhotoEntrance(group,white,gray) {
     [-1, 1].forEach(k => campusBox(group, '', x, h + 0.48, z + k * d / 2, w + 0.5, 0.36, 0.2, red));
   });
 
-  // 照片右侧两列平行的高三楼端部各向外挑出三层红檐；在最外端用
-  // 多层连接楼封合两列，连接楼屋顶与最高一层檐顶连成同一块平台。
+  // 高三临街侧两排红檐保留三层退台。楼板间只有五楼天台贯通。
   const terraceGroup=new THREE.Group();terraceGroup.name='高三楼双列外挑红檐与右端连楼平台';group.add(terraceGroup);
   const brickRed=new THREE.MeshLambertMaterial({color:0x923337});
   const flatRoof=campusRoofFinish('dark');
@@ -4995,16 +4994,14 @@ function buildSeniorPhotoEntrance(group,white,gray) {
   const connectorWindowMat=new THREE.MeshLambertMaterial({map:seniorClassroomFacade(4,4)});
   // 航拍里两翼的临街外墙均高出红檐一截，前排的端头呈白色实墙。
   const returnWindow=new THREE.MeshLambertMaterial({map:seniorClassroomFacade(2,2)});
-  campusBox(terraceGroup,'红檐上方前楼西端白色收头',-45.02,(S.height+14.4)/2,-5.40,9.04,S.height-14.4,7.19,
-    [white,white,flatRoof,white,returnWindow,returnWindow]);
-  campusBox(terraceGroup,'西端白墙灰顶',-45.02,S.height+.034,-5.39,9.02,.066,7.24,flatRoof);
-  campusBox(terraceGroup,'西端后排收头白墙',-49.59,18.28,29.53,.245,7.13,12.67,white);
+  // 图三红线范围五楼露天。原西端两块封顶外壳及后排收头的高墙均不保留。
   const rows=[
     {id:'front',label:'前排',z0:-9,z1:-1.8,attachX:westX,tierRuns:[22.3,19.7,17.3]},
-    {id:'middle',label:'中排',z0:SENIOR_REAR_LAYOUT.middleZ-SENIOR_REAR_LAYOUT.middleDepth/2,
+    {id:'middle',label:'中排',z0:23.20,
       z1:SENIOR_REAR_LAYOUT.middleZ+SENIOR_REAR_LAYOUT.middleDepth/2,attachX:-49.5,tierRuns:[13.3,10.7,8.3]}
   ];
-  const tierLevels=[7.2,10.8,14.4];
+  // 外挑翼每层完成面严格对齐教学楼走廊，厚板底面不再沿用场外标高。
+  const tierLevels=[1,2,3].map(n=>5.05+n*((S.height-5.05)/6)-.20);
   const podiumY=SENIOR_ENTRY.landingY;
   rows.forEach(row=>{
     const {attachX,tierRuns}=row;
@@ -5037,10 +5034,11 @@ function buildSeniorPhotoEntrance(group,white,gray) {
     for(let k=0;k<tierRuns.length;k++){
       const xo=attachX-tierRuns[k]-.26,y=tierLevels[k]+.21;
       const outside=k+1<tierRuns.length?2.82:Math.min(7,attachX-xo);
-      for(const dz of [-1,1]){
+      // 朝廊侧不横一段墙。五楼外周由统一天台收边。
+      if(k<2)for(const dz of [row.id==='front'?-1:1]){
         campusBox(wing,'退台两端矮白墙',xo+outside*.5,y+.26,frontZ+dz*(span*.5+.13),outside,.54,.15,white);
       }
-      campusBox(wing,'临街退台白色压边',xo,y+.09,frontZ,.14,.21,span+.36,white);
+      if(k<2)campusBox(wing,'临街退台白色压边',xo,y+.09,frontZ,.14,.21,span+.36,white);
       if(k===2)continue;
       for(const h of [.46,.91])campusBox(wing,'退台临街扶手',xo,y+h,frontZ,.046,.045,span+.19,metal);
       for(let j=0;j<=Math.ceil(span/.40);j++)campusBox(wing,'退台栏杆细柱',xo,y+.45,row.z0+j*span/Math.ceil(span/.40),.028,.91,.028,metal);
@@ -5048,7 +5046,7 @@ function buildSeniorPhotoEntrance(group,white,gray) {
     batchStaticBoxes(wing);
   });
   const connectorWidth=4.5,connectorEast=-59.0,connectorWest=connectorEast-connectorWidth,connectorCenterX=(connectorEast+connectorWest)/2;
-  const gapZ0=rows[0].z1,gapZ1=rows[1].z0,gapDepth=gapZ1-gapZ0,gapCenterZ=(gapZ0+gapZ1)/2;
+  const gapZ0=rows[0].z1,gapZ1=21,gapDepth=gapZ1-gapZ0,gapCenterZ=(gapZ0+gapZ1)/2;
   const connector=new THREE.Group();connector.name='高三楼平行两翼最右端连接楼';terraceGroup.add(connector);
   connector.userData.endConnector={connects:['front','middle'],x0:connectorWest,x1:connectorEast,z0:gapZ0,z1:gapZ1,floors:4,topPlatformY:tierLevels[2]};
   campusBox(connector,'两翼端部连接楼台基',connectorCenterX,podiumY/2,gapCenterZ,connectorWidth,podiumY,gapDepth,gray);
@@ -5079,11 +5077,9 @@ function buildSeniorPhotoEntrance(group,white,gray) {
     campusBox(connector,'临街挑檐下细立柱',connectorWest-2.89,3.82,curtainCenter+dz,.13,5.98,.16,inset);
     campusBeam(connector,'临街挑檐撑杆',[connectorWest-2.84,6.8,central+dz],[connectorWest,8.01,central+dz],.063,metal);
   }
-  // 连接楼屋面向两侧压入最高红檐，严格保持在临街整层连廊（-58.7..-50.8）西侧以外
+  // 临街玻璃门厅保持原立面。上方盖板与天台分开，不能越过原有街墙。
   const platEast=-58.85,platformX=(connectorWest+platEast)/2,platformWidth=platEast-connectorWest;
   campusBox(connector,'最高红檐与端部连楼一体化平台面',platformX,tierLevels[2]+.10,gapCenterZ,platformWidth,.20,gapDepth+.6,flatRoof);
-  const frontTopX0=rows[0].attachX-rows[0].tierRuns[2],southBridgeW=frontTopX0-connectorWest+.6;
-  campusBox(connector,'前排最高红檐连廊顶板',(connectorWest+frontTopX0)/2,tierLevels[2]+.10,gapZ0+.45,southBridgeW,.20,1.2,flatRoof);
   campusBox(connector,'临街连楼平屋面盖板',connectorWest+1.98,tierLevels[2]+.231,central,4.28,.113,10.29,campusRoofFinish('pale'));
   campusBox(connector,'平台外端白色压顶',(connectorWest+.15),tierLevels[2]+.075,gapCenterZ,.38,.12,gapDepth+.85,white);
   // 地势落至下穿道路，按临街立面补出低层窗带及端部白色雨篷。
@@ -5719,9 +5715,8 @@ const EAST_SENIOR_LINK = {
 }
 
 // ---------- src/scene/senior-road-gallery.js ----------
-/* 高三内院朝马路的尽端。A 是同层转廊，不和东端梯共用生成器。
- * 1.mp4 15.70 / 18.00 只约束外轮廓。用户在首层剖图中确认了位置。
- * 保留可见弧边、原路侧墙窗与楼层标高。挑出半径和板厚沿用本楼做法，未实测。 */
+/* 图三临街端。保留原首层和二楼的柱廊，三、四楼分别为两座进退的挑台，
+ * 五楼按红线连成整片天台，不生成楼梯间、圈梁上盖或假洞。 */
 function makeSeniorRoadGallery(group,C,level,finish,paving,white,brick){
   const end=new THREE.Group();
   end.name='高三临街同层连廊';
@@ -5729,13 +5724,12 @@ function makeSeniorRoadGallery(group,C,level,finish,paving,white,brick){
   const mid=10.75,r=2.24,shoulder=50.30,back=58.90,outer=52.10;
   const sx=seniorWorldPoint(-1,0,0).distanceTo(seniorWorldPoint(0,0,0));
   const edge0=mid-r,edge1=mid+r,wall0=mid-3.56,wall1=mid+3.56;
-  const ys=Array.from({length:C.floors},(_,i)=>level(i));
-  end.userData.connection={side:'西端',floors:C.floors,startZ:C.z0,endZ:C.z1,floorOffset:ys[0],roofY:C.height};
+  const ys=[level(0),level(1)];
+  end.userData.connection={side:'西端',floors:2,startZ:C.z0,endZ:C.z1,floorOffset:ys[0],terraceY:level(4)};
   end.userData.levelGallery={level:ys,axis:mid,radius:r,shoulder,back,outer};
   const red=new THREE.MeshLambertMaterial({color:0x87464a,emissive:0x2b1214,emissiveIntensity:.45});
   red.userData.campusSurfaceHint='paint';
   const grout=new THREE.MeshLambertMaterial({color:0xc79b91});
-  const wire=new THREE.MeshLambertMaterial({color:0xa3a59d});
   function piece(n,xa,xb,za,zb,y,h,m){
     return campusBox(end,'临街连廊'+n,-(xa+xb)/2,y,(za+zb)/2,xb-xa,h,zb-za,m);
   }
@@ -5762,11 +5756,11 @@ function makeSeniorRoadGallery(group,C,level,finish,paving,white,brick){
     mesh.name='临街连廊'+n;mesh.scale.y=h;mesh.position.y=y;end.add(mesh);return mesh;
   }
   for(const z of [C.z0,5.14,edge0,edge1,16.13,C.z1]){
-    const high=(z===edge0||z===edge1)?C.height:ys.at(-1)+1.07;
+    const high=z===C.z0||z===C.z1?level(4):ys[1]+1.07;
     piece('内院白柱',x-.165,x+.165,z-.163,z+.163,(ys[0]+high)/2,high-ys[0],white);
   }
   for(const z of [C.z0,wall0,wall1,C.z1])
-    piece('外侧通高柱',51.86,52.14,z-.14,z+.14,(ys[0]+C.height)/2,C.height-ys[0],white);
+    piece('外侧通高柱',51.86,52.14,z-.14,z+.14,(ys[0]+ys[1]+1.07)/2,ys[1]+1.07-ys[0],white);
   for(let f=0;f<ys.length;f++){
     const y=ys[f];
     cast('整层通板',deck,y-.21,.21,f?finish:paving);
@@ -5788,13 +5782,6 @@ function makeSeniorRoadGallery(group,C,level,finish,paving,white,brick){
       piece('内院封边梁',x-.13,x+.13,a,b,y-.151,.302,white);
       piece('内院栏板',x-.085,x+.085,a,b,y+.52,.84,brick);
       piece('内院压顶',x-.12,x+.12,a,b,y+.99,.10,white);
-      if(f<ys.length-1){
-        const bars=Math.ceil((b-a)/.061);
-        for(let j=1;j<bars;j++)
-          campusBox(end,'临街连廊防护细栅',-49.451,y+2.055,a+j*(b-a)/bars,.014,2.048,.014,wire).userData.noCollision=true;
-        for(const h of [1.08,2.12,3.064])
-          campusBox(end,'临街连廊防护横档',-49.45,y+h,(a+b)*.5,.022,.019,b-a,wire).userData.noCollision=true;
-      }
     }
     for(const [a,b] of [[-1.8,wall0],[wall1,23.2]]){
       piece('外侧红砖栏板',51.915,52.085,a,b,y+.52,.84,brick);
@@ -5803,15 +5790,6 @@ function makeSeniorRoadGallery(group,C,level,finish,paving,white,brick){
     // 保留真正的外沿防护，旧梯口内侧的矮板和斜扶手不再存在。
     if(y<15)for(const z of [wall0+.09,wall1-.09])
       schoolStairs.rail(end,'临街连廊侧边护栏',[-52.04,y,z],[-58.79,y,z]);
-    // 前排在顶上两层退台，栏板沿实际板边折回；后排各层保留出口。
-    if(f>=5){
-      piece('退台短边栏板',x-.085,x+.085,wingL,C.z0,y+.47,.94,brick);
-      piece('退台短边压顶',x-.12,x+.12,wingL,C.z0,y+.99,.10,white);
-    }
-    if(f>=4)for(const z of [wingL+.11,wingR-.11]){
-      piece('端板封边红栏',x,outer,z-.085,z+.085,y+.47,.94,brick);
-      piece('端板封边压顶',x,outer,z-.12,z+.12,y+.99,.1,white);
-    }
     for(const z of [C.z0,5.14,edge0,edge1,16.13,C.z1])
       piece('廊下横梁',49.47,52.1,z-.125,z+.125,y-.19,.32,white);
     for(const [u,z] of [[50.58,mid-4.46],[55.31,mid],[50.58,mid+4.26]]){
@@ -5819,11 +5797,69 @@ function makeSeniorRoadGallery(group,C,level,finish,paving,white,brick){
       lamp.name='临街连廊吸顶灯';lamp.position.set(-u,y-.224,z);end.add(lamp);
     }
   }
-  const lid=sheet([point(back,wall0),point(shoulder,wall0),...outline,point(shoulder,wall1),point(back,wall1)]);
-  cast('平屋面',lid,C.height-.22,.22,white);
-  for(const [a,b] of [[wall0,edge0],[edge1,wall1]])
-    piece('顶板直段',x,shoulder,a,b,C.height-.11,.22,white);
-  batchStaticBoxes(end);
+  // 分层独立剖分，栏板只沿临空边。板面与门前廊取同一标高，交界不跨栏。
+  const terrain=new THREE.Group();terrain.name='高三西侧两排延伸天台';group.add(terrain);
+  const minX=-58.84,maxX=-38.92,north=5.42,south=16.20;
+  const part=(n,x0,x1,z0,z1,top,h,m=finish)=>{
+    const b=campusBox(terrain,n,(x0+x1)/2,top-h/2,(z0+z1)/2,x1-x0,h,z1-z0,m);
+    return b;
+  };
+  const plate=(n,x0,x1,z0,z1,y)=>part(n,x0,x1,z0,z1,y,.213);
+  function guard(name,x0,z0,x1,z1,y){
+    const along=x1!==x0;
+    const p=(m,t,h,reach,key)=>part(name+key,
+      Math.min(x0,x1)-(along?0:reach),Math.max(x0,x1)+(along?0:reach),
+      Math.min(z0,z1)-(along?reach:0),Math.max(z0,z1)+(along?reach:0),y+t,h,m);
+    p(white,-.048,.335,.124,'边梁');
+    p(brick,.92,.92,.091,'栏板');
+    p(white,1.019,.10,.118,'白压顶');
+  }
+  const levels=[];
+  for(const f of [2,3,4]){
+    const y=level(f),top=f===4,name='临街'+(f+1)+'楼';
+    const mid0=top?-48.51:minX;
+    const front=top?4.56:north,backZ=top?16.78:south;
+    levels.push({floor:f+1,y,through:top,limits:[minX,maxX],front,back:backZ});
+    // 两座向外延伸的边廊。内端与此前西侧外廊相接。
+    plate(name+'前排门外走廊',minX,-49.5,-1.8,C.z0,y);
+    plate(name+'后排门外走廊',minX,-49.5,C.z1,23.2,y);
+    plate(name+'前排延伸台',minX,maxX,C.z0,front,y);
+    plate(name+'后排延伸台',minX,maxX,backZ,C.z1,y);
+    guard(name,minX,-1.8,minX,front,y);
+    guard(name,minX,backZ,minX,23.2,y);
+    if(top){
+      // 整个中跨无拱台、房间和洞口。红线向圆厅前场凸出的短段也属于五楼。
+      plate('五楼双排贯通天台',mid0,maxX,front,backZ,y);
+      plate('五楼前排临街小挑台',-51.34,-46.38,-13.50,-9.0,y);
+      part('五楼前排短悬挑托梁',-51.34,-46.38,-13.50,-13.15,y-.21,.38,white);
+      for(const [a,b] of [[-57.99,-51.34],[-46.38,-40.54]])guard(name,a,-9,b,-9,y);
+      for(const u of [-51.34,-46.38])guard(name,u,-13.50,u,-9,y);
+      guard(name,-51.34,-13.5,-46.38,-13.5,y);
+      for(const q of [front,backZ])guard(name,minX,q,mid0,q,y);
+      guard(name,mid0,front,mid0,backZ,y);
+      guard(name,maxX,C.z0,maxX,C.z1,y);
+      guard(name,-57.99,-9,-57.99,-1.81,y);
+      guard(name,-57.99,-1.81,minX,-1.81,y);
+      guard(name,-57.99,23.20,minX,23.20,y);
+      guard(name,-57.99,23.20,-57.99,35.34,y);
+      guard(name,-57.99,35.34,-49.46,35.34,y);
+      guard(name,-49.46,32.6,-49.46,35.34,y);
+    }else{
+      // 面对面两条压顶分别封住各自尽头，正中间是真空隙。
+      guard(name,minX,front,maxX,front,y);
+      guard(name,minX,backZ,maxX,backZ,y);
+      guard(name,maxX,C.z0,maxX,front,y);
+      guard(name,maxX,backZ,maxX,C.z1,y);
+    }
+  }
+  // 红檐下临街边梁只承托本排，不能成为三楼或四楼两端相通的水平面。
+  for(const x of [-58.68,-49.56,-39.07])for(const z of [4.31,16.94]){
+    const y=level(4)-.21;
+    if(x<-55)part('伸台临街白柱',x-.142,x+.142,z-.147,z+.147,y,y-level(0),white);
+    else if(x>-41)part('伸台内侧白柱',x-.142,x+.142,z-.147,z+.147,y,y-level(2),white);
+  }
+  terrain.userData.terrace={levels,bridge:[-48.51,maxX],estimated:true};
+  batchStaticBoxes(end);batchStaticBoxes(terrain);
 }
 
 // ---------- src/scene/senior-banners.js ----------
@@ -5935,16 +5971,21 @@ function makeSeniorCourtCloth(group,C,level){
   const middleFront = new THREE.MeshLambertMaterial({ map: campusWindows(S.floors-1,24) });
   const middleSide = new THREE.MeshLambertMaterial({ map: campusWindows(S.floors-1,5) });
   const midUpperH = R.middleHeight - 5.05;
-  campusBox(group,'高三后排同高度七层中间楼',midCX,5.05+midUpperH/2,R.middleZ+1.1,midW,midUpperH,R.middleDepth-2.2,
+  const cutX=-39.75,topCX=(cutX+midX1)/2,topW=midX1-cutX;
+  const terraceY=5.05+midUpperH*.5;
+  campusBox(group,'高三后排同高度七层中间楼',topCX,5.05+midUpperH/2,R.middleZ+1.1,topW,midUpperH,R.middleDepth-2.2,
     [middleSide,middleSide,white,white,middleFront,middleFront]);
-  campusBox(group,'中间楼灰色平屋面',midCX,R.middleHeight+0.18,R.middleZ,midW+0.4,0.36,R.middleDepth+0.4,roof);
+  const half=new THREE.MeshLambertMaterial({map:campusWindows(3,3)});
+  campusBox(group,'后排临街五楼退台下层',(midX0+cutX)/2,(5.05+terraceY)/2,R.middleZ+1.1,cutX-midX0,terraceY-5.05-.03,R.middleDepth-2.2,
+    [half,half,white,white,half,half]);
+  campusBox(group,'中间楼灰色平屋面',topCX,R.middleHeight+0.18,R.middleZ,topW+0.4,0.36,R.middleDepth+0.4,roof);
   [-1,1].forEach(sign=>{
-    campusBox(group,'中间楼红褐色屋顶檐口',midCX,R.middleHeight+0.6,R.middleZ+sign*(R.middleDepth/2+0.15),midW+0.5,0.5,0.25,red);
+    campusBox(group,'中间楼红褐色屋顶檐口',topCX,R.middleHeight+0.6,R.middleZ+sign*(R.middleDepth/2+0.15),topW+0.5,0.5,0.25,red);
   });
-  [midX0-0.15,midX1+0.15].forEach(ex=>campusBox(group,'中间楼端头屋顶檐口',ex,R.middleHeight+0.6,R.middleZ,0.25,0.5,R.middleDepth+0.5,red));
+  [cutX-0.15,midX1+0.15].forEach(ex=>campusBox(group,'中间楼端头屋顶檐口',ex,R.middleHeight+0.6,R.middleZ,0.25,0.5,R.middleDepth+0.5,red));
   for(let f=1;f<S.floors;f++) {
     const wy=5.05+(f-1)*midUpperH/6;
-    [-1,1].forEach(side=>campusBox(group,'中间楼楼层浅色腰线',midCX,wy-(side<0?.07:0),R.middleZ+side*(R.middleDepth/2+0.03),midW+0.1,0.14,0.1,white));
+    [-1,1].forEach(side=>campusBox(group,'中间楼楼层浅色腰线',f>3?topCX:midCX,wy-(side<0?.07:0),R.middleZ+side*(R.middleDepth/2+0.03),(f>3?topW:midW)+0.1,0.14,0.1,white));
   }
   [[-32,R.middleZ+2],[29,R.middleZ+1]].forEach(([x,z])=>
     campusBox(group,'中间楼屋面设备间',x,R.middleHeight+1,z,6,1.8,3.2,white));
@@ -6006,18 +6047,7 @@ function makeSeniorCourtCloth(group,C,level){
   part('西端楼设备间平台',wx+1.36,wingH+1.09,wz+3.33,ww-4.01,.095,18.25,bone);
   part('临街屋面透空檐',wallX,wingH+1.28,wz-2.38,.42,.21,17.78,white);
   for(let i=0;i<7;i++)part('临街檐下透空小柱',wallX,wingH+.84,wz-11.11+i*2.91,.35,1.05,.31,white);
-  // 临街端廊从四层连楼背后露出，顶上是灰顶白墙小间。
-  part('临街端廊外框顶梁',-58.96,S.height+2.95,10.75,.36,.64,7.25,white);
-  for(const z of [7.34,14.17])part('临街端廊外框白色立边',-58.99,19.68,z,.34,10.92,.35,white);
-  for(const z of [7.225,14.275])part('临街端廊白色实墙',-55.57,19.76,z,6.82,10.78,.164,white);
-  part('临街端廊上段白墙',-58.99,19.76,10.75,.19,10.78,7.02,white);
-  const endWindow=new THREE.MeshLambertMaterial({map:campusWindows(2,2)});
-  part('临街端廊上方窗带',-59.12,20.23,10.75,.09,6.6,6.4,endWindow);
-  for(const y of [15.13,18.49,21.85]){
-    part('临街端廊外侧红砖栏板',-59,y+.47,10.75,.18,.86,6.7,red);
-    part('临街端廊外侧白色压顶',-59,y+.95,10.75,.26,.13,6.73,white);
-  }
-  part('临街端廊顶部屋面',-55.3,S.height+3.27,10.75,7.6,.18,7.12,weather);
+  // 临街端旧楼梯的屋顶间、窗带和外框全部取消。五楼平台另与两排门前廊连续生成。
   }
   campusBox(group, '后楼屋顶长设备间', rearX, 44.9, R.rearZ - 1.2, 54, 2.8, 7.6, white);
   for (let x = -48; x <= 48; x += 12) campusBox(group, '后楼屋顶小机座', x, 43.8, R.rearZ - 6.5, 2.2, 0.6, 2.4, white);
@@ -6036,8 +6066,8 @@ const seniorEndAxis={east:11.435,west:10.75};
 const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:2.45,z1:19.05,
   groundY:SENIOR_ENTRY.landingY,floorH:(SENIOR_SCHOOL.height-5.05)/6,floors:SENIOR_SCHOOL.floors,height:SENIOR_SCHOOL.height,
   bridgeX0:-19.15,bridgeX1:-13.4,stairX0:-25.75,stairX1:-19.15,
-  trees:[[-41,6.4,14.5],[-34.5,6.4,16.5],[-7,6.4,15.5],[8,6.4,18.5],[24,6.4,16.5],[27.10,6.4,15],
-    [-40.5,15.0,16],[-34,15.0,14.5],[-6,15.0,18],[10,15.0,16],[25,15.0,17],[27.32,15.0,14]] };
+  trees:[[-37.05,7.14,10.10],[-34.5,6.4,16.5],[-7,6.4,15.5],[8,6.4,18.5],[24,6.4,16.5],[27.10,6.4,15],
+    [-37.05,14.55,10.08],[-34,15.0,14.5],[-6,15.0,18],[10,15.0,16],[25,15.0,17],[27.32,15.0,14]] };
 {
   const C=SENIOR_COURTYARD,S=SENIOR_SCHOOL,R=SENIOR_REAR_LAYOUT;
   const courtY=C.groundY;
@@ -6156,7 +6186,8 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:2.45,z1:19.05,
     [(S.westX+S.eastX)/2,(C.height+5.05)/2,-1.785,S.eastX-S.westX,C.height-5.05,windowsFrontMain,false],
     [(-49.5+S.westX)/2,(14.4+5.05)/2,-1.785,S.westX+49.5,14.4-5.05,windowsFrontLowW,false],
     [(S.eastX+54)/2,(10.8+5.05)/2,-1.785,54-S.eastX,10.8-5.05,windowsFrontLowE,false],
-    [midCX,(C.height+5.05)/2,23.185,midW,C.height-5.05,windowsMiddle,true]
+    [(-39.75+midX1)/2,(C.height+5.05)/2,23.185,midX1+39.75,C.height-5.05,windowsMiddle,true],
+    [(-39.75+midX0)/2,(courtFloorY(4)+5.05)/2,23.185,-39.75-midX0,courtFloorY(4)-5.05,windowsFrontLowW,true]
   ].forEach(([wx,wy,wz,ww,wh,wmat,reverse])=>{
     const mesh=new THREE.Mesh(new THREE.PlaneGeometry(ww,wh),wmat);
     mesh.position.set(wx,wy,wz);if(reverse)mesh.rotation.y=Math.PI;
@@ -6167,10 +6198,13 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:2.45,z1:19.05,
     [[-1.9,C.z0],[23.4,C.z1]].forEach(([back,edge])=>{
       const z=(back+edge)/2,depth=Math.abs(edge-back)+.15;
       const inwardDz=edge<5?-0.095:0.095;
-      const xW0=edge===C.z0&&f>=5?S.westX:-49.5,xW1=C.bridgeX0,gwW=xW1-xW0,gxW=(xW0+xW1)/2;
+      const xW0=f>=5?(edge===C.z0?S.westX:-39.75):-49.5,xW1=C.bridgeX0,gwW=xW1-xW0,gxW=(xW0+xW1)/2;
       if(gwW>0.2){
         campusBox(group,'银杏内院西侧逐层外廊楼板',gxW,y-0.1,z,gwW,0.2,depth,f===0?courtPavingMat:floorMat);
         if(f>0){
+          // 3/4 层分别通向同排挑台，5 层西口完全敞开。
+          const railStart=f>=2&&f<=4?-38.92:xW0;
+          const gxW=(railStart+xW1)*.5,gwW=xW1-railStart;
           campusBox(group,'银杏内院白色楼板边梁',gxW,y-0.02,edge,gwW,0.24,0.24,white);
           campusBox(group,'银杏内院红砖外廊栏板',gxW,y+0.52,edge,gwW,0.84,0.13,longBrick);
           campusBox(group,'银杏内院外廊内侧白墙',gxW,y+0.52,edge+inwardDz,gwW,0.84,0.06,parapetInnerWhite);
@@ -6190,11 +6224,17 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:2.45,z1:19.05,
   }
   [-49.5,-40.5,-31.5,-18.90,-13.65,-9.2,-0.5,8.5,17.5,26.5,35.5,44.5,49.5].forEach(x=>{
     [C.z0,C.z1].forEach(z=>{
-      const colH=(z===C.z0&&x<S.westX)?14.4:S.height;
+      const colH=x<-39.75?courtFloorY(4):S.height;
       const baseY=5.05;
       campusBox(group,'银杏内院通高白色立柱',x,(colH+baseY)/2,z,0.26,colH-baseY,0.24,white);
     });
   });
+  // 六楼和屋顶向临街一侧退回教学楼端面。
+  for(const f of [5,6]){
+    const y=courtFloorY(f);
+    schoolStairs.rail(group,'前排高层尽端护栏',[S.westX,y,-1.86],[S.westX,y,C.z0]);
+    schoolStairs.rail(group,'后排高层尽端护栏',[-39.75,y,C.z1],[-39.75,y,23.32]);
+  }
   // 东端折返梯有实拍，不能镜像到马路端。
   function eastCourtEnd(){
     const side=1;
@@ -6431,6 +6471,7 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:2.45,z1:19.05,
   });
   // 独立种子维持其它场景部件的位置。枝条逐层上扬，叶簇呈银杏树的疏松锥形。
   let seed=157349;function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
+  // 临街两株移到挑台外的树池里，避免枝叶进入栏板和五楼通道。
   const trees=C.trees,dummy=new THREE.Object3D(),color=new THREE.Color();
   const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.52,1,1,7),new THREE.MeshLambertMaterial({color:0x75664a}),trees.length);
   const branches=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.4,1,1,6),new THREE.MeshLambertMaterial({color:0x75664a}),trees.length*15);
@@ -6446,7 +6487,7 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:2.45,z1:19.05,
     dummy.position.set(x,courtY+0.10+h*0.43,z);dummy.rotation.set(0,0,0);dummy.scale.set(0.20,h*0.86,0.20);dummy.updateMatrix();trunks.setMatrixAt(treeIndex,dummy.matrix);
     for(let tier=0;tier<5;tier++)for(let arm=0;arm<3;arm++){
       const angle=arm*Math.PI*2/3+tier*1.19+treeIndex*0.6;
-      const r=(2.4-tier*0.26)*(0.9+rand()*0.2),y=courtY+0.10+h*(0.42+tier*0.125);
+      const r=(2.4-tier*0.26)*(0.9+rand()*0.2)*(x===-37.05?.36:1),y=courtY+0.10+h*(0.42+tier*0.125);
       const a=new THREE.Vector3(x,y,z),b=new THREE.Vector3(x+Math.cos(angle)*r,y+h*0.09,z+Math.sin(angle)*r);
       const delta=b.clone().sub(a);dummy.position.copy(a.clone().add(b).multiplyScalar(0.5));
       dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.clone().normalize());dummy.scale.set(0.08-tier*0.01,delta.length(),0.08-tier*0.01);dummy.updateMatrix();branches.setMatrixAt(branchIndex,dummy.matrix);
@@ -12704,7 +12745,19 @@ function createFirstPersonController() {
     ...primaryWalk.starts,...primaryLinks.starts,...primaryApproach.starts,
     'stair-center':[seniorWorldPoint(-17.15,SENIOR_ENTRY.landingY,11.53),seniorWorldPoint(-24.69,SENIOR_ENTRY.landingY,11.53)]
   };
+  const levels=document.createElement('optgroup');levels.label='高三临街天台';
+  for(const f of [3,4,5]){
+    const y=5.05+(f-2)*SENIOR_COURTYARD.floorH;
+    starts['stair-deck'+f]=[seniorWorldPoint(-37.98,y,.34),seniorWorldPoint(-47.62,y,1.21)];
+    starts['stair-back'+f]=[seniorWorldPoint(-38.42,y,21.24),seniorWorldPoint(-48.33,y,20.59)];
+    if(walkStart?.options){
+      const label=f+'楼 · '+(f===5?'连通天台':'分侧挑台');
+      levels.appendChild(new Option(label+'前排','stair-deck'+f));
+      levels.appendChild(new Option(label+'后排','stair-back'+f));
+    }
+  }
   if(walkStart?.options){
+    walkStart.appendChild(levels);
     const block=document.createElement('optgroup');block.label='小学部场边与夹层 · 尺寸推估';
     for(const [id,[label]]of Object.entries(primaryWalk.labels))block.appendChild(new Option(label,id));
     walkStart.appendChild(block);

@@ -32,7 +32,19 @@ function createFirstPersonController() {
     ...primaryWalk.starts,...primaryLinks.starts,...primaryApproach.starts,
     'stair-center':[seniorWorldPoint(-17.15,SENIOR_ENTRY.landingY,11.53),seniorWorldPoint(-24.69,SENIOR_ENTRY.landingY,11.53)]
   };
+  const levels=document.createElement('optgroup');levels.label='高三临街天台';
+  for(const f of [3,4,5]){
+    const y=5.05+(f-2)*SENIOR_COURTYARD.floorH;
+    starts['stair-deck'+f]=[seniorWorldPoint(-37.98,y,.34),seniorWorldPoint(-47.62,y,1.21)];
+    starts['stair-back'+f]=[seniorWorldPoint(-38.42,y,21.24),seniorWorldPoint(-48.33,y,20.59)];
+    if(walkStart?.options){
+      const label=f+'楼 · '+(f===5?'连通天台':'分侧挑台');
+      levels.appendChild(new Option(label+'前排','stair-deck'+f));
+      levels.appendChild(new Option(label+'后排','stair-back'+f));
+    }
+  }
   if(walkStart?.options){
+    walkStart.appendChild(levels);
     const block=document.createElement('optgroup');block.label='小学部场边与夹层 · 尺寸推估';
     for(const [id,[label]]of Object.entries(primaryWalk.labels))block.appendChild(new Option(label,id));
     walkStart.appendChild(block);
