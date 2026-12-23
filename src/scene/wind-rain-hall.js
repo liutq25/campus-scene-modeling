@@ -79,7 +79,7 @@ const WF = CAMPUS_PLAN.hall;
 
   // 屋顶结构板
   const roofSlab = new THREE.Mesh(
-    new THREE.BoxGeometry(w + 4, 0.5, d + 4),
+    WIND_EDGE.deck(WIND_EDGE.west,WF.x1+2,WF.z0-2,WF.z1+2,.5),
     new THREE.MeshLambertMaterial({ color: 0x91988e })
   );
   roofSlab.position.set(cx, WF.h + 0.25, cz);
@@ -125,7 +125,7 @@ const WF = CAMPUS_PLAN.hall;
     g.restore();
     speckle(g,cw,ch,24500,.095,true);speckle(g,cw,ch,24500,.1,false);
   });
-  const pitch = new THREE.Mesh(new THREE.PlaneGeometry(w+2,d+2),new THREE.MeshLambertMaterial({map:roofTex,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));
+  const pitch = new THREE.Mesh(WIND_EDGE.deck(WF.x0-1,WF.x1+1,WF.z0-1,WF.z1+1),new THREE.MeshLambertMaterial({map:roofTex,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));
   pitch.rotation.x=-Math.PI/2;
   pitch.position.set(cx, WF.h+.52, cz);
   pitch.name='风雨操场屋顶球场';
@@ -139,11 +139,11 @@ const WF = CAMPUS_PLAN.hall;
     spans.forEach(([a,b])=>{const r=new THREE.Mesh(new THREE.BoxGeometry(b-a,0.34,0.2),parapetMat);
       r.position.set((a+b)/2,WF.h+0.65,z);scene.add(r);});
   });
-  // 西沿的矮槛、围网一并在两个休息棚前断开。
+  // 西沿的矮槛、围网留出两处屋内梯口，由亭侧栏板接续。
   const [[a,b],[c,d0]]=FIELD_PLAN.roofShelters;
   for(const [x,lo,hi] of [[WF.x0-2,WF.z0-2,c],[WF.x0-2,d0,a],[WF.x0-2,b,WF.z1+2],[WF.x1+2,WF.z0-2,WF.z1+2]]){
     const r=new THREE.Mesh(new THREE.BoxGeometry(.2,.34,hi-lo),parapetMat);
-    r.name='球场边沿矮槛';r.position.set(x,WF.h+.65,(lo+hi)/2);scene.add(r);
+    r.name='球场边沿矮槛';r.position.set(x===WIND_EDGE.west?x+.1:x,WF.h+.65,(lo+hi)/2);scene.add(r);
   }
 
   // 外梯实拍中白色实心侧墙略高于踏步。

@@ -356,7 +356,7 @@ const windSchoolWalk=(()=>{
   // 连廊跨过小场，墙端停在局部格网 57.5。面向小场的原二层暗色贴面在 west-campus.js 已改为真外廊。
   // 8 号 52.64 秒和 9 号 57.53 秒，白色字带在屋梯右端下折再转向红栏。
   // 补可见边梁和扶手。后方遮挡，不据此另建有入口的通道。
-  const lip0=[-101.49,31.69],lip1=[-102.06,44.83],lip2=[-102.06,s];
+  const lip0=[WIND_EDGE.west+.121,31.69],lip1=[-102.06,44.83],lip2=[-102.06,s];
   function cheek(a,b,low,high){
     const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),delta=high-low;
     const strip=(label,l,h,depth,mat)=>{
@@ -408,9 +408,6 @@ const windSchoolWalk=(()=>{
   for(let i=0;i<=6;i++){
     const x=D[0]+(faceEnd[0]-D[0])*i/6,vz=D[1]+(faceEnd[1]-D[1])*i/6;
     box('接廊护栏短柱',x,Y+1.517,vz,.055,.681,.053,rail);
-  }
-  for(const [x,z0,h] of [[-101.68,36.31,1.34],[-101.94,42.13,.46],[lip1[0],lip1[1],.10]]){
-    box('外侧略斜段托梁立柱',x,(P.paving+h)/2,z0,.297,h-P.paving,.316,post);
   }
   // 照片的窄窗位于右手。24 的室内反向画面，长孔有低腰挡边和横向双管。
   box('低窗外侧双管上沿',-75.55,2.05,n-.237,41.3,.102,.12,rail);

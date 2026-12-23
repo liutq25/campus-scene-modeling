@@ -1,6 +1,40 @@
 /* 风雨操场。内部以 2026-12-22 西道连续转身和横向篮架为准。
  * 长轴为 Z，向高一是负方向。柱距、分道宽和场数按透视估计，详见实拍路线.md。
  * 东侧柱线和屋面板仍取已有航测控制网。夹层是端部接廊，不是全层。 */
+// 8 号 07.28、15.40、52.64 和 9 号 56.83。以球场屋面板西边为共同控制线。
+// 屋面、场地涂层与下部封底共用梯口轴线。梯长、净宽和内缩量为建模估值。
+const WIND_EDGE=(()=>{
+  const west=CAMPUS_PLAN.hall.x0-2,lip=west+2.78;
+  const flight=(id,label,zone,c,dir,start,turn,split,half,nUp,east)=>{
+    const [lo,hi,bays]=FIELD_PLAN.roofShelters[zone];
+    const range=(a,b)=>a<b?[a,b]:[b,a];
+    return {id,label,c,dir,start,turn,split,half,nUp,east,lo,hi,bays,
+      cut:range(start,split+dir*.16),voidBelow:range(start-dir*.24,split+dir*4.95)};
+  };
+  const north=flight('north','北',1,-41.48,-1,-21.634,-27.90,-30.10,5.65,20,-94.79);
+  const south=flight('south','南',0,33.56,1,14.574,20.874,22.27,5.26,21,-94.65);
+  const flights=[north,south];
+  // 单一带凹口的外轮廓，避免用透明贴片遮挡水平碰撞面。局部坐标保留原屋面 UV。
+  function deck(x0,x1,z0,z1,depth=0,below=false){
+    const cx=(x0+x1)*.5,cz=(z0+z1)*.5,inner=below?-94.48:lip;
+    const outline=[[x0,z0]];
+    for(const f of flights){
+      const [a,b]=below?f.voidBelow:f.cut;
+      outline.push([x0,a],[inner,a],[inner,b],[x0,b]);
+    }
+    outline.push([x0,z1],[x1,z1],[x1,z0]);
+    const shape=new THREE.Shape(outline.map(([x,z])=>new THREE.Vector2(x-cx,cz-z)));
+    if(depth){
+      const body=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false});
+      return body.rotateX(-Math.PI/2).translate(0,-depth*.5,0);
+    }
+    const geo=new THREE.ShapeGeometry(shape),{position:p,uv}=geo.attributes;
+    for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/(x1-x0)+.5,p.getY(i)/(z1-z0)+.5);
+    return geo;
+  }
+  return Object.freeze({west,lip,north,south,flights,deck});
+})();
+
 const WIND_GRID=(()=>{
   const step=6.79*2/3,axis=Array.from({length:35},(_,i)=>44.14-i*step);
   const west=-94,east=-52.48,back=-85.27,front=-59.61;
@@ -11,7 +45,7 @@ const WIND_GRID=(()=>{
     courts:Array.from({length:6},(_,i)=>22.5-4*step*i),
     singles:[[-79.35,-84.52],[-71.80,-84.52],[-64.25,-84.52]],
     tracks:[[-93.56,-85.58,-93.20,1.155],[-59.26,-52.68,-58.24,1.028]],
-    lines:[-96.22,20.83],openings:[[-104.65,-102.14],[-46.47,-43.79],[-40.17,-27.90],[20.874,34.93]]};
+    lines:[-96.22,20.83],openings:[[-104.65,-102.14],[-46.47,-43.79],[WIND_EDGE.north.c-1.37,WIND_EDGE.north.turn],[WIND_EDGE.south.turn,WIND_EDGE.south.c+1.37]]};
 })();
 
 function windPaint(color,hint='paint',emissive=0){
@@ -107,7 +141,10 @@ function buildWindStructure(){
   const prism=(name,x,y,z,w,top,d,m)=>box(name,x,(y+top)/2,z,w,top-y,d,m);
   const north=-110.78,south=44.74,length=south-north,mid=(south+north)/2;
   // 东长檐有独立外梁。胶场上方为正交井格板，主梁下挂，胶道按短跨排梁。
-  prism('风雨场结构夹层封底',-73.875,h.top,mid,44.11,8.50,length,ceiling);
+  const soffit=new THREE.Mesh(WIND_EDGE.deck(-95.93,-51.82,north,south,8.50-h.top,true),ceiling);
+  soffit.name='风雨场结构夹层封底';soffit.position.set(-73.875,(h.top+8.50)*.5,mid);g.add(soffit);
+  const [na,nb]=WIND_EDGE.north.voidBelow,[sa,sb]=WIND_EDGE.south.voidBelow;
+  const atOpening=z=>(z>=na-.25&&z<=nb+.25)||(z>=sa-.25&&z<=sb+.25);
   for(const x of [h.west,h.back,h.front]){
     const y=x===h.west?6.04:h.major;
     prism('风雨场纵向承重深梁',x,y,mid,x===h.west?.47:.76,h.top,length,beam);
@@ -135,17 +172,19 @@ function buildWindStructure(){
     prism('西侧临场小砖半墙',-95.61,.01,z,.42,h.cap-.047,a-begin,tile);
     box('西侧半墙深色压边',-95.615,h.cap-.022,z,.48,.044,a-begin,rim);
     box('西侧防护网中横管',-95.59,h.lip,z,.045,.044,a-begin,wire);
-    screen('西侧半墙上防球网',-95.603,(h.cap+5.98)*.5,z,5.98-h.cap,a-begin,true);
+    const cuts=[begin,nb,sa,a].filter(q=>q>=begin&&q<=a);
+    for(let j=1;j<cuts.length;j++){
+      const center=(cuts[j-1]+cuts[j])/2,head=atOpening(center)?4.68:5.98;
+      screen('西侧半墙上防球网',-95.603,(h.cap+head)*.5,center,head-h.cap,cuts[j]-cuts[j-1],true);
+    }
     if(b>a){
       if(b-a<3)prism('西侧梯口白过梁',-95.63,3.21,(a+b)*.5,.55,3.57,b-a,beam);
-      for(const t of [a,b])prism('西侧梯口壁柱',-95.66,0,t,.54,6.4,.19,face);
+      for(const t of [a,b])prism('西侧梯口壁柱',-95.66,0,t,.54,atOpening(t)?4.68:6.4,.19,face);
     }
     begin=b;
   }
-  // 半平台上方边梁提至 6.65，避开靠墙扶手净空。
-  for(const [a,b] of [[-32.31,-29.2],[22.3,25.48]])
-    prism('半层平台抬梁',-95.61,6.65,(a+b)/2,.53,7.07,b-a,beam);
-  for(const [a,b] of [[north,-32.31],[-29.2,22.3],[25.48,south]])
+  // 两处上跑在屋盖内，原边梁与楼板同步断开，梯口外的长窗和纵梁不移位。
+  for(const [a,b] of [[north,na],[nb,sa],[sb,south]])
     prism('西侧高窗边梁',-95.61,5.96,(a+b)/2,.53,h.top,b-a,beam);
   // 34 号末、36 号开头，近校舍侧的边门。墙外未拍全，只接回现有地坪。
   box('西北角侧口踏板',-96.44,-.008,-103.395,1.72,.133,2.52,concrete);
@@ -211,10 +250,11 @@ function buildWindStructure(){
       // 12 号贴地朝北和 15 号反向跑步画面共定邻跨。此柱在半墙后沿，窗前留出视线。
       if(j===24)prism('贴墙窄窗间柱',-95.728,h.cap,-64.10,.242,6.64,.224,tile);
       else if(j===25||j===26)prism('贴墙窄窗间柱',-95.52,.01,j===25?-68.12:-72.12,.33,6.64,.25,tile);
-      else prism('贴墙窄窗间柱',-95.67,h.cap,z,.45,6.64,.362,tile);
+      else prism('贴墙窄窗间柱',-95.67,h.cap,z,.45,atOpening(z)?4.68:6.64,.362,tile);
     }
     for(const [x,w] of [[-90.52,10.69],[xe,7.39]]){
-      prism('直道上方白色横梁',x,h.bottom,z,w,h.top,.315,beam);
+      const setback=x<h.back&&atOpening(z)?1.50:0;
+      prism('直道上方白色横梁',x+setback*.5,h.bottom,z,w-setback,h.top,.315,beam);
     }
     prism(j%2?'球区井格横肋':'球区横向主梁',(h.back+h.front)/2,j%2?6.23:5.75,z,h.front-h.back,h.top,j%2?.243:.41,beam);
     if(j%2===0){
