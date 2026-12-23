@@ -34,7 +34,7 @@ function createWalkingWorld() {
     if(!o.isMesh||!o.visible||!o.geometry||o.userData.noCollision||o.userData.renderBatch||o.material.isShaderMaterial)return;
     for(let p=o.parent;p;p=p.parent)if(p===statue||!p.visible)return;
     if(o===statue||/扇形叶片/.test(o.name))return;
-    const geometry=o.userData.foliageCollisionGeometry||o.geometry;geometry.computeBoundingBox();
+    const geometry=o.userData.collisionGeometry||o.userData.foliageCollisionGeometry||o.geometry;geometry.computeBoundingBox();
     for(let k=0;k<(o.isInstancedMesh?o.count:1);k++) {
       if(o.userData.parts?.[k]?.noCollision)continue;
       const matrix=o.matrixWorld.clone();if(o.isInstancedMesh){o.getMatrixAt(k,im);matrix.multiply(im);}

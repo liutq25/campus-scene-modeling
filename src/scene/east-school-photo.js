@@ -307,7 +307,7 @@ function buildEastNorthGalleryClassrooms(parent,white,stone,metal){
   const plainGlass=new THREE.MeshPhongMaterial({name:'北楼门上亮窗玻璃',color:0x526f61,transparent:true,opacity:.40,depthWrite:false,shininess:65,side:THREE.DoubleSide});
   const northX0=73.1,northX1=EAST_SCHOOL_PHOTO.openJoinX,frontZ=42.8;
   const bays=[];for(let x=northX0;x<northX1-.3;x+=4.1)bays.push([x,Math.min(x+4.1,northX1)]);
-  for(let f=0;f<EAST_SCHOOL.floors;f++){
+  for(let f=1;f<EAST_SCHOOL.floors;f++){
     const y=EAST_SCHOOL.baseY+f*EAST_SCHOOL.floorH;
     // 室内楼板与外廊同标高，门前没有台阶和隐形高墙。
     box('北楼教室内连续楼板',(northX0+northX1)/2,y-.10,38.0,northX1-northX0,.24,9.6,floorMaterials);

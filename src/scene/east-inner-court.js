@@ -165,7 +165,7 @@ function buildEastInnerCourt(parent,white,stone,blue,metal,facade){
   // 东侧回折属于右楼本体，和北楼之间仅在六米宽的缺口处架空相接。
   buildEastSatelliteRoundEnd(group,white,stone,facade);
   box('高二右楼南端实体地基',107.05,EAST_SCHOOL.baseY/2,82,7.3,EAST_SCHOOL.baseY,9.6,stone);
-  box('高二右楼南端转角教室',107.05,EAST_SCHOOL.baseY+9,82,7.3,18,9.6,[white,facade,stone,white,facade,white]);
+  box('高二右楼南端转角教室',107.05,EAST_SCHOOL.baseY+10.8,82,7.3,14.4,9.6,[white,facade,stone,white,facade,white]);
 
   // 一层沿湖长窗房，其屋顶就是二层外挑的大露台。
   const groundWall=makeTex(2048,512,(g,w,h)=>{
@@ -191,9 +191,7 @@ function buildEastInnerCourt(parent,white,stone,blue,metal,facade){
     }
   });
   const groundWindows=new THREE.MeshLambertMaterial({map:groundWall});
-  box('右楼低层沿湖长窗房',107.8,5.32,65.9,5.2,3.4,21.2,[white,groundWindows,stone,white,white,white]);
-  for(const [x0,x1] of [[78,85.9],[92.0,100.8]])
-    box('右楼南侧湖岸长窗房',(x0+x1)/2,5.32,75.55,x1-x0,3.4,3.3,[white,white,stone,white,white,groundWindows]);
+  // 沿湖首层使用可进出的食堂门窗和凹槽水池。
   box('南侧长窗房上方二层露台',91.2,7.10,75.55,26.4,.24,3.3,stone);
   // 露台向湖突出，上层走廊退后，构成照片中的逐层转折。
   for(let f=1;f<=6;f++){
@@ -502,7 +500,7 @@ function buildEastSatelliteRoundEnd(parent,white,stone,facade){
   for(let i=1;i<=40;i++){const a=-Math.PI/2+Math.PI*i/40;points.push([116.1+5.7*Math.cos(a),69.2+17.6*Math.sin(a)]);}
   points.push([110.4,86.8]);
   const shape=new THREE.Shape(points.map(([x,z])=>new THREE.Vector2(x,-z)));shape.closePath();
-  const geometry=new THREE.ExtrudeGeometry(shape,{depth:18,bevelEnabled:false});geometry.rotateX(-Math.PI/2);
+  const geometry=new THREE.ExtrudeGeometry(shape,{depth:14.4,bevelEnabled:false});geometry.rotateX(-Math.PI/2);
   // 俯视图右端的圆头，内侧朝向开放走廊的直墙用白瓷砖，避免在外挑露台后方画出假外窗。
   const nonIdx=geometry.index?geometry.toNonIndexed():geometry;
   if(nonIdx!==geometry)geometry.dispose();
@@ -515,7 +513,7 @@ function buildEastSatelliteRoundEnd(parent,white,stone,facade){
       let cx=0,cz=0;for(let j=0;j<3;j++){cx+=np.getX(i+j)/3;cz+=np.getZ(i+j)/3;}
       let edge=null,best=Infinity;
       for(const e of edges){const dx=e.b[0]-e.a[0],dz=e.b[1]-e.a[1],t=THREE.MathUtils.clamp(((cx-e.a[0])*dx+(cz-e.a[1])*dz)/(e.len*e.len),0,1),d=Math.hypot(cx-e.a[0]-t*dx,cz-e.a[1]-t*dz);if(d<best){best=d;edge=e;}}
-      for(let j=0;j<3;j++){const x=np.getX(i+j),z=np.getZ(i+j),t=((x-edge.a[0])*(edge.b[0]-edge.a[0])+(z-edge.a[1])*(edge.b[1]-edge.a[1]))/edge.len;nuv.setXY(i+j,(edge.offset+t)/35,np.getY(i+j)/18);}
+      for(let j=0;j<3;j++){const x=np.getX(i+j),z=np.getZ(i+j),t=((x-edge.a[0])*(edge.b[0]-edge.a[0])+(z-edge.a[1])*(edge.b[1]-edge.a[1]))/edge.len;nuv.setXY(i+j,(edge.offset+t)/35,(np.getY(i+j)+3.6)/18);}
       gBuckets[edge.inner?2:1].push(i);
     }
   }
@@ -535,7 +533,7 @@ function buildEastSatelliteRoundEnd(parent,white,stone,facade){
   sortedGeo.setAttribute('normal',new THREE.Float32BufferAttribute(nArr,3));
   sortedGeo.setAttribute('uv',new THREE.Float32BufferAttribute(uArr,2));
   sortedGeo.computeBoundingBox();sortedGeo.computeBoundingSphere();
-  const body=new THREE.Mesh(sortedGeo,[stone,facade,white]);body.name='高二右楼东向回折教室体量';body.position.y=EAST_SCHOOL.baseY;parent.add(body);
+  const body=new THREE.Mesh(sortedGeo,[stone,facade,white]);body.name='高二右楼东向回折教室体量';body.position.y=EAST_SCHOOL.baseY+EAST_SCHOOL.floorH;parent.add(body);
   const foundationGeo=new THREE.ExtrudeGeometry(shape,{depth:EAST_SCHOOL.baseY,bevelEnabled:false});foundationGeo.rotateX(-Math.PI/2);
   const foundation=new THREE.Mesh(foundationGeo,new THREE.MeshLambertMaterial({color:0xa6a495}));foundation.name='高二圆头楼抬高地势实体地基';parent.add(foundation);
   const roofShape=new THREE.Shape();roofShape.moveTo(104.4,-51.6);roofShape.lineTo(116.1,-51.6);

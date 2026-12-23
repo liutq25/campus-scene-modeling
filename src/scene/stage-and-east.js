@@ -251,11 +251,12 @@ const EAST_SCHOOL_PHOTO={
       block.userData.wing={floors,height,west:x0,roofEnd};
       return block;
     };
-    if(northWing)side(bodyStart,classroomEnd,0);
+    if(northWing)side(bodyStart,classroomEnd,B.floorH);
     else{
-      side(eastMarked.head.west,69.26,0);
+      side(eastMarked.head.west,69.26,B.floorH);
       side(69.26,71.80,B.floorH);
-      side(71.80,eastMarked.head.bend,0);
+      side(71.80,eastMarked.head.bend,B.floorH);
+      side(eastMarked.head.beyond,eastMarked.head.classEnd,B.floorH);
     }
     const corridorZ=northWing?z1-corridorD/2:z0+corridorD/2;
     const railZ=northWing?z1:z0;

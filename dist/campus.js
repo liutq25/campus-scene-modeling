@@ -3284,11 +3284,12 @@ const EAST_SCHOOL_PHOTO={
       block.userData.wing={floors,height,west:x0,roofEnd};
       return block;
     };
-    if(northWing)side(bodyStart,classroomEnd,0);
+    if(northWing)side(bodyStart,classroomEnd,B.floorH);
     else{
-      side(eastMarked.head.west,69.26,0);
+      side(eastMarked.head.west,69.26,B.floorH);
       side(69.26,71.80,B.floorH);
-      side(71.80,eastMarked.head.bend,0);
+      side(71.80,eastMarked.head.bend,B.floorH);
+      side(eastMarked.head.beyond,eastMarked.head.classEnd,B.floorH);
     }
     const corridorZ=northWing?z1-corridorD/2:z0+corridorD/2;
     const railZ=northWing?z1:z0;
@@ -3895,7 +3896,7 @@ function buildEastNorthGalleryClassrooms(parent,white,stone,metal){
   const plainGlass=new THREE.MeshPhongMaterial({name:'北楼门上亮窗玻璃',color:0x526f61,transparent:true,opacity:.40,depthWrite:false,shininess:65,side:THREE.DoubleSide});
   const northX0=73.1,northX1=EAST_SCHOOL_PHOTO.openJoinX,frontZ=42.8;
   const bays=[];for(let x=northX0;x<northX1-.3;x+=4.1)bays.push([x,Math.min(x+4.1,northX1)]);
-  for(let f=0;f<EAST_SCHOOL.floors;f++){
+  for(let f=1;f<EAST_SCHOOL.floors;f++){
     const y=EAST_SCHOOL.baseY+f*EAST_SCHOOL.floorH;
     // 室内楼板与外廊同标高，门前没有台阶和隐形高墙。
     box('北楼教室内连续楼板',(northX0+northX1)/2,y-.10,38.0,northX1-northX0,.24,9.6,floorMaterials);
@@ -4394,7 +4395,7 @@ function buildEastInnerCourt(parent,white,stone,blue,metal,facade){
   // 东侧回折属于右楼本体，和北楼之间仅在六米宽的缺口处架空相接。
   buildEastSatelliteRoundEnd(group,white,stone,facade);
   box('高二右楼南端实体地基',107.05,EAST_SCHOOL.baseY/2,82,7.3,EAST_SCHOOL.baseY,9.6,stone);
-  box('高二右楼南端转角教室',107.05,EAST_SCHOOL.baseY+9,82,7.3,18,9.6,[white,facade,stone,white,facade,white]);
+  box('高二右楼南端转角教室',107.05,EAST_SCHOOL.baseY+10.8,82,7.3,14.4,9.6,[white,facade,stone,white,facade,white]);
 
   // 一层沿湖长窗房，其屋顶就是二层外挑的大露台。
   const groundWall=makeTex(2048,512,(g,w,h)=>{
@@ -4420,9 +4421,7 @@ function buildEastInnerCourt(parent,white,stone,blue,metal,facade){
     }
   });
   const groundWindows=new THREE.MeshLambertMaterial({map:groundWall});
-  box('右楼低层沿湖长窗房',107.8,5.32,65.9,5.2,3.4,21.2,[white,groundWindows,stone,white,white,white]);
-  for(const [x0,x1] of [[78,85.9],[92.0,100.8]])
-    box('右楼南侧湖岸长窗房',(x0+x1)/2,5.32,75.55,x1-x0,3.4,3.3,[white,white,stone,white,white,groundWindows]);
+  // 沿湖首层使用可进出的食堂门窗和凹槽水池。
   box('南侧长窗房上方二层露台',91.2,7.10,75.55,26.4,.24,3.3,stone);
   // 露台向湖突出，上层走廊退后，构成照片中的逐层转折。
   for(let f=1;f<=6;f++){
@@ -4731,7 +4730,7 @@ function buildEastSatelliteRoundEnd(parent,white,stone,facade){
   for(let i=1;i<=40;i++){const a=-Math.PI/2+Math.PI*i/40;points.push([116.1+5.7*Math.cos(a),69.2+17.6*Math.sin(a)]);}
   points.push([110.4,86.8]);
   const shape=new THREE.Shape(points.map(([x,z])=>new THREE.Vector2(x,-z)));shape.closePath();
-  const geometry=new THREE.ExtrudeGeometry(shape,{depth:18,bevelEnabled:false});geometry.rotateX(-Math.PI/2);
+  const geometry=new THREE.ExtrudeGeometry(shape,{depth:14.4,bevelEnabled:false});geometry.rotateX(-Math.PI/2);
   // 俯视图右端的圆头，内侧朝向开放走廊的直墙用白瓷砖，避免在外挑露台后方画出假外窗。
   const nonIdx=geometry.index?geometry.toNonIndexed():geometry;
   if(nonIdx!==geometry)geometry.dispose();
@@ -4744,7 +4743,7 @@ function buildEastSatelliteRoundEnd(parent,white,stone,facade){
       let cx=0,cz=0;for(let j=0;j<3;j++){cx+=np.getX(i+j)/3;cz+=np.getZ(i+j)/3;}
       let edge=null,best=Infinity;
       for(const e of edges){const dx=e.b[0]-e.a[0],dz=e.b[1]-e.a[1],t=THREE.MathUtils.clamp(((cx-e.a[0])*dx+(cz-e.a[1])*dz)/(e.len*e.len),0,1),d=Math.hypot(cx-e.a[0]-t*dx,cz-e.a[1]-t*dz);if(d<best){best=d;edge=e;}}
-      for(let j=0;j<3;j++){const x=np.getX(i+j),z=np.getZ(i+j),t=((x-edge.a[0])*(edge.b[0]-edge.a[0])+(z-edge.a[1])*(edge.b[1]-edge.a[1]))/edge.len;nuv.setXY(i+j,(edge.offset+t)/35,np.getY(i+j)/18);}
+      for(let j=0;j<3;j++){const x=np.getX(i+j),z=np.getZ(i+j),t=((x-edge.a[0])*(edge.b[0]-edge.a[0])+(z-edge.a[1])*(edge.b[1]-edge.a[1]))/edge.len;nuv.setXY(i+j,(edge.offset+t)/35,(np.getY(i+j)+3.6)/18);}
       gBuckets[edge.inner?2:1].push(i);
     }
   }
@@ -4764,7 +4763,7 @@ function buildEastSatelliteRoundEnd(parent,white,stone,facade){
   sortedGeo.setAttribute('normal',new THREE.Float32BufferAttribute(nArr,3));
   sortedGeo.setAttribute('uv',new THREE.Float32BufferAttribute(uArr,2));
   sortedGeo.computeBoundingBox();sortedGeo.computeBoundingSphere();
-  const body=new THREE.Mesh(sortedGeo,[stone,facade,white]);body.name='高二右楼东向回折教室体量';body.position.y=EAST_SCHOOL.baseY;parent.add(body);
+  const body=new THREE.Mesh(sortedGeo,[stone,facade,white]);body.name='高二右楼东向回折教室体量';body.position.y=EAST_SCHOOL.baseY+EAST_SCHOOL.floorH;parent.add(body);
   const foundationGeo=new THREE.ExtrudeGeometry(shape,{depth:EAST_SCHOOL.baseY,bevelEnabled:false});foundationGeo.rotateX(-Math.PI/2);
   const foundation=new THREE.Mesh(foundationGeo,new THREE.MeshLambertMaterial({color:0xa6a495}));foundation.name='高二圆头楼抬高地势实体地基';parent.add(foundation);
   const roofShape=new THREE.Shape();roofShape.moveTo(104.4,-51.6);roofShape.lineTo(116.1,-51.6);
@@ -4773,6 +4772,663 @@ function buildEastSatelliteRoundEnd(parent,white,stone,facade){
   const roofGeo=new THREE.ExtrudeGeometry(roofShape,{depth:.3,bevelEnabled:false});roofGeo.rotateX(-Math.PI/2);
   const roof=new THREE.Mesh(roofGeo,stone);roof.position.y=EAST_SCHOOL.baseY+18.0;roof.name='高二右楼圆头曲线平屋面';parent.add(roof);
 }
+
+// ---------- src/scene/dining-components.js ----------
+/* 高二首层的外墙、铝窗、卷闸和售饭台。沿进深分段生成真实门窗，保留墙体碰撞。 */
+const diningKit=(()=>{
+  const colors=new Map();
+  function color(hex){
+    if(!colors.has(hex)){
+      const c=new THREE.Color(hex);
+      if(!_campusOriginalMode)c.convertSRGBToLinear();
+      colors.set(hex,c.toArray());
+    }
+    return colors.get(hex);
+  }
+  const lit=(surface,emissive=0x474337,intensity=.5)=>{
+    const m=new THREE.MeshLambertMaterial({vertexColors:true,emissive,emissiveIntensity:intensity});
+    m.userData.campusSurfaceHint=surface;return m;
+  };
+  const glass=new THREE.MeshPhongMaterial({name:'食堂无色薄玻璃',vertexColors:true,
+    side:THREE.DoubleSide,transparent:true,opacity:.104,depthWrite:false,shininess:65});
+  glass.userData.campusSurfaceHint='glass';
+  const mats={
+    catering:lit('tile',0x777671,.38),trough:lit('tile',0x646258,.36),
+    kitchen:lit('paint',0x685d51,.34),slate:lit('tile',0x463e39,.35),stone:lit('tile',0x3a342f,.32),
+    masonry:lit('tile',0x827d72,.4),plaster:lit('paint',0x858079,.41),
+    trim:lit('paint',0x494941,.35),frame:lit('paint',0x686a64,.42),
+    veneer:lit('paint',0x473121,.36),glass,
+    board:lit('paint',0x142b27,.35),light:new THREE.MeshBasicMaterial({vertexColors:true}),
+    wood:lit('paint',0x4b341d,.34),fabric:lit('paint',0x544f38,.36)
+  };
+  const labels={catering:'食堂售饭隔墙与不锈钢柜台',trough:'南岸洗碗槽底边与承托',kitchen:'食堂明装管线与窗框',slate:'食堂地砖',stone:'南岸深色石面',masonry:'食堂外墙窗台过梁与门垛',plaster:'食堂外侧墙和承重柱',trim:'室内收边及踢脚',
+    frame:'食堂铝合金推窗与上亮框',veneer:'食堂内开门扇',glass:'食堂透光玻璃',
+    board:'食堂墨绿黑板',light:'食堂双管灯',wood:'食堂讲台与书柜',fabric:'窗内褶帘',exteriorGlass:'食堂透光玻璃'};
+  const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+  const solid=new Set(['catering','trough','masonry','plaster','veneer','wood']);
+  class Faces {
+    constructor(){this.xyz=[];this.rgb=[];this.indices=[];this.shade=null;}
+    quad(a,b,c,d,hex,reverse=false,tone=1){
+      const i=this.xyz.length/3,[r,g,bl]=color(hex);
+      for(const q of [a,b,c,d]){
+        this.xyz.push(q.x,q.y,q.z);
+        const level=this.shade?this.shade(q)*tone:tone;
+        this.rgb.push(r*level,g*level,bl*level);
+      }
+      if(reverse)this.indices.push(i,i+2,i+1,i,i+3,i+2);
+      else this.indices.push(i,i+1,i+2,i,i+2,i+3);
+    }
+    prism(p,hex,reverse,skipLow,skipHigh,skipFront,skipBack,skipBottom,skipTop){
+      const [a,b,c,d,e,f,g,h]=p;
+      if(!skipFront)this.quad(a,d,c,b,hex,reverse);
+      if(!skipBack)this.quad(e,f,g,h,hex,reverse);
+      if(!skipLow)this.quad(a,e,h,d,hex,reverse,.93);
+      if(!skipHigh)this.quad(b,c,g,f,hex,reverse,.93);
+      if(!skipTop)this.quad(d,h,g,c,hex,reverse);
+      if(!skipBottom)this.quad(a,b,f,e,hex,reverse,.83);
+    }
+    geometry(){
+      const g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.Float32BufferAttribute(this.xyz,3));
+      g.setAttribute('color',new THREE.Float32BufferAttribute(this.rgb,3));
+      g.setIndex(this.indices);g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
+      return g;
+    }
+  }
+  const ambientMaterial=new THREE.MeshBasicMaterial({
+    color:0x261b13,vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,
+    polygonOffsetFactor:-1,polygonOffsetUnits:-1
+  });
+  function contacts(group){
+    const xyz=[],colors=[],indices=[];
+    function patch(p,angle,sx,sz,opacity){
+      const co=Math.cos(angle),si=Math.sin(angle);
+      const begin=xyz.length/3;
+      for(const [size,alpha] of [[.44,opacity],[.72,opacity*.56],[1,0]]){
+        for(const [x,z] of [[-1,-1],[-1,1],[1,1],[1,-1]]){
+          const i=xyz.length/3,dx=x*sx*size,dz=z*sz*size;
+          xyz.push(p.x+co*dx+si*dz,p.y+.006,p.z+co*dz-si*dx);
+          colors.push(1,1,1,alpha);
+          if(size>.44){
+            const next=i===begin+7||i===begin+11?i-3:i+1;
+            indices.push(i-4,i,next,next,next-4,i-4);
+          }
+        }
+      }
+      indices.push(begin,begin+1,begin+2,begin,begin+2,begin+3);
+    }
+    function finish(){
+      if(!indices.length)return;
+      const g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
+      g.setAttribute('color',new THREE.Float32BufferAttribute(colors,4));
+      g.setIndex(indices);g.computeVertexNormals();
+      const mesh=new THREE.Mesh(g,ambientMaterial);
+      mesh.name='餐桌接地阴影';mesh.userData.noCollision=true;mesh.userData.noCastShadow=true;
+      mesh.renderOrder=-2;group.add(mesh);
+    }
+    return {patch,finish};
+  }
+  const white=0xe7e5d9,aluminium=0xc3c7c1;
+  function section(parent,label,localMaterials={}){
+    const group=new THREE.Group();group.name=label;parent.add(group);
+    const shade=contacts(group);
+    const buffers={};
+    function buffer(kind){return buffers[kind]||(buffers[kind]=new Faces());}
+    function finish(){
+      shade.finish();
+      for(const [key,faces] of Object.entries(buffers)){
+        if(!faces.xyz.length)continue;
+        const mesh=new THREE.Mesh(faces.geometry(),localMaterials[key]||mats[key]);
+        mesh.name=labels[key];mesh.userData.diningPart=key==='exteriorGlass'?'glass':key;
+        mesh.userData.noCollision=!solid.has(key);
+        if(['frame','trim','glass','light','fabric'].includes(key))mesh.userData.noCastShadow=true;
+        group.add(mesh);
+      }
+    }
+    return {group,buffer,finish,shade};
+  }
+  function room(section,point,width,depth,height,seed,curved=false){
+    const W=width,D=depth,H=height;
+    const center=point(W*.5,0,D*.5);
+    const horizontal=point(W*.5+.01,0,D*.5).sub(center);
+    const inward=point(W*.5,0,D*.5+.01).sub(center);
+    const reverse=horizontal.x*inward.z-horizontal.z*inward.x<0;
+    // 侧墙与窗洞凹口的局部遮蔽，保留窗边漫射光。顶板与墙脚是最暗的交线。
+    const shade=p=>{
+      const y=p.y-center.y;
+      const edge=Math.min(Math.abs(y),Math.abs(H-y));
+      return 1-.49*Math.max(0,1-edge/.42);
+    };
+    for(const key of ['masonry','plaster','frame','wood'])section.buffer(key).shade=shade;
+    // 坐标映射把门扇、玻璃与窗垛一同放到弯曲立面上。
+    function box(type,x,y,z,w,h,d,hex){
+      if(w<.0005||h<.0005||d<.0005)return;
+      const a=y-h/2,b=y+h/2,lo=z-d/2,hi=z+d/2;
+      const n=curved?Math.max(1,Math.ceil(w/.48)):1;
+      const depthSteps=curved?Math.max(1,Math.ceil(d/.72)):1;
+      const faces=section.buffer(type);
+      const split=type==='plaster'||type==='masonry';
+      const cuts=split?[a,...[.42,H-.42].filter(u=>u>a+.001&&u<b-.001),b]:[a,b];
+      for(let i=0;i<n;i++){
+        const l=x+w*(i/n-.5),r=x+w*((i+1)/n-.5);
+        for(let j=0;j<depthSteps;j++){
+          const z0=THREE.MathUtils.lerp(lo,hi,j/depthSteps),z1=THREE.MathUtils.lerp(lo,hi,(j+1)/depthSteps);
+          for(let k=1;k<cuts.length;k++){
+            const v=cuts[k-1],t=cuts[k];
+            faces.prism([point(l,v,z0),point(r,v,z0),point(r,t,z0),point(l,t,z0),
+              point(l,v,z1),point(r,v,z1),point(r,t,z1),point(l,t,z1)],hex,reverse,
+              i>0,i<n-1,j>0,j<depthSteps-1,k>1,k<cuts.length-1);
+          }
+        }
+      }
+    }
+    function pane(x0,x1,y0,y1,z,kind='glass'){
+      const n=curved?Math.max(1,Math.ceil((x1-x0)/.48)):1;
+      for(let i=0;i<n;i++){
+        const l=THREE.MathUtils.lerp(x0,x1,i/n),r=THREE.MathUtils.lerp(x0,x1,(i+1)/n);
+        section.buffer(kind).quad(point(l,y0,z),point(l,y1,z),point(r,y1,z),point(r,y0,z),0xc3d6cd,reverse);
+      }
+    }
+    const windows=[],doors=[];
+    function windowFrame(l,r,sill,head,z,front,index,opts){
+      const w=r-l,h=head-sill,x=(l+r)*.5,y=(sill+head)*.5,sign=front?1:-1;
+      const cross=head-(opts.transom||.475),cols=opts.cols||4,frameColor=opts.frameColor||aluminium;
+      const trim=(u,b,d,w,h,t,c)=>box('frame',u,b,z+sign*d,w,h,t,c);
+      trim(x,sill,-.017,w+.088,.069,.30,0xc6c6b8);
+      for(const sx of [l,r])trim(sx,y,0,.055,h,.124,frameColor);
+      for(const v of [sill+.041,cross,head-.025])trim(x,v,0,w,.055,.12,frameColor);
+      for(const v of [sill+.075,cross-.035]){
+        trim(x,v,0,w,.016,.098,0x606866);
+        for(const s of [-1,1])trim(x,v,s*.051,w,.018,.013,0xd7d9d3);
+      }
+      const division=j=>opts.divisions?l+w*opts.divisions[j]:l+j*w/cols;
+      for(let j=1;j<cols;j++){
+        const u=division(j);
+        trim(u,(sill+cross)*.5,0,j%2?.028:.049,cross-sill,.067,frameColor);
+        if(j%(opts.upperStep||2)===0)trim(u,(head+cross)/2,0,.041,head-cross,.066,frameColor);
+      }
+      // 两道滑轨留开几厘米，玻璃只占洞口内的一个面。帘子在轨后独立折叠。
+      for(let j=0;j<cols;j++){
+        const left=division(j),right=opts.divisions?division(j+1):left+w/cols;
+        const offset=sign*(j%2?.022:-.021);
+        pane(left+.008,right-.008,sill+.055,cross-.018,z+offset,opts.glassKind);
+        if(j%2===1){
+          trim(left+.028,(sill+cross)/2,-.043,.029,cross-sill-.13,.033,0xa9afaa);
+          trim(left+.026,sill+.637,-.069,.024,.133,.024,0x535952);
+          trim(left+.025,sill+.626,-.085,.028,.059,.013,0x939b97);
+        }
+      }
+      pane(l+.018,r-.018,cross+.02,head-.04,z,opts.glassKind);
+      windows.push({l,r,z,sill,head,cross,front,cols,...(opts.divisions?{divisions:opts.divisions}:{})});
+    }
+    function door(l,r,top,z){
+      // 9 号片 33–34 秒，门上方有收起的横向金属帘，无横跨通道的门扇。
+        const cap=Math.min(2.39,top-.25),x=(l+r)/2;
+        for(const u of [l,r])box('frame',u,top*.5,z,.071,top,.21,0x93928d);
+        box('frame',x,(cap+top)/2,z,r-l,top-cap,.13,0xbab8ab);
+        for(let y=cap+.018;y<top;y+=.048)box('frame',x,y,z-.077,r-l,.012,.023,0x75746c);
+        box('frame',x,cap,z,r-l,.043,.205,0x575b5b);
+        doors.push({l,r,z,open:true,shutter:true});
+    }
+    function facade(front,slots,opts={}){
+      const z=front?0:D,thick=opts.thickness||.19;
+      const wall=(x0,x1,y0,y1)=>{
+        if(x1-x0<.0001||y1-y0<.0001)return;
+        box('masonry',(x0+x1)/2,(y0+y1)/2,z,x1-x0,y1-y0,thick,white);
+        if(y0===0){
+          const s=front?1:-1;
+          box('trim',(x0+x1)/2,.069,z+s*(thick*.5+.009),x1-x0,.138,.02,0xa49e90);
+          if(front)box('trim',(x0+x1)/2,.063,z-.104,x1-x0,.126,.025,0xb2b0a5);
+        }
+      };
+      let cursor=0,j=0;
+      for(const slot of slots){
+        const {l,r}=slot;
+        if(l<cursor-.0001||r>W+.0001||r<=l)throw Error('门窗分格超出开间 '+[section.group.name,W,l,r,cursor]);
+        wall(cursor,l,0,H);
+        const top=slot.head||opts.head||Math.min(H-.25,2.86);
+        if(slot.door){
+          door(l,r,top,z);
+        }else{
+          const sill=slot.sill||opts.sill||.887;
+          wall(l,r,0,sill);
+          windowFrame(l,r,sill,top,z,front,j++,opts);
+        }
+        wall(l,r,top,H);
+        cursor=r;
+      }
+      wall(cursor,W,0,H);
+    }
+    return {point,W,D,H,seed,box,facade,windows,doors,section};
+  }
+  function prism(faces,map){
+    return (x,y,z,w,h,d,c,angle=0,tilt=0)=>{
+      const co=Math.cos(angle),si=Math.sin(angle);
+      const p=(i,j,k)=>{
+        const u=i*w/2,v=k*d/2+j*tilt*h/2;
+        return map(x+u*co+v*si,y+j*h/2,z+v*co-u*si);
+      };
+      faces.prism([p(-1,-1,-1),p(1,-1,-1),p(1,1,-1),p(-1,1,-1),
+        p(-1,-1,1),p(1,-1,1),p(1,1,1),p(-1,1,1)],c,false);
+    };
+  }
+  return {room,section,Faces,lit,prism};
+})();
+
+// ---------- src/scene/dining-hall.js ----------
+/* 高二两翼首层。用户确认用途及洗碗池所在岸。门头、地面与公告板取 9.mp4 33.17–35.57，
+ * 深色石面取 35.80–36.97，位置由高二内院向东-4.jpg 限定。桌数、分窗和龙头数为布置估算。 */
+const diningHall=(()=>{
+  const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+  const tile=0xeeeae0,metal=0xa9aca7,edge=0x737b7b;
+  const tables={width:1.48,length:1.22,back:.61,height:.753};
+  const halls=[],wash=[],starts={};
+  // 按两翼可用空间和门位单独布置。s 沿廊，d 指向售饭台。南翼最东间沿弯墙收窄。
+  // 本版东弧段在图上收得更紧，前两跨仅排一列，避免椅背截住卷闸。
+  const layouts={
+    north:[
+      {s:[2.50,4.82,7.17],d:[2.15,4.64],windows:3},
+      {s:[2.41,5.06,7.88],d:[2.27,4.77],windows:3},
+      {s:[2.44,5.67],d:[2.32,4.68],windows:2},
+      {s:[1.65,4.37],d:[2.12,4.75],windows:2}
+    ],
+    south:[
+      {s:[2.09,3.90],d:[2.27],windows:2},
+      {s:[1.96,3.93],d:[2.51],windows:2},
+      {s:[1.62,4.04,6.59],d:[2.22,4.97],windows:3,bank:-1},
+      {s:[1.55,4.01,6.36],d:[2.28],windows:3,bank:1}
+    ],
+    // 圆头沿弧面转向。餐桌保留直角，最外端缩进，入口留出通往售饭区的纵向过道。
+    round:[
+      {s:[2.19],d:[2.98,4.92,6.79],windows:2},
+      {s:[2.39],d:[3.31,5.34,7.57],windows:2},
+      {s:[2.42,4.32],d:[3.24,5.76,8.33],windows:2}
+    ]
+  };
+  // 靠墙的两面公告牌都只写看清的抬头，照片中的具体菜名和公示内容不可辨。
+  const notices=makeTex(1024,384,(g,w,h)=>{
+    g.fillStyle='#f7f1e9';g.fillRect(0,0,w,h);
+    g.fillStyle='#993039';g.font='bold 34px "Microsoft YaHei",sans-serif';g.textAlign='center';
+    g.fillText('每 周 食 谱',256,48);g.fillText('食 堂 公 告 栏',765,48);
+    for(let j=0;j<7;j++){
+      g.fillStyle=j%2?'#fbdbd4':'#e9b7ba';g.fillRect(21+j*68,75,62,235);
+      g.fillStyle='#803735';g.fillRect(37+j*68,60,30,6);
+      g.fillStyle='#99676a';
+      for(let k=0;k<12;k++)g.fillRect(31+j*68,92+k*17,34+(k*3+j)%8,2);
+    }
+    g.fillStyle='#a4b660';g.fillRect(0,h-42,w,38);
+    g.fillStyle='#cc8e99';g.fillRect(w/2-2,0,4,h);
+    for(let j=0;j<3;j++){
+      g.fillStyle='#dbbec0';g.fillRect(537+j*155,81,134,222);
+      g.fillStyle='#fffcf8';g.fillRect(541+j*155,85,126,214);
+      if(j!==1)for(let k=0;k<20;k++){g.fillStyle='#817c77';g.fillRect(552+j*155,99+k*9,76+(k*7)%26,3);}
+    }
+  });
+  const panelMat=new THREE.MeshLambertMaterial({map:notices,emissive:0x28221d,side:THREE.DoubleSide});
+  function notice(room,dir){
+    const {W,point,section,box}=room,s=dir<0?.139:W-.139,z=2.85;
+    box('frame',s,1.62,z,.038,1.13,2.91,0x887a73);
+    // 横轴取从观察者视角所见的右方，避免南北翼互为镜像。
+    const o=point(s,1.62,z),inside=point(s-dir*.1,1.62,z).sub(o).normalize();
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(2.85,1.07),panelMat);
+    m.position.copy(o).addScaledVector(inside,.021);m.rotation.y=Math.atan2(inside.x,inside.z);
+    m.name='食堂每周食谱与公告栏';m.userData.noCollision=true;section.group.add(m);
+  }
+  function furniture(){
+    const faces=new diningKit.Faces(),box=diningKit.prism(faces,V);
+    box(0,.731,0,.697,.044,1.218,0xe2dfd6);
+    box(0,.691,0,.68,.05,1.194,edge);
+    for(const s of [-1,1]){
+      for(const t of [-1,1]){
+        const z=t*.326,x=s*.555;
+        box(s*.225,.353,z,.043,.682,.04,metal);
+        box(x,.235,z,.053,.38,.054,metal);
+        box(x,.434,z,.35,.044,.358,0x86a8a3);
+        box(x,.411,z,.321,.03,.319,edge);
+        box(x,.034,z,.085,.062,.105,0x43494b);
+        box((x+s*.224)/2,.128,z,.38,.055,.055,metal);
+      }
+      box(0,.165,s*.326,.48,.065,.053,metal);
+      box(s*.225,.042,0,.065,.061,.935,metal);
+    }
+    return faces.geometry();
+  }
+  const table=furniture(),tableMat=diningKit.lit('paint',0x645952,.32);
+  const bounds=new THREE.BoxGeometry(tables.width,.76,tables.length).translate(0,.38,0);
+  function placeTables(room,layout){
+    const {section,point}=room,plan=[],instances=[];
+    for(const d of layout.d)for(const s of layout.s){
+      const center=point(s,.009,d);
+      // 刚性桌椅保持直角，弧形一跨也不能随外墙扭斜。
+      const axis=point(s,0,d+.12).sub(point(s,0,d)),a=Math.atan2(axis.x,axis.z);
+      instances.push(new THREE.Matrix4().makeRotationY(a).setPosition(center));
+      section.shade.patch(center,a,.93,.83,.52);
+      plan.push([center.x,center.z,a]);
+    }
+    const mesh=new THREE.InstancedMesh(table,tableMat,instances.length);
+    mesh.name='首层食堂四座餐桌与凳';mesh.userData.noBatch=true;mesh.userData.collisionGeometry=bounds;
+    instances.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.instanceMatrix.needsUpdate=true;
+    mesh.frustumCulled=false;section.group.add(mesh);
+    return plan;
+  }
+  function servery(room,n){
+    const {box,W,D,H}=room,z=D-1.93,lo=.2,hi=W-1.49,bay=(hi-lo)/n;
+    // 最右端留出进出备餐区的通道。每个取餐口上、下、两侧分开搭建。
+    const part=(x,y,w,h,depth,c,offset=0)=>box('catering',x,y,z+offset,w,h,depth,c);
+    part((lo+hi)/2,.425,hi-lo,.846,.26,tile);
+    part(W/2,(H+2.26)*.5,W-.18,H-2.26,.18,0xe4e2db);
+    part((lo+hi)*.5,2.18,hi-lo,.19,.21,0xd7d8d1);
+    part((lo+hi)*.5,.894,hi-lo+.16,.099,.76,metal,-.053);
+    for(let k=0;k<=n;k++)part(lo+k*bay,1.48,.16,1.32,.215,tile);
+    for(let j=0;j<n;j++){
+      const x=lo+(j+.5)*bay;
+      box('kitchen',x,2.193,z-.143,bay-.23,.167,.048,0x8b3835);
+      box('kitchen',x,1.984,z-.112,bay-.102,.068,.103,edge);
+      for(const dx of [-1,1]){
+        box('kitchen',x+dx*(bay*.5-.117),1.43,z-.091,.046,1.21,.068,metal);
+        for(const t of [.197,.576]){
+          const u=x+dx*t;
+          box('kitchen',u,.965,z+.07,.34,.058,.38,0x707c7e);
+          box('kitchen',u,.993,z+.07,.353,.021,.399,0xc5c9c4);
+          box('kitchen',u,1.006,z+.07,.297,.012,.339,0x727572);
+        }
+      }
+    }
+    for(let j=0;j<=3;j++)box('kitchen',(lo+hi)/2,.12+j*.21,z-.134,hi-lo,.008,.012,0x9e9d95);
+    box('kitchen',(lo+hi)/2,.923,z-.445,hi-lo+.14,.041,.037,0x63696c);
+    return {n,left:lo,right:hi,z,height:.944};
+  }
+  function structure(room,wing,index){
+    const {box,W,D,H}=room;
+    // 复用窗柱轴线。餐厅只有外沿、穿楼通道、梯井和备餐区需要实墙。
+    const left=index===0||wing==='south'&&(index===1||index===3);
+    const right=wing==='north'&&index===3||wing==='south'&&index===0||wing==='round'&&index===2;
+    const edges=room.fullEnds=[];
+    if(left)edges.push(.056);
+    if(right)edges.push(W-.056);
+    for(const x of edges)box('plaster',x,H/2,D/2,.112,H+.008,D,tile);
+    if(!left){
+      // 不跨越入口净空，配餐分界只在梁底接柱。
+      const z=D-1.94;
+      box('plaster',.19,H/2,z,.38,H,.38,tile);
+      box('trim',.19,H-.158,D/2,.39,.316,D-.19,0xe3e3dc);
+      box('trim',.19,.101,z,.405,.202,.40,0x877d72);
+    }
+    if(wing==='south'&&index===2){
+      for(const x of [.06,W-.06])box('masonry',x,H/2,1.318,.12,H,2.64,tile);
+    }
+    if(wing==='round'&&index===2)box('masonry',.06,H/2,1.23,.12,H,2.46,tile);
+  }
+  function floorAndLights({W,D,H,box,fullEnds}){
+    box('slate',W/2,.004,D/2,W,.008,D-.16,0x717273);
+    for(let x=.61;x<W-.15;x+=.61)box('slate',x,.009,D/2,.008,.002,D-.2,0x4c4d4e);
+    for(let z=.61;z<D-.15;z+=.61)box('slate',W/2,.009,z,W-.2,.002,.008,0x494b4e);
+    for(const s of [W*.29,W*.71]){
+      box('trim',s,H-.092,D/2,.255,.184,D-.19,0xd5d5cb);
+      for(const z of [D*.22,D*.55,D*.85]){
+        box('kitchen',s,H-.209,z,1.30,.065,.225,0xb8b9b9);
+        for(const sign of [-1,1])box('light',s,H-.25,z+sign*.05,1.22,.029,.044,0xfffcea);
+      }
+    }
+    for(const u of fullEnds){
+      const x=u<W/2?.119:W-.119;
+      for(let y=.31;y<H-.14;y+=.31)box('kitchen',x,y,D/2,.012,.007,D-.22,0xb3b2af);
+      for(let z=.62;z<D-.14;z+=.62)box('kitchen',x,H/2,z,.013,H-.23,.008,0xb6b8b7);
+    }
+  }
+  const silver=new THREE.MeshPhongMaterial({color:0xc6d0d1,shininess:77,specular:0x838b94});
+  const dark=new THREE.MeshLambertMaterial({color:0x383639});
+  const pipe=new THREE.CylinderGeometry(.017,.017,1,10);
+  // 槽内石材使用独立纹理坐标，灰黑石英、小片浅色骨料与底层斑块的尺度分开。
+  const granite=makeTex(768,192,(g,w,h)=>{
+    let seed=72187;
+    const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+    g.fillStyle='#625654';g.fillRect(0,0,w,h);
+    const palette=['#342f32','#997967','#d2c1b6','#988078','#e7dfd4','#423c40','#514446','#b5a696'];
+    for(const [count,r,alpha] of [[2100,12,.14],[31000,3.25,.38],[39000,1.32,.52]]){
+      g.globalAlpha=alpha;
+      for(let j=0;j<count;j++){
+        const s=rand()*r+.33;
+        g.fillStyle=palette[Math.floor(rand()*8)];
+        g.fillRect(rand()*w,rand()*h,s,s*(.42+.84*rand()));
+      }
+    }
+    g.globalAlpha=1;
+  },[1,1]);
+  const graniteMat=new THREE.MeshPhongMaterial({map:granite,side:THREE.DoubleSide,emissive:0x201b1b,
+    shininess:63,specular:0x9f9b97});
+  graniteMat.userData.campusSurfaceHint='polishedStone';
+  silver.userData.campusSurfaceHint='metal';
+  // 龙头和低位排水支管采用实物管段，不在窗洞前补高墙。
+  function plumbing(room,a,b){
+    const {point,box,section}=room,L=b-a,m=(a+b)/2,n=Math.max(1,Math.round(L/1.35));
+    const taps=[];
+    const span=(x,z)=>point(x,0,z).distanceTo(point(x,0,0));
+    // 岸线有压缩。用各段局部坐标限制伸向通行侧的台深。
+    const scale=.5/span(m,-.5),z=v=>scale*v;
+    const basin=(k,x,y,d,w,h,depth,c)=>box(k,x,y,z(d),w,h,z(depth),c);
+    const metalParts=[];
+    function tube(x0,y0,d0,x1,y1,d1,r=.017){
+      const p=point(x0,y0,z(d0)),q=point(x1,y1,z(d1));
+      const direction=q.clone().sub(p),length=direction.length();
+      const rot=new THREE.Quaternion().setFromUnitVectors(V(0,1,0),direction.normalize());
+      metalParts.push(new THREE.Matrix4().compose(p.lerp(q,.5),rot,V(r/.017,length,r/.017)));
+    }
+    basin('trough',m,.646,-.35,L,.107,.50,0xabaaa3);
+    basin('stone',m,.715,-.35,L,.032,.466,0x514849);
+    basin('trough',m,.757,-.59,L,.221,.065,0xc6c2b9);
+    basin('stone',m,.865,-.59,L+.008,.029,.075,0x665d5d);
+    basin('trough',m,.821,-.131,L,.412,.055,tile);
+    for(const x of [a+.03,b-.03])basin('trough',x,.764,-.362,.058,.211,.48,0xb9b6ae);
+    // 方砖挡水带与斑状花岗岩槽底。细节在台内，通行碰撞由槽底和外沿承担。
+    for(let j=1;j<L/.57;j++)basin('kitchen',a+j*.57,.907,-.161,.007,.241,.008,0xb7b7af);
+    const floor=new THREE.BufferGeometry(),positions=[],uv=[],ix=[],strips=Math.ceil(L/.32);
+    for(let j=0;j<=strips;j++){
+      const x=a+.038+(L-.076)*j/strips;
+      for(const [d,v]of [[-.552,0],[-.161,1]]){
+        positions.push(...point(x,.7317,z(d)).toArray());uv.push(j*L/strips/1.536,v);
+      }
+      const k=j*2;
+      if(j)ix.push(k-2,k-1,k,k-1,k+1,k);
+    }
+    floor.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    floor.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    floor.setIndex(ix);floor.computeVertexNormals();
+    const lining=new THREE.Mesh(floor,graniteMat);lining.name='南岸洗碗槽斑石衬面';
+    lining.userData.noCollision=true;section.group.add(lining);
+    tube(a+.13,.256,-.217,b-.13,.256,-.217,.041);
+    for(let i=0;i<=n;i++){
+      const x=a+.076+i*(L-.152)/n;
+      if(!(i%2)||i===n)basin('trough',x,.295,-.331,.123,.602,.44,0xa29e95);
+      if(i===n)break;
+      const u=a+L*(i+.5)/n;
+      tube(u,.81,-.184,u,1.107,-.184,.018);
+      tube(u,1.097,-.184,u,1.097,-.353);
+      tube(u,1.105,-.353,u,1.012,-.353,.021);
+      tube(u-.041,1.13,-.19,u+.052,1.13,-.19,.012);
+      tube(u,1.039,-.181,u,1.111,-.181,.032);
+      tube(u,1.04,-.351,u,1.009,-.351,.025);
+      tube(u,.968,-.184,u,.987,-.184,.031);
+      tube(u,1.094,-.185,u,1.13,-.185,.015);
+      tube(u,.261,-.223,u,.546,-.223,.038);
+      tube(u,.54,-.215,u,.54,-.33,.038);
+      tube(u,.54,-.325,u,.636,-.325,.038);
+      const cap=new THREE.Mesh(new THREE.CylinderGeometry(.054,.054,.005,14),dark);
+      cap.position.copy(point(u,.734,z(-.325)));cap.userData.noCollision=true;
+      cap.name='南岸洗碗槽排水口';section.group.add(cap);
+      taps.push(point(u,1.012,z(-.353)).toArray());
+    }
+    const plumbing=new THREE.InstancedMesh(pipe,silver,metalParts.length);
+    metalParts.forEach((mat,i)=>plumbing.setMatrixAt(i,mat));
+    plumbing.name='洗碗池龙头与排水管';plumbing.userData.noCollision=true;plumbing.frustumCulled=false;section.group.add(plumbing);
+    const result={a,b,depth:z(.626),height:.8795,taps,estimated:true};
+    wash.push(result);return result;
+  }
+  function build(room,wing,index,bankWall){
+    const area=layouts[wing][index],{W,doors,point}=room;
+    floorAndLights(room);
+    const plan=placeTables(room,area),counter=servery(room,area.windows);
+    const side=bankWall||room,door=side.doors[0];
+    if(wing==='north'&&index===0||wing==='south'&&index===1)notice(room,-1);
+    if(wing==='round'&&index===2)notice(room,1);
+    let basin=null;
+    if(area.bank)basin=area.bank<0?plumbing(room,.42,door.l-.61):plumbing(side,door.r+.66,side.W-.45);
+    const spec={wing,index,counter,basin,table:tables,stations:plan.length,estimated:true};
+    if(wing==='north'&&index===1||wing==='south'&&index===2||wing==='round'&&index===0){
+      const u=(door.l+door.r)/2;
+      starts['dining-'+wing]=[point(u,0,-.84),point(u,0,3.31)];
+    }
+    if(area.bank===-1)starts['dining-wash']=[point(.86,0,-1.095),point(5.36,0,-.5)];
+    halls.push(spec);return {plan,spec};
+  }
+  return {build,starts,wash,halls,structure};
+})();
+
+// ---------- src/scene/east-dining.js ----------
+/* 高二首层三个就餐厅各有不同的边界。高层的教室构造不参与本层。 */
+const eastDining=(()=>{
+  const rooms=[];
+  const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+  const lerp=THREE.MathUtils.lerp;
+  const lake=(x,z)=>{const [a,b]=eastCourtPlanPoint(x,z);return V(a,0,b);};
+  function section(id,name){
+    const batch=diningKit.section(scene,'高二首层食堂 · '+name);
+    batch.group.userData.use='dining';
+    return Object.assign(batch,{id,bays:0});
+  }
+  function standardSlots(W,{first,last,single=false,windowCount=2,doorWidth=1.02,reverse=false}={}){
+    const w=Math.min(doorWidth,W*.205);
+    const a=first??(.25+w/2),b=last??(W-.25-w/2);
+    const slots=[];
+    if(!reverse||!single)slots.push({door:true,l:a-w/2,r:a+w/2,open:true});
+    const start=single&&reverse?.24:a+w/2+.26;
+    const end=single&&!reverse?W-.24:b-w/2-.26;
+    const n=end-start<2.4?1:windowCount;
+    const gap=n===1?0:Math.min(.54,(end-start)*.085);
+    const win=(end-start-gap*(n-1))/n;
+    for(let i=0;i<n;i++){
+      const l=start+i*(win+gap);slots.push({l,r:l+win});
+    }
+    if(!single||reverse)slots.push({door:true,l:b-w/2,r:b+w/2,open:true,right:true});
+    return slots;
+  }
+  function rearSlots(W,count){
+    const pitch=W/count;
+    return Array.from({length:count},(_,i)=>({l:(i+.14)*pitch,r:(i+.86)*pitch}));
+  }
+  function cell(batch,floor,clearH,map,opts={}){
+    const W=map(0,0).distanceTo(map(1,0));
+    const shellDepth=map(.5,0).distanceTo(map(.5,1));
+    const D=shellDepth;
+    const point=(s,y,d)=>map(s/W,d/shellDepth).setY(floor+y);
+    const room=diningKit.room(batch,point,W,D,clearH,rooms.length+1,opts.curved);
+    const {facade}=room;
+    diningHall.structure(room,batch.id,batch.bays);
+    const openings=opts.slots?opts.slots(W):standardSlots(W,{single:W<6.3,...opts});
+      // 门洞往窗间方向放宽，保持外侧原有柱脚与门口轴线可达。
+      for(const [i,o]of openings.entries()){
+        if(!o.door)continue;
+        const step=opts.lakeside?.49:Math.min(.86,W*.075);
+        if(i===0){o.r+=step;openings[1].l=Math.max(openings[1].l,o.r+.16);}
+        else{o.l-=step;openings[i-1].r=Math.min(openings[i-1].r,o.l-.16);}
+      }
+    facade(true,openings,opts);
+    facade(false,rearSlots(W,opts.rearCount||Math.max(1,Math.round(W/3.91))),{head:2.82,sill:.905,transom:.42});
+    const {plan,spec}=diningHall.build(room,batch.id,batch.bays,opts.bankWall);
+    rooms.push({...room,id:batch.id,index:batch.bays++,level:1,use:'dining',dining:spec,plan});
+  }
+
+  const y=EAST_SCHOOL.baseY+.02,eHead=2.956;
+  const eastRow=(a,b,z0,z1)=>(t,d)=>lake(lerp(a,b,t),lerp(z0,z1,d));
+  {
+    const batch=section('north','北厅'),edges=[73.1,81.3,89.5,96.2,103.12];
+    for(let i=0;i<4;i++){
+      const a=edges[i],b=edges[i+1];
+      cell(batch,y,3.36,eastRow(a,b,42.8,33.30),{
+        slots:i===3?W=>[{l:.27,r:2.75},{l:3.01,r:5.32},
+          {l:W-2.36,r:W-.41,door:true,right:true,open:true}]:undefined,
+        first:lake(a,42.8).distanceTo(lake(a+.66,42.8)),head:eHead,rearCount:3});
+    }
+    batch.finish();
+  }
+  {
+    const batch=section('south','南厅');
+    cell(batch,y,3.36,eastRow(eastMarked.head.west,69.26,77.20,86.70),{head:eHead});
+    const edges=[71.8,78,85.9,88.1,96.2];
+    for(let i=0;i<edges.length-1;i++){
+      const a=edges[i],b=edges[i+1],lakeside=i===1||i===3;
+      if(i===2){
+        // 两段湖岸窗之间是可通行的侧跨，去掉旧小教室的门扇及班牌。
+        const length=lake(a,77.2).distanceTo(lake(b,77.2));
+        const side=diningKit.room(batch,(s,v,d)=>lake(lerp(a,b,s/length),77.2+d/.8).setY(y+v),
+          length,7.60,3.36,17,true);
+        side.box('masonry',length*.5,3.08,0,length,.56,.24,0xebe7dc);
+        side.facade(false,rearSlots(side.W,1),{bare:true});
+        side.box('slate',length/2,.004,3.8,length,.008,7.6,0x717273);
+        continue;
+      }
+      const face=lakeside?73.9:77.2,options={curved:b>87,head:eHead,oak:0x704131,rearCount:3};
+      if(lakeside){
+        // 连续长窗之间保留原墙垛，门设在两段窗的内端。
+        options.sill=.78;options.bare=true;options.lakeside=true;
+        options.slots=W=>{
+          const slots=[];
+          for(let k=0;k<4;k++){
+            const isDoor=k===(i===1?3:0);
+            const x=W*k/4;
+            if(isDoor){
+              // 空出首层柱脚，不能把门开在沿湖白柱后。
+              const d=x+(i===1?W/4-2.12:1.48);
+              slots.push({door:true,l:d,r:d+1.05,open:true,right:i===1});
+            }else slots.push({l:x+.115,r:x+W/4-.115});
+          }
+          return slots;
+        };
+      }else{
+        // 首层西侧跨过平面变换的折点 x=76。门心沿原墙的参数插值，
+        // 不能用变形后两个端点之间的距离代替原分段坐标。
+        options.last=lake(a,face).distanceTo(lake(b,face))*(76.56-a)/(b-a);
+        options.wideAisle=true;
+        options.endAisle=2.36;
+      }
+      if(i===3){
+        // 原有临水窗带、洗碗池和门心不动。后面转入折角楼梯旁的就餐区。
+        const map=eastRow(a,b,face,86.70),w=map(0,0).distanceTo(map(1,0)),d=map(.5,0).distanceTo(map(.5,1));
+        const shore=diningKit.room(batch,(s,v,r)=>map(s/w,r/d).setY(y+v),w,d,3.36,18,true);
+        const slots=options.slots(w);
+        slots[0].r+=.49;slots[1].l=Math.max(slots[1].l,slots[0].r+.16);
+        shore.facade(true,slots,{...options,shutter:true});
+        cell(batch,y,3.36,eastRow(eastMarked.head.beyond,eastMarked.head.classEnd,77.20,86.70),
+          {head:eHead,curved:true,bankWall:shore,rearCount:3,
+            slots:w=>[{l:.18,r:3.03},{l:3.28,r:w-3.21},{l:w-2.81,r:w-.24,door:true,open:true}]});
+        continue;
+      }
+      cell(batch,y,3.36,eastRow(a,b,face,86.70),options);
+    }
+    batch.finish();
+  }
+  {
+    const batch=section('round','东厅');
+  const eastEnd=z=>116.1+5.7*Math.sqrt(Math.max(0,1-((z-69.2)/17.6)**2));
+    const edges=[51.6,64.6,77.2];
+    for(let i=0;i<2;i++){
+      const a=edges[i],b=edges[i+1];
+      const outer=z=>eastEnd(z)-.08;
+      const start=105.35;
+      const options={head:eHead,curved:true,oak:0x694032,single:true,rearCount:2,first:1.135};
+      cell(batch,y,3.36,(t,d)=>{
+        const z=lerp(a,b,t);return lake(start,z).lerp(lake(outer(z),z),d);
+      },options);
+    }
+    // 最南端入口朝向梯旁的走廊，避免面向上一间的隔墙。
+    cell(batch,y,3.36,(t,d)=>{
+      const z=lerp(77.20,86.70,t);return lake(103.62,z).lerp(lake(eastEnd(z)-.08,z),d);
+    },{head:eHead,curved:true,rearCount:2,first:1.38,last:5.80});
+    batch.finish();
+  }
+  return {rooms,starts:diningHall.starts};
+})();
 
 // ---------- src/scene/senior-entry-details.js ----------
 /* 高三楼实拍入口：灰色花岗岩弧阶、红色井字藻井雨棚、外圈白挑檐、红柱和红白折面窗厅。 */
@@ -12827,7 +13483,7 @@ function createWalkingWorld() {
     if(!o.isMesh||!o.visible||!o.geometry||o.userData.noCollision||o.userData.renderBatch||o.material.isShaderMaterial)return;
     for(let p=o.parent;p;p=p.parent)if(p===statue||!p.visible)return;
     if(o===statue||/扇形叶片/.test(o.name))return;
-    const geometry=o.userData.foliageCollisionGeometry||o.geometry;geometry.computeBoundingBox();
+    const geometry=o.userData.collisionGeometry||o.userData.foliageCollisionGeometry||o.geometry;geometry.computeBoundingBox();
     for(let k=0;k<(o.isInstancedMesh?o.count:1);k++) {
       if(o.userData.parts?.[k]?.noCollision)continue;
       const matrix=o.matrixWorld.clone();if(o.isInstancedMesh){o.getMatrixAt(k,im);matrix.multiply(im);}
@@ -13007,7 +13663,7 @@ function createFirstPersonController() {
     'stair-g3e':[seniorWorldPoint(42.15,5.05,12.57),seniorWorldPoint(36.02,5.05,12.57)],
     'stair-side':[seniorWorldPoint(42.15,2.035,12.57),seniorWorldPoint(36.06,2.035,12.57)],
     senior:[seniorWorldPoint(-18,.078,-29),seniorWorldPoint(-18,2.035,-14)],
-    ...windSchoolWalk.starts,
+    ...windSchoolWalk.starts,...eastDining.starts,
     ...primaryWalk.starts,...primaryLinks.starts,...primaryApproach.starts,
     'stair-center':[seniorWorldPoint(-17.15,SENIOR_ENTRY.landingY,11.53),seniorWorldPoint(-24.69,SENIOR_ENTRY.landingY,11.53)]
   };

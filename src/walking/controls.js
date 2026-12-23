@@ -33,7 +33,7 @@ function createFirstPersonController() {
     'stair-g3e':[seniorWorldPoint(42.15,5.05,12.57),seniorWorldPoint(36.02,5.05,12.57)],
     'stair-side':[seniorWorldPoint(42.15,2.035,12.57),seniorWorldPoint(36.06,2.035,12.57)],
     senior:[seniorWorldPoint(-18,.078,-29),seniorWorldPoint(-18,2.035,-14)],
-    ...windSchoolWalk.starts,
+    ...windSchoolWalk.starts,...eastDining.starts,
     ...primaryWalk.starts,...primaryLinks.starts,...primaryApproach.starts,
     'stair-center':[seniorWorldPoint(-17.15,SENIOR_ENTRY.landingY,11.53),seniorWorldPoint(-24.69,SENIOR_ENTRY.landingY,11.53)]
   };
