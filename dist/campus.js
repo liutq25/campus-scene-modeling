@@ -8141,6 +8141,10 @@ const primaryCourt=(()=>{
     wall('下场东边半墙',edge-.25,edge,lower-.07,street+.12,a,b,tile);
     wall('下场东边墙帽',edge-.28,edge+.022,street+.12,street+.183,a,b,gray);
   }
+  // 14 号近口连续九道浅色前沿，18 号另一边可见整片灰踏面和较深踢面。
+  // 踏面本体是唯一承重面。收边层顶不越过 1 mm，防止碰撞读取装饰板。
+  const kick=paint(0x675558,'concrete'),capStone=paint(0x78747a,'concrete'),nose=paint(0xe0d9ca,'concrete',0x1b1917);
+  for(const m of [kick,capStone,nose])m.userData.windBounce='primaryFrame';
   const approach=entryTop+.69,foot=entryTop-rises*tread;
   for(const [j,[a,b]] of mouths.entries()){
     const v=cutouts[j],width=b-a;
@@ -8152,9 +8156,10 @@ const primaryCourt=(()=>{
     }
     for(let i=0;i<rises;i++){
       const top=street-i*(street-lower)/rises,x=entryTop-(i+.5)*tread;
-      const f=B('夹层入口宽阶',x,(top+lower)/2-.011,v,tread,top-lower+.022,width,concrete);
+      const f=B('夹层入口宽阶',x,(top+lower)/2-.011,v,tread,top-lower+.022,width,kick);
       f.userData.stair={index:rises-i,topY:top};
-      B('宽阶前缘防滑条',x-tread*.5+.043,top-.005,v,.046,.013,width-.072,iron).userData.noSupport=true;
+      B('宽阶浅灰踏面',x+.015,top-.008,v,tread-.030,.018,width-.006,capStone).userData.noSupport=true;
+      B('宽阶浅色鼻口',x-tread*.5+.015,top-.010,v,.030,.022,width-.006,nose).userData.noSupport=true;
     }
     const key=j===0?'northEntry':'southEntry',s=j===0?-1:1;
     mark(key,rises,[[outer(v)+.723,street,v],[approach,street,v],[foot-.75,lower,v],[13,lower,v],[5.4,lower,v]]);
