@@ -8278,21 +8278,43 @@ const primaryCourt=(()=>{
   wall('西场上部球场入口台',edge-.008,east+.08,upper-.32,upper,arrive,capZ,gray);
   railLine([east,arrive],[east,capZ],upper);
   railLine([edge,capZ],[east,capZ],upper);
-  // 临场二层水平廊。上、下两跑从廊内侧经过。廊下可沿红跑道两处宽阶来回通过。
+  // 11 号 3.47 秒的低视角和 1 号 10.80、12.77 秒显示柱脚接近同高，白栏及檐口向白楼下倾。
+  // 坡度为多帧投影的估计值。中间一跨与 21 级的梯台同高，支路与主坡面共线，没有独立碰撞坡。
   const inner=28.438,outerX=29.77,fa=-19.96,fb=19.70;
-  wall('夹层侧廊承重板',inner,outerX,half-.274,half,fa,fb,gray);
-  wall('夹层外廊白色整板',outerX-.174,outerX,half-.285,half+1.08,fa,fb,white);
-  wall('夹层廊沿浅压顶',outerX-.204,outerX+.036,half+1.081,half+1.152,fa,fb,rim);
-  const columns=[fa+.31,-15.02,-8.48,-1.96,5.61,11.42,fb-.31];
-  for(const v of columns)post('夹层临场长廊柱',outerX-.08,v,.38,.416,street,3.04,tile);
-  for(const [x,z,d]of [[inner,fa,meet],[inner,leave,fb]])railLine([x,z],[x,d],half);
-  for(const z of [fa,fb])railLine([inner,z],[outerX,z],half);
-  wall('夹层临路薄檐',inner+.06,outerX+.193,2.839,3.092,fa-.154,fb+.13,campusRoofFinish('dark'));
-  wall('夹层临路檐口白边',outerX+.122,outerX+.232,2.725,3.008,fa-.169,fb+.149,tile);
-  for(const z of columns)wall('夹层檐口横托',inner+.06,outerX+.014,2.47,2.84,z-.123,z+.123,tile);
-  // 南端端廊最外柱在路面的微小外挑处落脚，防止只保留了檐口。
+  const deckGrade=.055,eaveGrade=.052,eaveCenter=2.51;
+  const level=z=>half+deckGrade*(z<meet?z-meet:z>leave?z-leave:0);
+  const lip=z=>eaveCenter+eaveGrade*z;
+  const spans=[fa,meet,leave,fb],columns=[fa+.31,-15.02,-8.48,-1.96,5.61,11.42,fb-.31];
+  function section(label,x0,x1,stops,height,base,top,mat){
+    // 在同一个断面挤出斜板和压顶，转折处用共用的竖边，禁止斜盒相交形成小台阶。
+    const points=[];
+    for(const z of stops)points.push(new THREE.Vector2(-z,height(z)+base));
+    for(const z of stops.slice().reverse())points.push(new THREE.Vector2(-z,height(z)+top));
+    const section=new THREE.Shape(points);
+    const geo=new THREE.ExtrudeGeometry(section,{depth:x1-x0,bevelEnabled:false,steps:1});
+    geo.rotateY(Math.PI/2);
+    const part=new THREE.Mesh(geo,mat);
+    part.position.x=x0;part.name=label;g.add(part);
+  }
+  section('夹层侧廊承重板',inner,outerX,spans,level,-.274,0,gray);
+  section('夹层外廊白色整板',outerX-.174,outerX,spans,level,-.285,1.08,white);
+  section('夹层廊沿浅压顶',outerX-.204,outerX+.036,spans,level,1.08,1.152,rim);
+  for(const v of columns)post('夹层临场长廊柱',outerX-.08,v,.38,.416,street,lip(v)+.077,tile);
+  for(const [a,b]of [[fa,meet],[leave,fb]]){
+    for(const h of [.53,1.096])H('西场白栏上沿横管',[inner,level(a)+h,a],[inner,level(b)+h,b],.054,steel);
+    const n=Math.ceil((b-a)/1.25);
+    for(let j=0;j<=n;j++){
+      const z=a+(b-a)*j/n;
+      post('夹层廊栏竖杆',inner,z,.054,.054,level(z),level(z)+1.1,steel);
+    }
+  }
+  for(const z of [fa,fb])railLine([inner,z],[outerX,z],level(z));
+  section('夹层临路薄檐',inner+.06,outerX+.193,[fa-.154,fb+.13],lip,-.028,.225,campusRoofFinish('dark'));
+  section('夹层临路檐口白边',outerX+.122,outerX+.232,[fa-.169,fb+.149],lip,-.142,.142,tile);
+  for(const z of columns)wall('夹层檐口横托',inner+.06,outerX+.014,lip(z)-.4,lip(z)-.015,z-.123,z+.123,tile);
+  // 两条贯通路线分别从檐下、坡廊走到另一端。中间接入的梯厅留平段。
   mark('sidewalk',0,[[28.94,street,18.85],[28.94,street,9.6],[28.94,street,-11.14],[28.94,street,-19.27]]);
-  mark('galleryEnds',0,[[29.028,half,18.86],[29.028,half,-18.95]]);
+  mark('galleryEnds',0,[18.86,leave,meet,-18.95].map(z=>[29.028,level(z),z]));
   // 21+21 级只开放平台的衔接边，其余每个临空边都设实碰撞。
   for(const [u,v] of [[north,arrive],[capZ,south]])railLine([edge-.012,u],[edge-.012,v],upper);
   railLine([xmin+.035,north],[xmin+.035,south],upper);
@@ -8300,7 +8322,8 @@ const primaryCourt=(()=>{
   const turn=arrive+.99,plaza=[outer(-4.65)+.723,street,-4.65];
   const streetRoute=[plaza,[29.18,street,-4.65],[29.18,street,lo-.87],[stepX,street,lo-.87],[stepX,half,mid]];
   mark('toRoof',flight*2,[...streetRoute,[stepX,upper,turn],[22,upper,turn],[9,upper,turn],[-22,upper,turn]]);
-  mark('toGallery',flight,[...streetRoute,[29.01,half,mid],[29.01,half,10.28]]);
+  mark('toGallery',flight,[...streetRoute,[29.028,half,mid],
+    ...[meet,-18.95,meet,leave,18.86].map(z=>[29.028,level(z),z])]);
   test('平台上端防护',[stepX,upper,turn],[stepX,upper,capZ+.56]);
   test('中层白栏',[stepX,half,mid],[outerX+.3,half,mid]);
   test('上层临空边',[edge-1.4,upper,-4.35],[edge+1,upper,-4.35]);
@@ -8327,7 +8350,8 @@ const primaryCourt=(()=>{
     B('上场细网顶杆',edge-.04,upper+2.553,midZ,.053,.049,r-l,steel);
   };
   boundaryNet(north+.05,arrive);boundaryNet(capZ,south-.05);
-  g.userData.layout={estimated:true,upper,lower,street,xmin,edge,axes,upperAxes,paired,ends,posts,cutouts,rises,tread,levels,flight,run,rise,half,columns,corridor:[fa,fb,outerX],stairX:stepX};
+  g.userData.layout={estimated:true,upper,lower,street,xmin,edge,axes,upperAxes,paired,ends,posts,cutouts,rises,tread,levels,flight,run,rise,half,columns,corridor:[fa,fb,outerX],stairX:stepX,
+    gallery:{deckGrade,eaveGrade,eaveCenter,spans,deck:spans.map(level),lip:spans.map(lip)}};
   batchStaticBoxes(g);
   return {group:g,routes,levels,limits,world,starts:up};
 })();
@@ -9037,44 +9061,56 @@ const windSchoolWalk=(()=>{
   const endX=A[0];
   // 9.mp4 57.53 秒的底部斜栏由小学部望向东。转弯进二楼，直行继续沿 −X 下场。
   // 原来整幅端墙封住了第二条路，保留短栏与侧垛。约 3.43 米高差，级数和宽度为估计。
-  const spur={z:46.135,width:2.28,topX:endX-.39,run:.408,count:20,top:Y,bottom:P.paving};
+  // 9 号 57.53 秒。从白栏上、下缘和红色落脚处反推，平台在转弯后还向西伸一小段。
+  // 场坪上最后两级侧面可见，白色斜栏在其前收头。斜板下挂与外露级数为影像估计。
+  const spur={z:46.135,width:2.28,topX:endX-2.29,run:.408,count:20,top:Y,bottom:P.paving,
+    toeRun:.55,drop:.60,lastRun:.60};
   const {z:az,width:sw,topX,run,count}=spur;
-  const footX=topX-count*run,stepH=(Y-P.paving)/count;
+  const rampEnd=topX-count*run,footX=rampEnd-(spur.lastRun-run),stepH=(Y-P.paving)/count;
   const plaza=windPaint(0x983f38,'paint');
   const a=az-sw*.5,b=az+sw*.5;
   box('小路转角短墙垛',endX,Y+1.23,(s+b)/2,.20,2.79,s-b,plaster);
   box('小路直梯口白色过梁',endX,Y+2.50,az,.26,.425,sw+.18,plaster);
   deck('直梯第一步前沿',endX,topX,sw+.09,az,stair);
   for(let i=0;i<count;i++){
-    const x=topX-(i+.5)*run,y=Y-i*stepH;
-    const part=box('小路转角直下操场踏步',x,y-stepH*.5-.043,az,run,stepH+.086,sw,i>=count-4?plaza:stair);
+    // 末级的红色落地带前伸至场坪。侧向上步时脚下仍在这一级，不能提前蹭到上一踏。
+    const length=i===count-1?spur.lastRun:run;
+    const x=topX-i*run-length*.5,y=Y-i*stepH;
+    const part=box('小路转角直下操场踏步',x,y-stepH*.5-.043,az,length,stepH+.086,sw,i>=count-4?plaza:stair);
     part.userData.stair={index:count-i,topY:y};
-    box('转角下梯踏面止滑带',x-run*.5+.054,y-.004,az,.042,.012,sw-.15,tread).userData.noSupport=true;
+    box('转角下梯踏面止滑带',x-length*.5+.054,y-.004,az,.042,.012,sw-.15,tread).userData.noSupport=true;
   }
   // 斜面侧边使用竖向端截面，首末端不伸入上层通道或场坪。
-  function incline(id,z0,w,lo,hi,m){
-    const x0=topX,x1=footX,y0=Y,y1=P.paving;
-    const shape=new THREE.Shape([[x0,y0+lo],[x1,y1+lo],[x1,y1+hi],[x0,y0+hi]].map(v=>new THREE.Vector2(...v)));
+  function incline(id,z0,w,lo,hi,m,cut=0){
+    const x1=rampEnd+cut,y1=P.paving+cut*stepH/run;
+    const outline=[[topX,Y+lo]];
+    // 以场坪截断低端，最后一段不让下挂梁穿到铺面以下。
+    if(y1+lo<P.paving)outline.push([topX-(Y+lo-P.paving)*run/stepH,P.paving]);
+    outline.push([x1,Math.max(y1+lo,P.paving)],[x1,y1+hi],[topX,Y+hi]);
+    const shape=new THREE.Shape(outline.map(v=>new THREE.Vector2(...v)));
     const f=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:w,steps:1,bevelEnabled:false}),m);
     f.name=id;f.position.z=z0-w/2;g.add(f);return f;
   }
-  incline('转角直梯底板',az,sw+.09,-.26,-.04,cover);
+  // 楼梯底板在最后一踏步的踢面内结束，外侧红踏面仍然可见。
+  incline('转角直梯底板',az,sw+.09,-.26,-.04,cover,run);
+  // 白栏平头压住倒数第二级的内角，外端和第一级的红踏面露出。末级两侧可以平稳上下。
+  const toe=rampEnd+spur.toeRun;
   for(const side of [a,b]){
-    incline('小路直梯白色斜栏板',side,.155,-.268,1.00,post);
-    incline('转角斜栏板浅色压顶',side,.192,1.00,1.066,cold);
+    incline('小路直梯白色斜栏板',side,.155,-spur.drop,1.00,post,spur.toeRun);
+    incline('转角斜栏板浅色压顶',side,.192,1.00,1.066,cold,spur.toeRun);
     box('转角斜栏板平头',(endX+topX)/2,Y+.42,side,endX-topX,1.28,.159,post);
   }
   // 小场回望，斜板下面透空，靠地一小段有红色脚边。保留上端的净空。
   const leg=topX-2.97,legTop=Y-2.97*stepH/run-.213;
   for(const edgeZ of [a+.148,b-.148])
     box('小路直梯板底短撑',leg,(legTop+P.paving)/2,edgeZ,.286,legTop-P.paving,.215,cold);
-  const cheekShape=new THREE.Shape([[leg,P.paving-.04],[footX,P.paving-.04],[leg,legTop]].map(v=>new THREE.Vector2(...v)));
+  const cheekShape=new THREE.Shape([[leg,P.paving-.04],[rampEnd,P.paving-.04],[leg,legTop]].map(v=>new THREE.Vector2(...v)));
   const base=new THREE.Mesh(new THREE.ExtrudeGeometry(cheekShape,{depth:.245,steps:1,bevelEnabled:false}),
     windPaint(0x736964,'concrete'));
   base.name='小路直梯内收支承';base.position.z=az-.122;g.add(base);
   for(const edgeZ of [a-.032,b+.032]){
-    box('直梯末端红色踢脚',footX+.59,P.paving+.094,edgeZ,1.26,.188,.109,red);
-    box('直梯坡脚短立面',footX+.056,P.paving+.477,edgeZ,.126,.948,.086,cold);
+    box('直梯末端红色踢脚',toe+.59,P.paving+.094,edgeZ,1.26,.188,.109,red);
+    box('直梯坡脚短立面',toe+.056,P.paving+.638,edgeZ,.126,1.276,.086,cold);
   }
   box('转角顶板',(exit+endX)/2,1.36,z,exit-endX,.208,W+.05,plaster);
   for(let i=0;i<9;i++)box('转角短栏杆',endX+.27,Y+.547,s-.14-i*.132,.037,1.093,.04,iron);
@@ -9146,7 +9182,7 @@ const windSchoolWalk=(()=>{
   const direct=[...route.slice(0,7),[endX+.40,Y,az],[topX+.09,Y,az],[footX-.66,P.paving,az],
     [footX-2,P.paving,az],[footX-2,P.paving,42.65],[-116.38,P.paving,42.65]];
   g.userData.route={route,steps,bridge:[A,B,C,D],faceEnd,corridor:[at(34,-10.4),at(62,-10.4)],slope,width:W,
-    headroom:p.clear,estimate:true,spur:{...spur,footX,stepH,direct}};
+    headroom:p.clear,estimate:true,spur:{...spur,rampEnd,footX,stepH,direct}};
   const vec=a=>new THREE.Vector3(...a),pts=route.map(vec);
   const starts={
     'wind-route':[pts[0],pts[3]],'wind-finish':[pts.at(-1),pts.at(-2)],
