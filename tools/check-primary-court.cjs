@@ -58,6 +58,33 @@ for(const [key,{start,list,levels}]of Object.entries(overlay.walks)){
 for(const {id,from,to}of C.limits)bump(id,from,to);
 // 侧向在相同台阶上施压，独立检查两侧栏板。失败必须返回模型查找真实开口。
 const links=get('primaryLinks'),corner=get('windSchoolWalk').group.userData.route.spur;
+// 三条平行线逐级检查两个踏面接缝。脚尖提前命中连续斜托板会抬高下一物理帧的脚点。
+const contacts={probes:0,stages:0,highestError:0,frames:[]};
+for(const [name,q]of Object.entries(links.stairs)){
+ if(!name.startsWith('小学部'))continue;
+ for(let j=0;j<q.count;j++){
+  contacts.stages++;
+  for(const fraction of [.001,.012,.50,.988,.999])for(const offset of [-.52,0,.52]){
+   const t=(j+fraction)/q.count;
+   const x=q.axis==='x'?q.x0+(q.x1-q.x0)*t:q.x+offset;
+   const z=q.axis==='x'?q.z+offset:q.z0+(q.z1-q.z0)*t;
+   const h=q.high-j*q.rise;
+   const error=Math.abs(world.support(x,z,h+.058,h-.105)-h);
+   contacts.probes++;contacts.highestError=Math.max(contacts.highestError,error);
+   fail(error<.0002,name,'踏面不是支撑面',j,fraction,offset,error);
+  }
+ }
+}
+// 固定之前从南梯向上行走时出现的两个物理帧，方向为 −Z，重放原始两个小步。
+for(const [frame,y,a,b]of [[1002,-1.90625,38.54626861105,38.46835816195],[1556,8.12476190476,16.45013857207,16.37253461039]]){
+ const actor=world.createBody(V(-99.68006,y,a));
+ for(const dz of [-.04,b-a+.04])world.move(actor,0,dz,-dz/4);
+ const drift=Math.abs(actor.position.y-y);
+ contacts.frames.push({frame,expected:y,feet:actor.position.toArray(),drift});
+ fail(actor.grounded&&drift<.0001,'南梯踏面复验',frame,drift);
+}
+assert(contacts.stages===160&&contacts.probes===2400);
+report.contact=contacts;
 for(const [id,d]of Object.entries(links.stairs)){
  if(!id.startsWith('小学部'))continue;
  const alongX=d.axis==='x',length=d.count;
