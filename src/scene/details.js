@@ -26,7 +26,8 @@ addGroundShadow(12, -130, 108, 28, 0.16);
 addGroundShadow(56, -12, 20, 62, 0.14);
 addGroundShadow(78, 24, 32, 36, 0.13);
 addGroundShadow(111, -82, 36, 24, 0.12);
-addGroundShadow(-146, 15, 22, 96, 0.12);
+// 影子以西楼 -155 外墙为界，不让低于操场的夹层侧廊出现浮空平面。
+addGroundShadow(-145, 15, 20, 96, 0.12);
 addGroundShadow(5, -112, 114, 12, 0.14);
 addGroundShadow(0, 132, 118, 28, 0.16);
 addGroundShadow(0, 112, 120, 18, 0.10);

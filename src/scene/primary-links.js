@@ -142,7 +142,7 @@ const primaryLinks=(()=>{
   box('小学部北梯平台转角',J,J+.16,ground-.08,.08,K,N+.16);
   box('小学部南侧挡土墙',W,E,ground-.08,.08,S-.17,S);
   // 下场两条宽阶接入侧路的区间不能留原来的五米挡墙。
-  const [topGap,,,lowGap]=PRIMARY_COURT.frame;
+  const topGap=PRIMARY_COURT.frame[0],lowGap=PRIMARY_COURT.frame.at(-1);
   for(const [a,b]of [[N+2.34,lowGap[1]],[topGap[1],S]]){
     box('小学部西侧挡土墙',W,W+.15,ground-.08,.08,a,b);
     rail('小学部西侧护栏',[W,a],[W,b],.08);

@@ -31,14 +31,22 @@ const primaryCourt=(()=>{
   // 避免西端长楼的影子或整张地面穿过夹层。东侧路面与小操场基层严格共边。
   wall('夹层下场承重板',xmin,edge,lower-.34,lower-.008,north,south,concrete);
   wall('西场架空层顶板',xmin,edge,upper-.47,upper-.008,north,south,gray);
-  slab('夹层与小学部跑道侧路',[[edge,north],[outer(north),north],[outer(south),south],[edge,south]],street,.26,gray);
+  const {roadN,roadS}=C;
+  slab('夹层与小学部跑道侧路',[[edge,roadN],[outer(roadN),roadN],[outer(roadS),roadS],[edge,roadS]],street,.26,gray);
   wall('小场西廊后壁',xmin,xmin+.24,lower-.34,.085,north,south,concrete);
   for(const v of [north+.11,south-.11]){
     wall('夹层两侧挡墙',xmin,edge,lower-.33,.06,v-.11,v+.11,porcelain);
-    wall('小场侧路外端挡墙',edge,outer(v)-.002,street-.30,.08,v-.11,v+.11,gray);
+    const h=v<0?roadN+.11:roadS-.11;
+    wall('小场侧路外端挡墙',edge,outer(h)-.002,street-.30,.08,h-.11,h+.11,gray);
+    wall('夹层廊端基础收边',edge-.02,edge+.192,street-.27,.05,v,h,gray);
+    for(const y of [.56,1.12]){
+      B('廊端场外护管',(edge+outer(h))/2,y,h,outer(h)-edge,.054,.054,steel);
+      B('廊端回转护管',edge+.065,y,(v+h)/2,.054,.054,Math.abs(h-v),steel);
+    }
+    for(const r of [edge+.065,outer(h)-.064])post('廊角护栏支柱',r,h,.055,.055,.04,1.14,steel);
     for(const y of [.57,1.12])
-      B('挡墙顶护管',(xmin+outer(v))*.5,y,v,outer(v)-xmin,.059,.054,steel);
-    for(let k=xmin;k<outer(v);k+=2.72)post('场边护栏支柱',k,v,.059,.059,0,1.14,steel);
+      B('挡墙顶护管',(xmin+edge)*.5,y,v,edge-xmin,.059,.054,steel);
+    for(let k=xmin;k<edge;k+=2.72)post('场边护栏支柱',k,v,.059,.059,0,1.14,steel);
   }
   // 圆柱和周圈方柱在不同的轴线上。中排间距按 14 与 18 号相反方向的篮板和柱脚估计。
   const axes=[-18,-9,0,9,18],posts=[-15.5,-12.4,-9.3,-6.2,-3.1,0,3.1,6.2,9.3,12.4,15.5];
@@ -292,17 +300,20 @@ const primaryCourt=(()=>{
   railLine([east,arrive],[east,capZ],upper);
   railLine([edge,capZ],[east,capZ],upper);
   // 临场二层水平廊。上、下两跑从廊内侧经过。廊下可沿红跑道两处宽阶来回通过。
-  const inner=28.438,outerX=29.77,fa=-15.72,fb=12.51;
+  const inner=28.438,outerX=29.77,fa=-19.96,fb=19.70;
   wall('夹层侧廊承重板',inner,outerX,half-.274,half,fa,fb,gray);
   wall('夹层外廊白色整板',outerX-.174,outerX,half-.285,half+1.08,fa,fb,white);
   wall('夹层廊沿浅压顶',outerX-.204,outerX+.036,half+1.081,half+1.152,fa,fb,rim);
-  const columns=[fa+.58,-8.48,-1.96,5.61,11.42];
+  const columns=[fa+.31,-15.02,-8.48,-1.96,5.61,11.42,fb-.31];
   for(const v of columns)post('夹层临场长廊柱',outerX-.08,v,.38,.416,street,3.04,tile);
   for(const [x,z,d]of [[inner,fa,meet],[inner,leave,fb]])railLine([x,z],[x,d],half);
   for(const z of [fa,fb])railLine([inner,z],[outerX,z],half);
   wall('夹层临路薄檐',inner+.06,outerX+.193,2.839,3.092,fa-.154,fb+.13,campusRoofFinish('dark'));
   wall('夹层临路檐口白边',outerX+.122,outerX+.232,2.725,3.008,fa-.169,fb+.149,tile);
   for(const z of columns)wall('夹层檐口横托',inner+.06,outerX+.014,2.47,2.84,z-.123,z+.123,tile);
+  // 南端端廊最外柱在路面的微小外挑处落脚，防止只保留了檐口。
+  mark('sidewalk',0,[[28.94,street,18.85],[28.94,street,9.6],[28.94,street,-11.14],[28.94,street,-19.27]]);
+  mark('galleryEnds',0,[[29.028,half,18.86],[29.028,half,-18.95]]);
   // 21+21 级只开放平台的衔接边，其余每个临空边都设实碰撞。
   for(const [u,v] of [[north,arrive],[capZ,south]])railLine([edge-.012,u],[edge-.012,v],upper);
   railLine([xmin+.035,north],[xmin+.035,south],upper);
@@ -337,7 +348,7 @@ const primaryCourt=(()=>{
     B('上场细网顶杆',edge-.04,upper+2.553,midZ,.053,.049,r-l,steel);
   };
   boundaryNet(north+.05,arrive);boundaryNet(capZ,south-.05);
-  g.userData.layout={estimated:true,upper,lower,street,xmin,edge,axes,upperAxes,paired,ends,posts,cutouts,rises,tread,levels,flight,run,rise,half,columns,stairX:stepX};
+  g.userData.layout={estimated:true,upper,lower,street,xmin,edge,axes,upperAxes,paired,ends,posts,cutouts,rises,tread,levels,flight,run,rise,half,columns,corridor:[fa,fb,outerX],stairX:stepX};
   batchStaticBoxes(g);
   return {group:g,routes,levels,limits,world,starts:up};
 })();

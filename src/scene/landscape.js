@@ -56,7 +56,9 @@ function addFence(x1, z1, x2, z2, h) {
   const hedgeMat = new THREE.MeshLambertMaterial({ color: 0x3f6a35 });
   const hedgeGeo = new THREE.BoxGeometry(1, 0.75, 0.8);
   const spots = [];
-  for (let i = 0; i < 3; i++) spots.push([-154 + i * 16, 36.5, 12, 0]);
+  // 第一段在延伸后的夹层廊口上方。只将占入通道的西端缩到既有楼外墙边。
+  spots.push([-151.5, 36.5, 7, 0]);
+  for (let i = 1; i < 3; i++) spots.push([-154 + i * 16, 36.5, 12, 0]);
   for (let i = 0; i < 4; i++) spots.push([-154 + i * 16, -80, 12, 0]);
   spots.push([-168, -12, 0.8, 10]);
   // 下沉场地内部不放原来占位的绿篱。
