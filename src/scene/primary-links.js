@@ -176,7 +176,8 @@ const primaryLinks=(()=>{
     // 9 号与 24 号给出的南梯外、内斜边落在不同 X，半平台之后放宽到两边柱线。
     // 南梯在双桶旁接室内，外侧落场的最后一跑留在二楼接桥以北。
     const half=north?5.65:5.26,split=north?-30.10:22.27;
-    const turn=north?-27.90:20.35,start=north?-21.634:14.784;
+    // 南梯上跑保证一个脚跟相抵时下一个实体踏面仍在脚下，21 级各 29 cm。
+    const turn=north?-27.90:20.874,start=north?-21.634:14.784;
     const nUp=north?20:21,nDown=52-nUp;
     // 9 号仰视约束外侧栏板，31 / 21 两段反看内缘。坡长与左右边界分开拟合。
     const west=north?ledge:-100.70,east=north?-96.55:-95.52;

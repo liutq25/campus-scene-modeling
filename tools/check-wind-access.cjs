@@ -130,6 +130,9 @@ hall.traverse(o=>{
 for(const k of ['南端局部平台实体踏步','南端楼梯栏杆立柱','南端局部平台楼梯扶手','南端斜梯外缘贴砖栏板'])assert.equal(ends[k]||0,0,k);
 assert.equal(ends['南端平台北缘连续栏杆'],2);
 const nDoor=links.routes.northDoor,down=links.stairs['小学部北梯落地段'];
+for(const [name,stair]of Object.entries(links.stairs)){
+  assert(stair.run>world.radius+.005&&stair.rise<.20,name+' 超过单级足底接触范围');
+}
 assert.equal(down.axis,'x');assert.equal(down.z,-45.13);
 assert(down.x1<down.x0&&nDoor[0].x>down.x0&&down.x1>nDoor[2].x);
 assert(Math.abs(nDoor[0].z-down.z)<.001&&nDoor[2].z===down.z);
