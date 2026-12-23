@@ -11,6 +11,7 @@ const primaryCourt=(()=>{
   const porcelain=paint(0xcbc6bb),concrete=paint(0xa7a497,'concrete'),rim=paint(0xb7b4ac);
   const floor=paint(0x326548,'paint'),iron=paint(0x576364,'metal'),steel=paint(0x979c99,'metal');
   const red=paint(0x923d44,'paint'),glass=paint(0x46555f,'paint');
+  const H=(label,p,q,d,mat=steel)=>campusBeam(g,label,p,q,d,mat);
   const B=(label,x,y,z,w,h,d,m)=>campusBox(g,label,x,y,z,w,h,d,m);
   const wall=(label,a,b,y0,y1,u,v,m=tile)=>B(label,(a+b)/2,(y0+y1)/2,(u+v)/2,Math.abs(a-b),Math.abs(y1-y0),Math.abs(u-v),m);
   const post=(label,x,z,w,d,y0,y1,m=tile)=>B(label,x,(y0+y1)/2,z,w,y1-y0,d,m);
@@ -117,17 +118,82 @@ const primaryCourt=(()=>{
       paintBasketCourt(c,u,0,14.8,28,'#a44548');
     }
   });
+  // 14、18 号从相反方向看见同一类双向篮板，端部另有单面架。柱号和总数按重复开间推估。
+  const paired=[-18,0,18],ends=[-9,9];
+  paintArea(lowerFloor,2048,1280,c=>{
+    const tint=c.createLinearGradient(xmin,0,edge,0);
+    tint.addColorStop(0,'#294734');tint.addColorStop(.42,'#37583c');tint.addColorStop(1,'#436446');
+    c.fillStyle=tint;c.fillRect(xmin,north,edge-xmin,south-north);
+    c.save();c.beginPath();c.rect(xmin+.15,north+.28,edge-xmin-2.46,31.44);c.clip();
+    function halfCourt(u,z,s){
+      c.save();c.translate(u,z);c.scale(1,s);
+      c.lineWidth=.055;c.strokeStyle='#dfdbcd';
+      c.fillStyle='#8b3f42';c.fillRect(-2.45,0,4.9,5.82);c.strokeRect(-2.45,0,4.9,5.82);
+      c.beginPath();c.arc(0,5.82,1.8,0,Math.PI);c.stroke();
+      c.beginPath();c.arc(0,1.89,6.75,.169,Math.PI-.169);c.stroke();
+      c.beginPath();c.arc(0,1.89,1.22,0,Math.PI);c.stroke();
+      c.restore();
+    }
+    for(const s of [-1,1]){
+      for(const u of paired)halfCourt(u,0,s);
+      for(const u of ends)halfCourt(u,-15.5*s,s);
+    }
+    c.restore();
+    // 14 号低角度可辨地面窄板缝和不均匀磨痕，局部明暗随门洞分布。
+    for(let u=-27.95;u<26;u+=1.18){
+      c.fillStyle='rgba(18,22,20,.077)';c.fillRect(u,-16,.038,32);
+    }
+    for(const x of axes){
+      const v=c.createRadialGradient(x,0,.31,x,0,1.17);
+      v.addColorStop(0,'rgba(17,17,15,.49)');v.addColorStop(1,'rgba(23,26,21,0)');
+      c.fillStyle=v;c.fillRect(x-1.22,-1.22,2.44,2.44);
+    }
+  });
+  const back=paint(0x246566,'metal'),arm=paint(0x2b6793,'metal'),ringColor=paint(0xc43d2e,'paint');
+  const acrylic=new THREE.MeshLambertMaterial({color:0xc2dfdf,transparent:true,opacity:.18,depthWrite:false});
+  const rimTube=new THREE.TorusGeometry(.226,.017,6,28),cord=courtNet.mat.clone();cord.color.setHex(0xc4b39e);
+  function goal(label,x,baseY,bz,sign,bracketZ){
+    const y=baseY+3.05,rz=bz+sign*.389,front=bz+sign*.044;
+    B(label+'透明背板',x,y+.366,bz,1.80,1.048,.042,acrylic);
+    B(label+'底部包边',x,y-.13,bz,1.82,.071,.094,back);
+    B(label+'边框',x,y+.887,bz,1.82,.036,.064,back);
+    for(const side of [-1,1]){
+      B(label+'边框',x+side*.89,y+.38,bz,.036,1.035,.062,back);
+      B(label+'板上矩形',x+side*.286,y+.259,front,.028,.418,.013,rim);
+      B(label+'板上矩形',x,y+.26+side*.198,front,.586,.028,.013,rim);
+      H(label+'背板拉撑',[x,y+.239,bracketZ],[x+side*.866,y+.838,bz-sign*.039],.043,back);
+    }
+    B(label+'篮圈支座',x,y-.018,bz+sign*.114,.162,.082,.235,ringColor);
+    const hoop=new THREE.Mesh(rimTube,ringColor);hoop.name=label+'篮圈';
+    hoop.rotation.x=-Math.PI/2;hoop.position.set(x,y,rz);g.add(hoop);
+    const net=new THREE.Mesh(courtNet.geo,cord);net.name=label+'篮网';
+    net.position.set(x,y-.208,rz);g.add(net);
+  }
+  for(const x of paired)for(const sign of [-1,1]){
+    const mount=.37*sign;
+    B('共柱蓝色背座',x,lower+2.957,mount,.244,.813,.186,arm);
+    H('共柱三角支臂',[x,lower+2.57,mount],[x,lower+3.26,sign*1.28],.104,arm);
+    H('共柱篮架横臂',[x,lower+3.266,mount],[x,lower+3.266,1.5*sign],.138,arm);
+    goal('下场共柱',x,lower,1.5*sign,sign,mount);
+  }
+  for(const x of ends)for(const sign of [-1,1]){
+    H('下场端架横臂',[x,lower+3.278,-15.34*sign],[x,lower+3.278,-14.08*sign],.112,back);
+    H('下场端架支撑',[x,lower+2.46,-15.34*sign],[x,lower+3.273,-14.12*sign],.091,iron);
+    goal('下场端线',x,lower,-14.08*sign,sign,-15.34*sign);
+  }
   for(const x of upperAxes)for(const s of [-1,1]){
-    post('侧场球架',x,s*14.62,.153,.173,upper,upper+3.38,iron);
-    B('侧场球架伸臂',x,upper+3.29,s*13.65,.14,.12,2.03,iron);
-    B('侧场球架背板',x,upper+3.455,s*12.8,1.80,1.05,.065,white);
+    post('侧场球架',x,s*14.62,.153,.173,upper,upper+3.38,arm);
+    B('侧场球架底座',x,upper+.14,s*14.62,.55,.28,1.05,back).userData.noSupport=true;
+    B('侧场球架伸臂',x,upper+3.29,s*13.65,.14,.12,2.03,arm);
+    H('侧场球架撑臂',[x,upper+2.33,s*14.62],[x,upper+3.3,s*13.28],.095,arm);
+    goal('上场',x,upper,12.8*s,-s,14.62*s);
+    test('上层篮架 '+x+' '+s,[x-1.48,upper,14.62*s],[x+.6,upper,14.62*s]);
   }
   // 跑道边的楼梯。1 号 12.77 秒，长白栏板后另有斜段。18 号 9.4 秒从下场望向白窗墙，梯在右侧。
   // 级数按 7.305 米高差均分，不把单张外景中看不见的楼层延伸到校舍内部。
   const stepX=27.29,half=(street+upper)/2,flight=21,run=.302,rise=(upper-street)/(2*flight);
   const lo=-13.89,meet=lo+flight*run,leave=meet+1.872,arrive=leave+flight*run,capZ=arrive+2.12;
   const west=26.22,east=28.36,mid=(meet+leave)/2;
-  const H=(label,p,q,d,mat=steel)=>campusBeam(g,label,p,q,d,mat);
   function railLine(a,b,y){
     const dx=b[0]-a[0],dz=b[1]-a[1],n=Math.ceil(Math.hypot(dx,dz)/1.25);
     for(const h of [.53,1.096])
@@ -180,7 +246,7 @@ const primaryCourt=(()=>{
   test('中层白栏',[stepX,half,mid],[outerX+.3,half,mid]);
   test('上层临空边',[edge-1.4,upper,-4.35],[edge+1,upper,-4.35]);
   // end-access
-  g.userData.layout={estimated:true,upper,lower,street,xmin,edge,axes,posts,cutouts,rises,tread,levels,flight,run,rise,half,columns,stairX:stepX};
+  g.userData.layout={estimated:true,upper,lower,street,xmin,edge,axes,upperAxes,paired,ends,posts,cutouts,rises,tread,levels,flight,run,rise,half,columns,stairX:stepX};
   batchStaticBoxes(g);
   return {group:g,routes,levels,limits,world,starts:up};
 })();

@@ -55,7 +55,9 @@ C.group.traverse(o=>{
  for(const e of o.userData.parts||[o])parts[e.name]=(parts[e.name]||0)+1;
 });
 assert.equal(parts['西场侧梯踏步'],42);assert.equal(parts['夹层临场长廊柱'],5);
-assert.equal(parts['侧场球架背板'],6);
+for(const [label,count]of [['下场共柱',6],['下场端线',4],['上场',6]]){
+ for(const part of ['透明背板','篮圈','篮网'])assert.equal(parts[label+part],count);
+}
 assert.equal(parts['夹层入口宽阶'],14);assert.equal(parts['下场承重圆柱'],5);assert.equal(parts['夹层临跑道小砖方柱'],11);
 assert.equal(scene.getObjectByName('夹层下场绿色面层').position.y,plan.lower);
 assert.equal(scene.getObjectByName('并列球场面层').position.y,plan.upper);
