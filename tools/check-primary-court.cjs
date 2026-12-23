@@ -43,8 +43,10 @@ function bump(key,from,to){
   world.move(body,v.x*.04,v.z*.04,.01);
   if(!body.grounded)air++;
  }
- const travel=p.clone().sub(from).dot(v);
- report.barriers.push({key,from:coords(from),at:coords(p),travel,distance,air});
+ const offset=p.clone().sub(from),travel=offset.dot(v);
+ const drift=offset.addScaledVector(v,-travel).length();
+ if(/梯.* [0-9]/.test(key))fail(drift<.16,key,'侧移换级',drift);
+ report.barriers.push({key,from:coords(from),at:coords(p),travel,distance,drift,air});
  fail(travel>.1&&travel<distance-.21&&air===0&&Math.abs(p.y-from.y)<.04,key,'阻挡',coords(p),travel,distance);
 }
 for(const [key,v]of Object.entries(C.routes))for(const speed of [2.2,4.6])follow(key,v,C.levels[key],speed);
@@ -54,6 +56,38 @@ for(const [key,{start,list,levels}]of Object.entries(overlay.walks)){
  follow('全程 '+key,list,levels,4);
 }
 for(const {id,from,to}of C.limits)bump(id,from,to);
+// 侧向在相同台阶上施压，独立检查两侧栏板。失败必须返回模型查找真实开口。
+const links=get('primaryLinks'),corner=get('windSchoolWalk').group.userData.route.spur;
+for(const [id,d]of Object.entries(links.stairs)){
+ if(!id.startsWith('小学部'))continue;
+ const alongX=d.axis==='x',length=d.count;
+ for(let j=1;j<length-1;j++){
+  const t=(j+.5)/length,y=d.high-j*d.rise;
+  const a=alongX?V(d.x0+(d.x1-d.x0)*t,y,d.z):V(d.x,y,d.z0+(d.z1-d.z0)*t);
+  for(const sign of [-1,1]){
+    const axis=alongX?V(0,0,sign):V(sign,0,0);
+    bump(id+' '+j+' '+sign,a,a.clone().addScaledVector(axis,d.width*.5+.51));
+  }
+ }
+}
+for(let j=1;j<corner.count-1;j++){
+ const x=corner.topX-(j+.5)*corner.run,y=corner.top-j*corner.stepH;
+ for(const sign of [-1,1])bump('转角直梯 '+j+' '+sign,V(x,y,corner.z),V(x,y,corner.z+1.76*sign));
+}
+for(const k of [0,1])for(let j=1;j<report.layout.flight-1;j++){
+ const {run,rise,flight,stairX,half}=report.layout;
+ const v=-13.89+k*(run*flight+1.872)+(j+.5)*run;
+ const y=(k?half:plan.street)+rise*(j+1);
+ for(const sign of [-1,1])bump('夹层上场梯 '+k+' '+j+' '+sign,C.world(stairX,y,v),C.world(stairX+1.67*sign,y,v));
+}
+for(const [key,arr]of [['北口',links.routes.northDoor],['南口',links.routes.southDoor]]){
+ for(const side of [-.45,.45]){
+  const v=V(0,0,side);
+  follow(key+'偏移 '+side,[arr[0].clone().add(v),arr[1].clone().add(v)],0,3.2);
+ }
+}
+const high=links.routes.hall.at(-1);
+for(const dx of [-.84,0,.84])bump('旧梯临空边 '+dx,high.clone().add(V(dx,0,.64)),high.clone().add(V(dx,0,-1.48)));
 const parts={};
 C.group.traverse(o=>{
  if(!o.isMesh||o.userData.renderBatch)return;

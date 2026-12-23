@@ -59,10 +59,11 @@ const primaryCourt=(()=>{
   }
   for(const u of [-27,...axes,edge-.09]){
     if(u!==edge-.09)for(const v of [-15.5,15.5])post('下场端线方柱',u,v,.47,.50,lower-.02,columnTop);
-    wall('夹层横向承重梁',u-.225,u+.225,upper-1.27,columnTop,-15.74,15.74,tile);
+    // 最东侧梁柱外脸收齐上场边界，梁顶纳入板内而不外露成一级窄坎。
+    wall('夹层横向承重梁',u-.225,Math.min(u+.225,edge),upper-1.27,columnTop,-15.74,15.74,tile).userData.noSupport=true;
   }
   for(const v of posts){
-    post('夹层临跑道小砖方柱',edge-.09,v,.421,.424,lower-.03,columnTop);
+    post('夹层临跑道小砖方柱',edge-.21,v,.42,.424,lower-.03,columnTop).userData.noSupport=true;
     const major=Math.abs(v)>14||v===0;
     const down=major?1.31:.90;
     wall(major?'下场纵向主梁':'下场小横肋',xmin,edge,upper-down,columnTop,v-(major?.24:.132),v+(major?.24:.132),white);
