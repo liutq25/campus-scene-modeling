@@ -171,7 +171,7 @@ const primaryCourt=(()=>{
     mark(key,rises,[[outer(v)+.723,street,v],[edge+.63,street,v],[23.23,lower,v],[13,lower,v],[5.4,lower,v]]);
     test(key+' 邻跨矮墙',[23.6,lower,v+s*3.1],[27,lower,v+s*3.1]);
   }
-  mark('crossFloor',14,[[outer(-4.65)+1,street,-4.65],[26.7,street,-4.65],[22.4,lower,-4.65],
+  mark('crossFloor',14,[[outer(-4.65)+.723,street,-4.65],[26.7,street,-4.65],[22.4,lower,-4.65],
     [22.4,lower,4.65],[26.7,street,4.65],[outer(4.65)+1,street,4.65]]);
   mark('lowerLong',0,[[21,lower,-8.61],[-25.26,lower,-8.61],[-25.26,lower,8.61],[21,lower,8.61]]);
   for(const u of axes)test('圆柱 '+u,[u,lower,-1.92],[u,lower,.52]);

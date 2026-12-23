@@ -23,9 +23,12 @@ const primaryWalk=(()=>{
   const starts={};
   for(const [id,list]of Object.entries(paths))starts[id]=[list[0],list[1]];
   // 沿小场红道侧缘到对面宽阶，再经下场抵达另一宽阶。保持在现有校舍轴线外。
-  const sidewalk=-134.21;
-  const south=C.routes.southEntry,q=south[0],wall=v(-136.18,Q.street,q.z);
-  const reach=[...spur,v(-131,Q.street,40.65),v(sidewalk,Q.street,35.52),v(sidewalk,Q.street,q.z)];
+  const field=scene.getObjectByName('西侧小运动场'),ground=CAMPUS_PLAN.primary.surface;
+  const along=(u,z)=>v(field.position.x+field.scale.x*u,ground,z);
+  const south=C.routes.southEntry,q=south[0],wall=v(-136.18,ground,q.z);
+  const lane=along(-21.04,q.z),sidewalk=lane.x;
+  // 弧道上按现有场宽转向，避开沿 25 mm 场地边缘近切线行走。
+  const reach=[...spur,along(-7,40.65),along(-17.05,32.14),lane];
   if(wall.x<sidewalk)reach.push(wall);
   reach.push(q,...C.routes.crossFloor.slice().reverse().slice(1));
   const walks={
