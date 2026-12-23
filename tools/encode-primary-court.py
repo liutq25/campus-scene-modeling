@@ -93,7 +93,7 @@ def encode(key):
     print(key,'frames',len(rows),'seconds',round(data['seconds'],2),'bytes',result['bytes'],'decoded error',result['meanDelta120'])
     poster=O/(key+'.jpg')
     poster.write_bytes((source/f"{math.floor(len(rows)*.222):05d}.jpg").read_bytes())
-expected={'court-apron':0,'north':80,'south':80,'fieldToCourt':40,'roof':42,'hall':21}
+expected={'court-apron':0,'north':80,'south':80,'fieldToCourt':44,'roof':42,'hall':21}
 for key in sys.argv[1:] or list(expected):
     assert key in expected
     encode(key)
