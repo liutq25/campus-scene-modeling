@@ -117,10 +117,54 @@ sample('门外侧铁格短栏',4);
 sample('体育馆侧彩绘',1);sample('馆右斜边白石压条',1);
 for(const [k,cnt] of [['小学部北梯上段踏步',20],['小学部南梯上段踏步',21],['小学部北梯下段踏步',32],['小学部南梯下段踏步',31],
  ['小学部北梯落地段踏步',28],['小学部南梯落地段踏步',0],['西场侧梯踏步',42],['夹层入口宽阶',18]])sample(k,cnt);
+// 独立反读交付网格。整体包围盒不能检查被涂层或下部封底堵上的梯口。
+const west=sample('风雨操场通长屋盖',1)[0].lo[0];
+near(west,-98);
+const front=sample('小场临场白瓷砖墙',1)[0];
+near(front.hi[1],-1.245);near(front.lo[0],west+.083);
+near(sample('两梯间白色栏板压顶',1)[0].lo[0],west);
+sample('小学部临场浅色展板',17);sample('小场下层凹窗后衬',19);
+for(const key of ['小场侧外廊白柱','小场侧廊下窗间柱','小学部侧长廊板梁','小场柱廊白檐','外侧略斜段托梁立柱'])sample(key,0);
+assert(!meshNodes.some(o=>/^小学部南梯(落地段|小场转向平台|转角内衬墙|转角止步栏板|转角栏板压顶)/.test(o.name)));
+function deckTriangles(key){
+  const [node]=index.get(key);const tris=[];
+  const m=new T.Matrix4().compose(new T.Vector3(...node.translation),new T.Quaternion(...node.rotation),new T.Vector3(...node.scale));
+  for(const p of doc.meshes[node.mesh].primitives){
+    const a=doc.accessors[p.attributes.POSITION],ix=doc.accessors[p.indices];
+    const data=doc.bufferViews[a.bufferView],indices=doc.bufferViews[ix.bufferView];
+    assert.equal(p.mode,4);assert.equal(a.componentType,5126);
+    const width=({5121:1,5123:2,5125:4})[ix.componentType];assert(width);
+    const vertex=i=>{
+      const j=bin.readUIntLE((indices.byteOffset||0)+(ix.byteOffset||0)+i*(indices.byteStride||width),width);
+      const k=(data.byteOffset||0)+(a.byteOffset||0)+j*(data.byteStride||12);
+      return new T.Vector3(bin.readFloatLE(k),bin.readFloatLE(k+4),bin.readFloatLE(k+8)).applyMatrix4(m);
+    };
+    for(let i=0;i<ix.count;i+=3)tris.push([vertex(i),vertex(i+1),vertex(i+2)]);
+  }
+  return tris;
+}
+const shells=['风雨操场通长屋盖','风雨操场屋顶球场','风雨场结构夹层封底'].map(deckTriangles);
+const testPoint=(x,z,expected)=>{
+  const ray=new T.Ray(new T.Vector3(x,10,z),new T.Vector3(0,-1,0)),v=new T.Vector3();
+  for(const triangles of shells)
+    assert.equal(triangles.some(q=>ray.intersectTriangle(...q,false,v)!==null),expected,[x,z].join(' '));
+};
+const edge={west,outer:[],rays:0,sill:front.hi[1]};
+for(const [side,frames,a,b] of [['北',6,-30.26,-21.634],['南',10,14.574,22.43]]){
+  const prefix='小学部'+side+'梯';
+  const canopy=sample(prefix+'薄顶',1)[0];near(canopy.lo[0],west);edge.outer.push(canopy.lo[0]);
+  for(const p of sample(prefix+'棚柱',frames))assert(p.lo[1]>8.99);
+  sample(prefix+'半层承托柱',0);sample(prefix+'平台转角支柱',0);
+  for(let i=0;i<24;i++){
+    const z=a+.067+(b-a-.134)*i/23;
+    for(const x of [-96.91,-96.44,-95.39])testPoint(x,z,false);
+    testPoint(-94.15,z,true);edge.rays+=12;
+  }
+}
 (async()=>{
  const report=await gltf.validateBytes(new Uint8Array(magic.buffer,magic.byteOffset,magic.byteLength),{uri:'campus.glb',maxIssues:0});
  const {messages,...counts}=report.issues;
- const data={sha256:digest,app,nodes:doc.nodes.length,triangles:report.info.totalTriangleCount,privateNames,rows,tops,identities,counts};
+ const data={sha256:digest,app,nodes:doc.nodes.length,triangles:report.info.totalTriangleCount,privateNames,rows,tops,identities,counts,edge};
  if(counts.numErrors||counts.numWarnings){
    console.error(messages.filter(m=>m.severity<2).slice(0,4));process.exitCode=1;
  }
