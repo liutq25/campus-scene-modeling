@@ -36,6 +36,12 @@ assert.equal(flights('east-north').length,1);
 assert.equal(flights('east-north')[0].floor,4);
 assert.deepEqual(Array.from(wells['east-north'].vacancies),[5]);
 assert.equal(wells['east-north'].halfLevels.length,0);
+const seniorAnchors={'senior-center':[[-24.01,13],[-27.49,10.52]],'senior-east':[[54.16,11.635],[50.76,9.365]]};
+for(const id of Object.keys(seniorAnchors))for(const f of flights(id)){
+ const [x,z]=seniorAnchors[id][f.lane];
+ assert(Math.abs(x-f.start[0])<.001&&Math.abs(z-f.start[2])<.001,id+' 起步轴线');
+ assert.equal(f.start[2],f.end[2]);
+}
 assert.deepEqual([...new Set(stairs.flights.filter(f=>f.id.startsWith('senior-')).map(f=>f.id))].sort(),['senior-center','senior-east']);
 for(const [id,lane,h,x0,z0,x1,z1]of marks){
  const back=id.startsWith('senior-');
@@ -49,7 +55,9 @@ for(const [id,lane,h,x0,z0,x1,z1]of marks){
    const distance=((v+z-z0-z1)*tx-(u+x-x0-x1)*tz)/(2*L);
    const angle=Math.atan2(Math.abs(dx*tz-dz*tx),dx*tx+dz*tz)*180/Math.PI;
    const record={id,lane,floor:f.floor,angle,offset:distance,center:[(x+u)/2,(z+v)/2]};
-   assert(angle<2&&Math.abs(distance)<(id==='east-north'?27:9),JSON.stringify(record));
+   // 高三现以门洞和柱跨检验位置；旧俯视手绘箭头只定义两跑的先后和分侧，仍记录横距。
+   if(back)assert(dx*tx+dz*tz>0&&angle<5.6,JSON.stringify(record));
+   else assert(angle<2&&Math.abs(distance)<(id==='east-north'?27:9),JSON.stringify(record));
    assert(f.start[1]<f.end[1]);
    report.axes.push(record);
  }

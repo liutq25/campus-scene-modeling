@@ -14,8 +14,12 @@ scene.traverse(o=>{
 assert.equal(C.groundY,E.landingY);
 // 两跑按俯视标注挪到圆厅后的真实开间，入口中轴仍须位于穿院走道内。
 assert(E.centerX>C.bridgeX0+.6&&E.centerX<C.bridgeX1-.6);
-assert.equal(C.stairX1,-19.15);assert.equal(C.stairX0,-25.75);
+assert.equal(C.stairX1,-22.6);assert.equal(C.stairX0,-29.2);
 assert.equal(C.stairX1,C.bridgeX0);
+assert.equal((C.bridgeX0+C.bridgeX1)/2,E.centerX);
+assert.equal(stairsAt[0].start[2],13);
+assert.equal(stairs.flights.find(f=>f.id==='senior-east').start[0],54.16);
+assert.equal(counts['西主楼梯外墙宣传栏'],3);
 assert.equal(counts['中央连廊西侧梯踏步'],120);
 assert.equal(counts['西侧主楼梯层间平台'],6);
 assert.equal(counts['西侧主楼梯半层休息平台'],6);
@@ -70,7 +74,7 @@ function pathTest(label,nodes,steps){
 }
 const y=E.landingY;
 for(const offset of [0,.18,-.18]){
- const near=-19.79,turn=-24.785,corridor=-17.15,first=11.53+offset,last=9.05+offset;
+ const near=-23.24,turn=-28.235,corridor=-18.0,first=13.0+offset,last=10.52+offset;
  const pts=[s(E.centerX,y,1.85),s(corridor,y,2.42),s(corridor,y,first),s(near,y,first)];
  for(let j=0;j<6;j++){
   const a=stairsAt[2*j],b=stairsAt[2*j+1],m=a.end[1],t=b.end[1];

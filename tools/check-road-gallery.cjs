@@ -92,29 +92,39 @@ function inspect(folder){
    };
    for(const t of top){
      const {floor,y,front,back,through}=t;
+     const west=[-63.30,-58.40,-53.50][floor-3];
+     assert(Math.abs(west-t.limits[0])<1e-6&&t.limits[1]===-38.92);
+     assert(front===5.42&&back===16.2);
+     if(through)assert.deepEqual(Array.from(marked.bridge),[west,-38.92]);
      const row={floor,y,through,samples:0,missing:0,unexpected:0,rails:[],paths:[]};
-     for(const [xa,xb,za,zb]of [[-58.43,-39.27,2.92,front-.26],[-58.43,-39.27,back+.28,18.72],
-       ...(through?[[-48.05,-39.22,-1.3,23],[-57.4,-41,-8.5,-1.9],[-57.3,-40.05,23,32.09],[-50.7,-46.7,-13.04,-8.44]]:[])]){
+     for(const [xa,xb,za,zb]of [[west+.29,-39.27,2.69,front-.26],[west+.29,-39.27,back+.28,18.81],
+       ...(through?[[west+.29,-39.22,-1.66,23],[west+.29,-41,-8.67,-1.83],[west+.29,-40.05,23,32.09],[west+.29,-48.55,-10.01,-8.44]]:[])]){
       for(let x=xa;x<xb;x+=.13)for(let z=za;z<zb;z+=.14){
        row.samples++;
        if(!(Math.abs(support(x,y,z)-y)<.027))row.missing++;
       }
      }
      if(!through){
-       for(let x=-58.6;x<=-39.15;x+=.15)for(let z=6;z<=15.6;z+=.13){
+       for(let x=west+.1;x<=-39.15;x+=.15)for(let z=6;z<=15.6;z+=.13){
         if(Number.isFinite(support(x,y,z)))row.unexpected++;
         row.samples++;
        }
-       for(const x of [-57.5,-54.5,-48.4,-44,-40.25]){
+       for(const x of [west+.61,-55,-48.4,-44,-40.25]){
         row.rails.push(measure([x,y,front-1],[x,y,front+1]),measure([x,y,back+1],[x,y,back-1]));
        }
      }else{
-       for(const x of [-47.63,-46.5,-45,-43.5,-42,-40.87,-39.7]){
+       // 旧槽、两翼及真正的新临街边。清除范围仅查本层地面，不误把下层退台当成残留。
+       row.removed=0;
+       for(let x=-63.45;x<west-.42;x+=.115)for(let z=-10.28;z<35.3;z+=.14){
+         if(Number.isFinite(support(x,y,z)))row.unexpected++;
+         row.removed++;
+       }
+       for(const x of [-52.08,-50.24,-48.44,-47.63,-46.5,-45,-43.5,-42,-40.87,-39.7]){
         row.paths.push(measure([x,y,.16],[x,y,20.36]),measure([x,y,20.36],[x,y,.16]));
        }
      }
-     for(const z of [3.61,17.61]){
-       row.paths.push(measure([-44,y,z],[-56.8,y,z]),measure([-56.8,y,z],[-44,y,z]));
+     for(const z of [2.91,18.58]){
+       row.paths.push(measure([-44,y,z],[west+.7,y,z]),measure([west+.7,y,z],[-44,y,z]));
      }
      data.extensions.push(row);
    }
@@ -143,7 +153,8 @@ function validate(s,old){
    for(const a of s.above)assert(a.samples>14000&&!a.unexpected,JSON.stringify(a));
    for(const q of s.extensions){
      assert(q.samples>12000&&!q.missing&&!q.unexpected,JSON.stringify([q.floor,q.samples,q.missing,q.unexpected]));
-     assert.equal(q.paths.length,q.through?18:4);assert.equal(q.rails.length,q.through?0:10);
+     if(q.through)assert(q.removed>26000);
+     assert.equal(q.paths.length,q.through?24:4);assert.equal(q.rails.length,q.through?0:10);
      for(const m of q.paths)assert(!m.gaps&&m.miss<.008&&m.vertical<.004,JSON.stringify(m));
      for(const m of q.rails)assert(!m.gaps&&m.miss>1&&m.miss<1.6&&m.vertical<.004,JSON.stringify(m));
    }

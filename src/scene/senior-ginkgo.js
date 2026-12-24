@@ -108,7 +108,7 @@ function plantSeniorGarden(parent,C){
   const earth=paint(0x6b583e),curb=paint(0xc4c1b6),leaf=paint(0xffffff);
   leaf.userData.botanical=true;
   const g=new THREE.Group();g.name='高三中央花圃与菱形绿篱';parent.add(g);
-  const blocks=[[C.bridgeX1+2.2,34.32],[-44.68,C.bridgeX0-2.2]];
+  const blocks=[[C.bridgeX1+2.2,44.68],[-44.68,C.bridgeX0-2.2]];
   const coarse=[],ground=[],small=[],ball=[];
   const z0=4.02,z1=17.48,cz=(z0+z1)/2;
   // 入口梯间只占西侧花带背面。沿原边石折回，保留靠正门一截和整个东侧花带。
@@ -119,14 +119,8 @@ function plantSeniorGarden(parent,C){
     const rim=(l,r,z)=>campusBox(g,'银杏种植带浅色边石',(l+r)/2,y+.081,z,r-l+.16,.154,.14,curb);
     const edge=(x,l,r)=>campusBox(g,'银杏树池端部边石',x,y+.081,(l+r)/2,.16,.154,r-l,curb);
     if(i){bed(a,cutX,z0,z1);bed(cutX,b,z0,cutZ);rim(cutX,b,cutZ);edge(cutX,cutZ,z1);}
-    else{
-      // 东侧主梯半层落在花带末端。两条直边只收进到弧台投影外。
-      bed(a,29.16,z0,z1);bed(29.16,b,z0,8.15);bed(29.16,b,14.72,z1);
-      for(const z of [8.15,14.72])rim(29.16,b,z);
-      edge(29.16,8.15,14.72);
-    }
-    rim(a,b,z0);rim(a,i?cutX:b,z1);edge(a,z0,z1);edge(b,z0,i?cutZ:8.15);
-    if(!i)edge(b,14.72,z1);
+    else bed(a,b,z0,z1);
+    rim(a,b,z0);rim(a,i?cutX:b,z1);edge(a,z0,z1);edge(b,z0,i?cutZ:z1);
     for(const z of [z0+.99,z1-.99]){
       const n=i?6:16;
       for(let j=0;j<n;j++){

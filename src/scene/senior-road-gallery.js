@@ -82,12 +82,13 @@ function makeSeniorRoadGallery(group,C,level,finish,paving,white,brick){
   }
   // 分层独立剖分，栏板只沿临空边。板面与门前廊取同一标高，交界不跨栏。
   const terrain=new THREE.Group();terrain.name='高三西侧两排延伸天台';group.add(terrain);
-  const minX=-58.84,maxX=-38.92,north=5.42,south=16.20;
+  const T=SENIOR_TERRACE,maxX=T.inside,{north,south}=T;
   const part=(n,x0,x1,z0,z1,top,h,m=finish)=>{
     const b=campusBox(terrain,n,(x0+x1)/2,top-h/2,(z0+z1)/2,x1-x0,h,z1-z0,m);
     return b;
   };
-  const plate=(n,x0,x1,z0,z1,y)=>part(n,x0,x1,z0,z1,y,.213);
+  const surface=campusRoofFinish('pale');
+  const plate=(n,x0,x1,z0,z1,y)=>part(n,x0,x1,z0,z1,y,.213,surface);
   function guard(name,x0,z0,x1,z1,y){
     const along=x1!==x0;
     const p=(m,t,h,reach,key)=>part(name+key,
@@ -97,50 +98,58 @@ function makeSeniorRoadGallery(group,C,level,finish,paving,white,brick){
     p(brick,.92,.92,.091,'栏板');
     p(white,1.019,.10,.118,'白压顶');
   }
+  // 街侧整片压顶只出现一次。红砖实栏板在屋面以上，内面抹白，下缘是一道外挑白梁。
+  function outside(name,x0,z0,x1,z1,y){
+    const along=x1!==x0;
+    const bar=(title,w,top,h,m)=>part(name+title,
+      Math.min(x0,x1)-(along?0:w/2),Math.max(x0,x1)+(along?0:w/2),
+      Math.min(z0,z1)-(along?w/2:0),Math.max(z0,z1)+(along?w/2:0),top,h,m);
+    bar('退台白色挑梁',.354,y+.049,.324,white);
+    bar('退台实心红栏板',.195,y+.909,.864,red);
+    bar('退台白色压顶',.275,y+1.02,.111,white);
+  }
   const levels=[];
   for(const f of [2,3,4]){
-    const y=level(f),top=f===4,name='临街'+(f+1)+'楼';
-    const mid0=top?-48.51:minX;
-    const front=top?4.56:north,backZ=top?16.78:south;
+    const y=level(f),top=f===4,name='临街'+(f+1)+'楼',minX=T.edges[f-2];
+    // 低层隔空。五层的外沿从一侧山墙一直延伸到另一侧山墙，中间不挖槽也不立墙。
+    const front=north,backZ=south;
     levels.push({floor:f+1,y,through:top,limits:[minX,maxX],front,back:backZ});
-    // 两座向外延伸的边廊。内端与此前西侧外廊相接。
-    plate(name+'前排门外走廊',minX,-49.5,-1.8,C.z0,y);
-    plate(name+'后排门外走廊',minX,-49.5,C.z1,23.2,y);
+    plate(name+'前排门外走廊',minX,-49.5,T.endOfFront,C.z0,y);
+    plate(name+'后排门外走廊',minX,-49.5,C.z1,T.startOfBack,y);
     plate(name+'前排延伸台',minX,maxX,C.z0,front,y);
     plate(name+'后排延伸台',minX,maxX,backZ,C.z1,y);
-    guard(name,minX,-1.8,minX,front,y);
-    guard(name,minX,backZ,minX,23.2,y);
+    plate(name+'前翼露台',minX,SENIOR_SCHOOL.westX,T.front,T.endOfFront,y);
+    plate(name+'后翼露台',minX,T.rearCorner,T.startOfBack,T.rear,y);
+    outside(name,minX,T.front,minX,front,y);
+    outside(name,minX,backZ,minX,T.rear,y);
+    outside(name,minX,T.rear,T.rearCorner,T.rear,y);
+    guard(name,T.rearCorner,32.60,T.rearCorner,T.rear,y);
     if(top){
-      // 整个中跨无拱台、房间和洞口。红线向圆厅前场凸出的短段也属于五楼。
-      plate('五楼双排贯通天台',mid0,maxX,front,backZ,y);
-      plate('五楼前排临街小挑台',-51.34,-46.38,-13.50,-9.0,y);
-      part('五楼前排短悬挑托梁',-51.34,-46.38,-13.50,-13.15,y-.21,.38,white);
-      for(const [a,b] of [[-57.99,-51.34],[-46.38,-40.54]])guard(name,a,-9,b,-9,y);
-      for(const u of [-51.34,-46.38])guard(name,u,-13.50,u,-9,y);
-      guard(name,-51.34,-13.5,-46.38,-13.5,y);
-      for(const q of [front,backZ])guard(name,minX,q,mid0,q,y);
-      guard(name,mid0,front,mid0,backZ,y);
+      plate('五楼双排贯通天台',minX,maxX,front,backZ,y);
       guard(name,maxX,C.z0,maxX,C.z1,y);
-      guard(name,-57.99,-9,-57.99,-1.81,y);
-      guard(name,-57.99,-1.81,minX,-1.81,y);
-      guard(name,-57.99,23.20,minX,23.20,y);
-      guard(name,-57.99,23.20,-57.99,35.34,y);
-      guard(name,-57.99,35.34,-49.46,35.34,y);
-      guard(name,-49.46,32.6,-49.46,35.34,y);
+      // 矮白压顶收在中部窗墙上方，红砖只在两翼转角。两侧山墙前不跨栏。
+      part('五楼临街窗间白色栏墙',minX-.057,minX+.13,front,backZ,y+.969,.969,white);
+      part('五楼临街窗间压顶',minX-.108,minX+.18,front,backZ,y+1.021,.069,white);
+      const lipX=-48.36,lipZ=-10.24;
+      plate('五楼前排临街小挑台',minX,lipX,lipZ,T.front,y);
+      outside(name,minX,lipZ,minX,T.front,y);
+      outside(name,minX,lipZ,lipX,lipZ,y);
+      outside(name,lipX,lipZ,lipX,T.front,y);
+      outside(name,lipX,T.front,SENIOR_SCHOOL.westX,T.front,y);
     }else{
-      // 面对面两条压顶分别封住各自尽头，正中间是真空隙。
+      outside(name,minX,T.front,SENIOR_SCHOOL.westX,T.front,y);
       guard(name,minX,front,maxX,front,y);
       guard(name,minX,backZ,maxX,backZ,y);
       guard(name,maxX,C.z0,maxX,front,y);
       guard(name,maxX,backZ,maxX,C.z1,y);
     }
   }
-  // 红檐下临街边梁只承托本排，不能成为三楼或四楼两端相通的水平面。
-  for(const x of [-58.68,-49.56,-39.07])for(const z of [4.31,16.94]){
-    const y=level(4)-.21;
-    if(x<-55)part('伸台临街白柱',x-.142,x+.142,z-.147,z+.147,y,y-level(0),white);
-    else if(x>-41)part('伸台内侧白柱',x-.142,x+.142,z-.147,z+.147,y,y-level(2),white);
+  // 走廊下两排支柱逐层收在板底，五楼之上不留柱头。
+  for(const x of [-52.76,-49.56,-39.07])for(const z of [4.31,16.94]){
+    const h=level(4)-.213;
+    const base=x<-48?level(0):level(2);
+    part('退台廊下白柱',x-.142,x+.142,z-.147,z+.147,h,h-base,white);
   }
-  terrain.userData.terrace={levels,bridge:[-48.51,maxX],estimated:true};
+  terrain.userData.terrace={levels,bridge:[T.edges[2],maxX],estimated:true};
   batchStaticBoxes(end);batchStaticBoxes(terrain);
 }

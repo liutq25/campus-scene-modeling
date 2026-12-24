@@ -518,7 +518,8 @@
     g.fillStyle='#3c5a74';g.fillRect(288,88,180,76);g.fillRect(288,176,180,38);
   });
   const yellowBoardMat=new THREE.MeshLambertMaterial({map:yellowBoardTex,emissive:0x6e5a2a,emissiveIntensity:.65});
-  for(const bz of [-1.6,6.8]){
+  // 梯厅门边的两跨展板由楼梯间生成。
+  for(const bz of [-1.6,4.94]){
     box('中央连廊西侧宣传栏框',-22.15,floorY+1.36,bz,.14,1.66,3.4,metal);
     for(const dz of [-1.35,1.35])box('中央连廊宣传栏支脚',-22.15,floorY+.28,bz+dz,.10,.56,.08,metal);
     const yb=new THREE.Mesh(new THREE.PlaneGeometry(3.2,1.48),yellowBoardMat);
