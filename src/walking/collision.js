@@ -4,7 +4,7 @@ function createWalkingWorld(local=campusTouchDevice) {
   const cellSize=6,cells=new Map(),triangles=[];
   const v=new THREE.Vector3(),im=new THREE.Matrix4(),bounds=new THREE.Box3();
   const unitBox=new THREE.BoxGeometry(1,1,1);
-  // 手机保存构件索引，人物走近才按原顺序展开该区的真实面。每个区包含整栋楼高度。
+  // 分区模式保存构件索引，人物走近才按原顺序展开该区的真实面。每个区包含整栋楼高度。
   // 查询半径最大 0.295 m。跨缝时多保留 1.25 m，来回探测脚掌无需反复重建。
   const border=1.25,blocks=new Map(),box=new THREE.Box3();
   const stats={mode:local?'nearby':'campus',triangles:0,cells:0,objects:0,loads:0,peak:0};
@@ -193,15 +193,23 @@ function createWalkingWorld(local=campusTouchDevice) {
     }
     return ceiling;
   }
+  // 只在指定梯口续用脚跟/脚尖的真实踏面，禁止以包围盒代替踏步。
+  const juniorLocal=juniorSite.matrix.clone().invert(),checkPoint=new THREE.Vector3();
+  const juniorRun=new THREE.Vector3(0,0,1).transformDirection(juniorSite.matrix);
+  function nearJuniorStairs(p){
+    if(p.y<JUNIOR_SCHOOL.base-.02||p.y>JUNIOR_SCHOOL.base+JUNIOR_SCHOOL.floorH+.02)return false;
+    const {x,z}=checkPoint.copy(p).applyMatrix4(juniorLocal);
+    return x>9.2&&x<20&&z>-118.1&&z<-109;
+  }
   function createBody(position) {return {position:position.clone(),velocityY:0,grounded:true};}
   function move(body,dx,dz,dt) {
     const distance=Math.hypot(dx,dz),steps=Math.max(1,Math.ceil(distance/0.055),Math.ceil(dt/0.016));
     const sx=dx/steps,sz=dz/steps,st=dt/steps,dirX=distance?dx/distance:0,dirZ=distance?dz/distance:0;
-    // 松开方向键不等于抬起脚跟。只在通道和校门梯上保留上一次有真实接触的站姿。
+    // 松开方向键不等于抬起脚跟。只在已核验的梯段保留上一次有真实接触的站姿。
     // 重新查三角面，脚尖、中心和后跟都无支撑时仍执行正常落地与重力。
     if(distance){
       body.lastDirX=dirX;body.lastDirZ=dirZ;
-    }else if(body.grounded&&body.velocityY===0&&body.lastDirX!==undefined&&windSchoolWalk.nearAccess(body.position)){
+    }else if(body.grounded&&body.velocityY===0&&body.lastDirX!==undefined&&(windSchoolWalk.nearAccess(body.position)||nearJuniorStairs(body.position))){
       const {x,y,z}=body.position;
       for(const offset of [0,-radius-.005,radius+.025]){
         // 斜面接缝处胶囊底与三角面有法向补偿，粗筛略下探，最终接触误差仍限 1 mm。
@@ -221,6 +229,12 @@ function createWalkingWorld(local=campusTouchDevice) {
           const heel=support(p.x-dirX*back,p.z-dirZ*back,old.y+.012,old.y-.22,true);
           if(heel>floor)floor=heel;
         }
+      }
+      if(body.grounded&&nearJuniorStairs(p)){
+        // 横移和原地转向也有脚掌宽度。在梯段上坡一侧核对真实的踏面，避免侧移时被踢面推出。
+        const uphill=(checkPoint.x<JUNIOR_PLATFORM.rearStair.x-JUNIOR_PLATFORM.rearStair.width/2?-1:1)*(radius+.005);
+        const across=support(p.x+juniorRun.x*uphill,p.z+juniorRun.z*uphill,old.y+.18,old.y-.2,true);
+        if(across>floor)floor=across;
       }
       if(body.grounded&&floor>old.y&&floor<=old.y+stepHeight)p.y=floor;
       if(!body.grounded){body.velocityY-=18*st;p.y+=body.velocityY*st;}

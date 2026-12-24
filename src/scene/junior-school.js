@@ -225,7 +225,10 @@ function buildJuniorSchool() {
   for(let f=0;f<J.floors;f++){
     const y=J.base+f*J.floorH;
     campusBox(group,'高一楼逐层外廊楼板',(floorX0+floorX1)/2,y-.1,-119.35,floorX1-floorX0,.2,3.3,white);
-    const spans=f===0?[[floorX0,-24.6],[-21.8,floorX1]]:[[floorX0,floorX1]];
+    // 栏板、压顶和细扶手共用开口。保留西端原白棚通道及所有承重柱。
+    const {x,width}=JUNIOR_PLATFORM.link;
+    const spans=f===0?[[floorX0,-24.6],[-21.8,13.65],[18,floorX1]]:
+      f===1?[[floorX0,x-width/2],[x+width/2,floorX1]]:[[floorX0,floorX1]];
     for(const [a,b] of spans){
       campusBox(group,'高一楼红砖外廊栏板',(a+b)/2,y+.47,frontZ,b-a,.83,.18,brick);
       campusBox(group,'外廊白色栏板压顶',(a+b)/2,y+.93,frontZ,b-a,.10,.24,white);

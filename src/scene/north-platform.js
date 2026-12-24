@@ -4,8 +4,61 @@ const JUNIOR_PLATFORM={
   poolPixel:[363,875],floorY:.14,roofY:3.4,
   canopy:{x0:-21.8,startZ:-110,z:-106.62,width:3.75},
   eastStair:{x:74.3,z0:-53.8,z1:-74.2,width:5.2,steps:24},
+  link:{x:10.89,width:2.74,lip:-117.7,first:-116.08,last:-110.36,rises:17},
   rearStair:{x:16,z0:-117,z1:-109.5,width:7.2,steps:6}
 };
+// 平台背缘两条连接共用柱网。低位通路保留原六阶。二楼根据模型标高补接，
+// 位置在既有梯口西侧的相邻柱跨。净宽和级数为通行推估，并非照片实测。
+function buildJuniorLanding(group,P,slab,white,metal){
+  const A=P.link,R=P.rearStair,J=JUNIOR_SCHOOL;
+  const high=J.base+J.floorH,low=P.roofY,d=(high-low)/A.rises;
+  const panel=new THREE.Group();panel.name='高一二楼至圆形平台连接段';group.add(panel);
+  const {x,width,lip,first,last}=A,len=last-first,going=len/(A.rises-1);
+  panel.userData.juniorLink={...A,high,low,rise:d,going,estimated:true};
+  const box=(name,x,y,z,w,h,t,m)=>campusBox(panel,name,x,y,z,w,h,t,m);
+  function pier(a,b,name){
+    // 修补原梯槽两边的窄通缝。台面止于六阶两侧，不把凹口重新封满。
+    const z=-116.10;
+    box(name,(a+b)*.5,(low+P.floorY)*.5,(z+R.z1)*.5,b-a,low-P.floorY,R.z1-z,slab);
+  }
+  pier(12,R.x-R.width/2,'平台后沿西侧收边');
+  pier(R.x+R.width/2,20,'平台后沿东侧收边');
+  box('高一二楼廊口齐平休息板',x,high-.105,(lip+first)*.5,width,.21,first-lip,white).userData.flightTread=true;
+  // 顶板与末级分别落在既有楼面和屋面，两个水平面不重复铺面。
+  const nose=new THREE.MeshLambertMaterial({color:0x736f63});
+  for(let i=0;i<A.rises-1;i++){
+    const y=high-d*(i+1),z=first+i*going;
+    const step=box('高一二楼至平台实体踏步',x,(y+low-.006)*.5,z+going/2,width,y-low+.006,going,slab);
+    step.userData.juniorLinkStep={index:i+1,y};
+    step.userData.flightTread=true;
+    box('高一平台梯浅色石材前缘',x,y-.021,z+going-.008,width,.037,.018,white);
+    box('高一平台梯嵌入防滑条',x,y+.001,z+going-.067,width-.19,.002,.034,nose).userData.noCollision=true;
+  }
+  // 扶手和立管在平台收住，不横穿原六阶及上层门前走廊。
+  for(const sign of [-1,1]){
+    const u=x+sign*(width*.5-.055);
+    const edge=(t,h)=>[u,high-(high-low)*t+h,first+len*t];
+    for(const h of [.17,.55,1.055]){
+      campusBeam(panel,'二楼短平台侧扶手',[u,high+h,lip],edge(0,h),.056,metal);
+      campusBeam(panel,'二楼平台梯斜扶手',edge(0,h),edge(1,h),.056,metal);
+    }
+    for(const z of [lip,(lip+first)/2,first]){
+      box('二楼平台廊口短立柱',u,high+.53,z,.058,1.06,.058,metal);
+    }
+    for(let i=1;i<A.rises;i++){
+      const t=i/(A.rises-1);
+      const [a,,z]=edge(t,0),bottom=i===A.rises-1?low:high-d*(i+1);
+      const y=edge(t,1.055)[1];
+      box('二楼平台梯立管',a,(bottom+y)*.5,z,.055,y-bottom,.055,metal);
+    }
+  }
+  // 低位口保留柱间开间，栏杆从前缘接到原六阶的侧扶手。
+  for(const sign of [-1,1]){
+    const a=R.x+sign*(R.width/2+.09);
+    juniorRail(panel,'后沿细阶侧接护栏',[a,lip],[a,R.z0],J.upperCourtY,1.04);
+  }
+  batchStaticBoxes(panel);
+}
 function juniorSatellitePoint(px,py){
   const [x,z]=satelliteGround(px,py);
   const local= new THREE.Vector3(x,0,z).applyMatrix4(juniorSite.matrix.clone().invert());
@@ -72,7 +125,9 @@ function buildJuniorSatellitePlatform(parent,slab,white){
       const notch=P.canopy;
       const at=z=>[a[0]+(b[0]-a[0])*(z-a[1])/(b[1]-a[1]),z];
       const edge1=at(notch.z+notch.width/2),edge2=at(notch.z-notch.width/2);
-      wall(a,b,'平台下西侧矮房窗墙');wall(a,b,'平台屋面灰白叠檐',white,P.roofY-.12,P.roofY+.07);
+      wall(a,b,'平台下西侧矮房窗墙');
+      // 斜廊落在屋面时，原来连续的压顶会在实际入口形成一道横坎。
+      for(const [c,d] of [[a,edge1],[edge2,b]])wall(c,d,'平台屋面灰白叠檐',white,P.roofY-.12,P.roofY+.07);
       juniorRail(group,'上层雨棚入口东侧栏杆',a,edge1,P.roofY+.07);
       juniorRail(group,'上层雨棚入口西侧栏杆',edge2,b,P.roofY+.07);
       const x0=notch.x0,x1=at(notch.z)[0]+.28,len=x1-x0,y0=JUNIOR_SCHOOL.upperCourtY,dy=P.roofY-y0;
@@ -146,7 +201,8 @@ function buildJuniorSatellitePlatform(parent,slab,white){
     for(let i=0;i<A.steps;i++){
       const y=base+(i+1)*dy,step=box(label+'踏步',A.x,(base+y)/2,A.z0+(i+.5)*d,A.width,y-base,Math.abs(d),slab);
       step.userData.juniorPlatformStep={route:label,index:i+1,topY:y};
-      box(label+'防滑踏面',A.x,y-.012,A.z0+(i+.5)*d,A.width,.024,Math.abs(d),i%5===0?white:slab);
+      step.userData.flightTread=true;
+      box(label+'防滑踏面',A.x,y-.012,A.z0+(i+.5)*d,A.width,.024,Math.abs(d),i%5===0?white:slab).userData.flightTread=true;
     }
     for(const sign of [-1,1]){
       const x=A.x+sign*(A.width/2+.09);
@@ -156,6 +212,7 @@ function buildJuniorSatellitePlatform(parent,slab,white){
   }
   stairs(P.eastStair,P.floorY,P.roofY,'高一平台东侧贴边石阶');
   stairs(P.rearStair,JUNIOR_SCHOOL.upperCourtY,P.roofY,'高一平台后沿连接细阶');
+  buildJuniorLanding(group,P,slab,white,metal);
   const yellow=new THREE.MeshLambertMaterial({color:0xd3a338});
   for(let i=0;i<8;i++){const top=P.floorY+(P.roofY-P.floorY)*(i+1)/8;
     box('高一平台东侧黄色宽座阶',80.9,top/2,-53.8-(i+.5)*20.4/8,7.2,top,20.4/8,yellow);}
@@ -219,7 +276,7 @@ function buildJuniorSatellitePlatform(parent,slab,white){
     }
   });
   const damp=new THREE.Mesh(new THREE.PlaneGeometry(18.81,16.73),new THREE.MeshLambertMaterial({map:stain,transparent:true,depthWrite:false}));
-  damp.rotation.x=-Math.PI/2;damp.position.set(4.48,P.roofY+.016,-99.8);damp.name='平台西侧褐色积水痕';group.add(damp);
+  damp.rotation.x=-Math.PI/2;damp.position.set(4.48,P.roofY+.016,-99.8);damp.name='平台西侧褐色积水痕';damp.userData.noCollision=true;group.add(damp);
   for(const x of [8,65])box('平台屋面齐平排水篦子',x,P.roofY+.015,-99,.45,.02,.70,gray);
   batchStaticBoxes(group);
 }

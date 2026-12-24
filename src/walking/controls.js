@@ -1,6 +1,9 @@
 /* ---------- 第一人称输入与视角生命周期 ---------- */
 const campusUpdateStops={
   ...primaryWalk.labels,
+  'junior-upper':['高一 · 二楼到圆形平台',-.43],
+  'junior-return':['高一 · 平台回二楼',.10],
+  'junior-lower':['高一 · 后沿六阶',-.18],
   'wind-route':['风雨操场 · 入小学部小路',-.185],
   'wind-finish':['小学部 · 二楼接廊回望',-.067],
   'wind-lanes':['风雨操场 · 西直道',-.01],
@@ -66,6 +69,9 @@ function createFirstPersonController() {
   const starts={
     field:[V(-20,.10,1),V(33,.1,1)],
     gate:[V(-62,-5.275,105),V(-49,-3.72,105)],
+    'junior-upper':[juniorWorldPoint(JUNIOR_PLATFORM.link.x,JUNIOR_SCHOOL.base+JUNIOR_SCHOOL.floorH,-119.55),juniorWorldPoint(JUNIOR_PLATFORM.link.x,JUNIOR_PLATFORM.roofY,-106)],
+    'junior-return':[juniorWorldPoint(JUNIOR_PLATFORM.link.x,JUNIOR_PLATFORM.roofY,-105.4),juniorWorldPoint(JUNIOR_PLATFORM.link.x,JUNIOR_SCHOOL.base+JUNIOR_SCHOOL.floorH,-119.55)],
+    'junior-lower':[juniorWorldPoint(JUNIOR_PLATFORM.rearStair.x,JUNIOR_SCHOOL.base,-119.55),juniorWorldPoint(JUNIOR_PLATFORM.rearStair.x,JUNIOR_PLATFORM.roofY,-106)],
     junior:[juniorWorldPoint(-36.1,.14,-110),juniorWorldPoint(-22,2.60,-110)],
     lake:[lake(80,72.7),lake(100,72.7)],
     senior:[seniorWorldPoint(-18,.078,-29),seniorWorldPoint(-18,2.035,-14)],
@@ -197,7 +203,7 @@ function createFirstPersonController() {
     let forward=Number(keys.has('KeyW'))-Number(keys.has('KeyS')),right=Number(keys.has('KeyD'))-Number(keys.has('KeyA'));
     if(touchWalking){right+=axisX;forward-=axisY;}
     const magnitude=Math.hypot(forward,right);if(magnitude>1){forward/=magnitude;right/=magnitude;}
-    if(touchWalking&&!forward&&!right&&body.grounded)return;
+    if(!forward&&!right&&body.grounded)return;
     const speed=(touchWalking&&fast)||keys.has('ShiftLeft')||keys.has('ShiftRight')?7.0:4.0;
     world.move(body,(-Math.sin(yaw)*forward+Math.cos(yaw)*right)*speed*dt,(-Math.cos(yaw)*forward-Math.sin(yaw)*right)*speed*dt,dt);syncCamera();
   }
