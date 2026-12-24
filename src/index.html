@@ -238,7 +238,7 @@
     const load=part=>new Promise((resolve,reject)=>{
       const element=document.createElement('script');
       if(part.source){
-        element.textContent=part.source.textContent;part.source.remove();
+        element.textContent=part.source.textContent;part.source.remove();part.source=null;
         document.body.appendChild(element);element.remove();resolve();
       }else{
         element.src=part.url;element.onload=resolve;element.onerror=reject;
@@ -254,16 +254,28 @@
       return loaded.get(id);
     };
     const frame=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+    // HTTP 上预取接下来的两段，仍由 load 按清单顺序执行。离线文件和可选工具不预取。
+    const network=!standalone&&/^https?:$/.test(location.protocol);
+    function preload(part){
+      if(!network||!part)return;
+      const hint=document.createElement('link');
+      if(!hint.relList?.supports?.('preload'))return;
+      hint.rel='preload';hint.as='script';hint.href=part.url;
+      document.head.appendChild(hint);part.hint=hint;
+    }
     (async()=>{
       let last=0;
+      preload(queue[0]);preload(queue[1]);
       for(const [i,part] of queue.entries()){
         if(splash.hasAttribute('data-error'))return;
+        preload(queue[i+2]);
         notice.textContent=part.title+'…';
         meter.style.width=((i+1)/(queue.length+1)*100)+'%';meter.style.animation='none';
         meter.style.transition='width .22s ease-out';
         // 连续的小段合并到一帧，大段间让出主线程，使加载提示和旋转生效。
         if(performance.now()-last>22||i===0){await frame();last=performance.now();}
         await load(part);
+        part.hint?.remove();
         info.loaded.push(part.id);
       }
     })().catch(error=>{

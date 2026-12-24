@@ -150,6 +150,7 @@ if(typeof document.querySelector==='function'){
     if(!button||button===more)return;
     setMenu(false);
     if(['compareFilm','comparePhoto','viewPeople'].includes(button.id))return;
+    if(button.id!=='comparePlan')request++;
     if(button.id!=='comparePlan'&&button.id!=='appearanceToggle')choose(button.id);
     closeFilm();
   });
@@ -167,55 +168,13 @@ if(typeof document.querySelector==='function'){
     event.target.textContent=people.visible?'隐藏人群':'显示人群';
     event.target.setAttribute('aria-pressed',String(people.visible));renderer.shadowMap.needsUpdate=true;dirty=true;
   });
-  // 每个视频时间点对应独立的近似透视相机。视频只在对照面板里显示。
-  const siteShots=[
-    [1,0,'航拍 · 操场总平面',()=>campusPose([-85.59,355,-37.06],[-85.58999,0,-37.07],52.88,4.34),'对照主场、屋顶三段球场和西侧小场。要测量平面距离，请用卫星叠图。'],
-    [1,7.95,'风雨操场屋顶',cameraStops.viewRoof[1],'网球场、条纹足球场、两排篮球场依次相接。'],
-    [1,14,'高中部西侧全景',()=>campusPose([-228,158.6,80.6],[-151.3,94.3,86.6],49.5),'近处是风雨操场，远处从高一前平台延伸到高三前庭。'],
-    [1,18,'高二、高三与天井',()=>campusPose([-153.7,108.72,98.53],[-76.236,45.5,99.8],49.6),'观察内湖、折线翼、前庭和街道高差。视频和模型有少量机位及镜头倾斜差异。'],
-    [1,20,'高中部临街入口',cameraStops.viewGate[1],'对照画面中的伸缩门和假山。关闭对照后门会收起，可走两侧石阶上到广场。'],
-    [1,22.2,'圆形天井与假山',cameraStops.viewAtrium[1],'可从圆孔看到上方天空。假山轮廓和台阶标高依影像估计。'],
-    [1,24,'从天井望向高三前庭',()=>campusPose([-44.58,2.605,104.90],[-21,2.67,104.04],51.61,-.60),'比较石像、屏幕、门廊和棋盘铺装的方向。'],
-    [1,26,'风雨操场柱廊',()=>campusPose([-35.863,7.415,11.963],[-53.704,6.051,20.898],47.165,-.43),'对照粗细交替的白柱、浅砖檐带和近场三片白线。金字依画面重排。'],
-    [1,30,'主席台与中央球场',()=>campusPose([-26.844,12.825,2.462],[36.18,-9.839,-1.267],48.615,-.336),'对照中央场徽、两翼蓝黄座阶、跑道内侧旗台。'],
-    [1,34,'主席台正面',()=>campusPose([24.717,6.699,5.478],[45.735,-.109,1.472],56.834,-.481),'浮雕与两侧竖匾取自原片，低清字迹未自行补写。'],
-    [1,40,'高三门头与弧阶',()=>seniorPose([-17.916,6.066,-45.58],[-18.201,4.507,-16],30.894,1.85),'门头直接使用这段航拍中的弧形匾额。其他实拍能看到不同时期的横幅。'],
-    [1,51,'高一题字墙和雨棚梯',()=>campusPose([20.871,20.313,-85.662],[-4.811,9.449,-126],40.736,.301),'核对通廊、白楼底层、楼前的浅池和高差。'],
-    [1,56,'高一楼背面与屋顶球场',()=>campusPose([-104.94,126.54,-217.73],[-81.17,57.95,-148.96],51.89,12.1),'核对沿街翼、花园、两级屋面和水罐。卫星图中亮色格架与航拍时间不同，屋顶采用航拍的样子。'],
-    [2,22.25,'下穿道路',cameraStops.viewRoad[1],'下层路面从风雨操场下穿，上层为运动空间。'],
-    [2,27.9,'孔子像和校史馆花园',()=>campusPose([-46.22,34.8,105.48],[38.32,-17.33,100.82],48.76,-2.21),'观察绿地、校史馆、跑道和弧墙。'],
-    [2,31.2,'高二内湖和竞赛楼',()=>campusPose([-13.9136,45.2081,108.4064],[58.9825,15.1415,94.9097],43.7119,-2.2794),'对照高二蓝檐、竞赛楼低接段和主屋面的高差。入口天桥的门垛与栏杆细部另参照照片 14、15、17。'],
-    [2,52,'高三前后楼群',()=>campusPose([-67.65,86.5,72.6],[-3.3,38.85,130.8],52.4),'前排、中排与后综合楼之间有两道不同宽度的空间。'],
-    [3,8.3,'高三外廊阅读区',()=>seniorPose([6.27,6.55,.86],[29.7,6.4,1.1],37.9),'对照水磨石栏板、课桌、金属椅和灯笼。实际楼层未确认。'],
-    [3,18.1,'高三办公室外墙',()=>seniorPose([15.87,6.53,.49],[15.78,6.46,-1.94],76),'门联和横批来自视频画面。门号与实际楼层未知。'],
-    [4,.3,'高三内院倒计时牌',cameraStops.viewCountdown[1],'复现片中 2026 年高考倒计时 64 天这一画面。数字固定。'],
-    [4,11.5,'首层柱廊',()=>seniorPose([-17,3.59,25.4],[26,3.57,26.3],56),'对照白梁、立柱书法屏风和走廊两边的绿化。'],
-    [1,12,'西侧小场与架空篮球场',()=>campusPose([-55.58,29.82,5.59],[-153.62,10.26,8.03],34.58,3.25),'确认小场朝向、外围跑道、蓝色篮球区及与西侧架空场的高差。'],
-    [1,28,'风雨操场南端与外梯',()=>campusPose([-35.59,7.415,12.352],[-47.533,6.256,28.353],47.379,-1.28),'可见外梯、低栏杆和落地柱列。檐面保留视频可读的四个字。'],
-    [2,14,'高一楼与旧池',()=>campusPose([-78.33,41.15,-80.33],[16,33.3,-103],42),'池面在两段视频中的反光和积水状态不同，保留圆角椭圆轮廓。'],
-    [2,50,'高二、竞赛楼与高三',()=>campusPose([-88.65,89.94,42.62],[-27.58,39.61,103.75],53.86),'可见竞赛楼三排外廊开口和高三端的透空白框。屋面标高、架空范围和换层踏步按画面与两端接口推估。'],
-    [3,.35,'高三内院 · 94 天',()=>campusPose([-16.76,3.71,142.167],[-11.33,3.89,142.39],36.58,-.52),'仅在此机位切换到 3 号视频的 94 天版本。回到校园后展示 4 号视频中的 64 天。'],
-    [3,22,'从门口看室内',cameraStops.viewRoom[1],'参考门内两排课桌、书堆、后窗和窗帘建模。房间位置与进深为估计。'],
-    [3,24.83,'办公桌与资料架',()=>seniorPose([15.44,6.61,-3.06],[16.23,5.78,-4.78],65),'按画面关系布置书本、柜子、书包和椅子，未记录个人资料。'],
-    [2,30,'校史馆蓝顶与弧墙',()=>campusPose([-4.98,19.1,102.6],[32.2,3.56,103],43.97),'对照蓝色后翼、灰色主屋面、弧墙东端的白框与前庭棕榈。'],
-    [2,53,'后综合楼近景',()=>campusPose([-45.82,83.69,96.27],[18.35,38.08,157.92],51.54),'上部六排窗和红色梯塔清晰可见，低层受到中排遮挡。'],
-    [2,57.33,'从山侧看高中部',cameraStops.viewBackAir[1],'从山侧复核操场、风雨操场、高一平台与高二内湖的相对位置。远处街区只保留概略体量。'],
-    [1,42.5,'西侧图书馆',cameraStops.viewAuxLibrary[1],'西侧相邻校舍。可对照图书馆匾额、顶部三角白架和右上方红顶小亭。'],
-    [1,44,'西北条纹小球场',cameraStops.viewAuxPitch[1],'参照场边树列、临路楼、上方的红色屋顶小跑道和背后的白色高楼。'],
-    [1,48.1,'西侧体育馆及圆花圃',cameraStops.viewAuxGym[1],'观察西侧广场、门廊、题字、三角架与花圃的关系。相邻校舍为外观示意。'],
-    [1,37.5,'从广场正对高三教学楼',()=>seniorPose([-18.56,6.202,-57.009],[-19.651,4.385,-16],28.706,1.876),'参考弧形匾额、高中部金字、顶部风化和十一级台阶。'],
-    [1,52.27,'西北白楼低层与拱棚',()=>campusPose([17.949,21.166,-92.138],[-14.09,10.311,-126],39.944,-.623),'核对西侧白楼三层宽窗、首层柱列与题字墙旁的两段带棚通道。'],
-    [1,6,'南侧沿路看全校',()=>campusPose([-87.13,175.01,316.68],[-79.98,124.43,230.71],41.72,6.24),'对照长条风雨操场、高一两端白楼与前景高三楼群。片中的主场面层颜色与旧照不同。'],
-    [1,10,'屋顶篮球场西沿两组低棚',()=>campusPose([-42.96,30.35,5.25],[-140.76,9.49,5.41],40.78,2.1),'近处白色短廊在屋顶西沿，后方依次为小运动场和架空球场。'],
-    [2,10,'西北白楼沿街一侧',()=>campusPose([-151.52,29.57,-62.76],[-53.33,24.91,-81.1],43.67,.77),'观察白楼临街长面和首层柱廊。2 号片的旧屋顶球场划线与 1 号片不同。'],
-    [2,16,'高一楼东侧白楼和山脚低院',cameraStops.viewJuniorTower[1],'东楼长边顺山坡延伸。低院边界与背后的路面部分被遮挡，体量为估算。'],
-    [1,59.9,'高一白楼屋顶花园与接送车',()=>campusPose([-144.15,131.45,-196.91],[-105.12,57.8,-141.67],51.65,12.9),'长翼与街道近似平行，花园一侧是立式圆罐，旁边的较高机房上另有两只卧罐。'],
-    [1,52.73,'白楼檐面与北端楼梯',()=>campusPose([11.565,20.353,-96.137],[-18.666,10.027,-126],44.231,.003),'左侧可见网球场通往白楼的楼梯和平台。下段被遮挡，折返方向和踏步数按高差估算。'],
-    [5,4.4,'高三 · 银杏树旁的半层弧台',()=>seniorPose([38.2733,3.655,2.8826],[48.2322,9.1133,13.6009],53.7373,-.8859),'弧台低于两侧外廊。核对红色竖纹栏板、白梁与斜梯底板。视频未显示完整梯间。'],
-    [6,3.2,'高二 · 从主场辨认方孔端楼',()=>campusPose([-25.6146,2.7856,-9.8134],[51.8306,10.2462,8.8033],67.5135,3.4373),'看台后可以辨认高二北端方孔和南翼的长廊。场上活动不在复原范围。'],
-    [7,31.3,'高二 · 看台后的入口和北楼',()=>campusPose([-28.0231,29.8413,-19.1409],[42.5491,7.6361,11.2974],49.9438,.7128),'观察方孔端楼的长窗、楼梯前的两棵树和桥头。树冠遮挡石阶，级数参考正面近照推算。'],
-    [8,11.24,'高三 · 上空看入口转角和弧阶',()=>seniorPose([-24.218,57.059,-105.662],[-14.788,11.646,-16.974],54.354,.605),'鸟瞰入口平台、两侧花池和广场，弧阶级数结合 1 号片 38 至 41 秒估计。']
-  ];
+  let siteShots;
+  function openVideo(index){
+    whenReady('film',()=>{
+      if(!siteShots)siteShots=campusFilmPoses(cameraStops);
+      openFilm(index%siteShots.length);
+    });
+  }
   function setChoices(){
     shots.replaceChildren();
     if(photoMode){
@@ -275,21 +234,21 @@ if(typeof document.querySelector==='function'){
   player.addEventListener('error',()=>{if(!photoMode)byId('shotNote').textContent='原视频暂不可用，请保留项目中的 vedio 文件夹。';});
   for(const [id,asPhoto] of [['compareFilm',false],['comparePhoto',true]]){
     byId(id).addEventListener('click',()=>{
-      if(!film.hidden&&photoMode===asPhoto){closeFilm();choose(null);}
+      if(!film.hidden&&photoMode===asPhoto){request++;closeFilm();choose(null);}
       else if(asPhoto)whenReady('photos',()=>openFilm(photoIndex,true));
-      else{request++;openFilm(filmIndex);}
+      else openVideo(filmIndex);
     });
   }
   shots.onchange=()=>goShot(shots.selectedIndex);
   byId('nextShot').onclick=()=>goShot(shots.selectedIndex+1);
   byId('prevShot').onclick=()=>goShot(shots.selectedIndex-1);
   byId('syncShot').onclick=()=>goShot(shots.selectedIndex);
-  byId('closeFilm').onclick=()=>{closeFilm();choose(null);};
+  byId('closeFilm').onclick=()=>{request++;closeFilm();choose(null);};
   document.addEventListener('keydown',e=>{
     if(!film.hidden&&!review.open&&e.target!==shots&&e.target!==player&&e.target!==cut){
       if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();goShot(shots.selectedIndex+(e.code==='ArrowLeft'?-1:1));}
     }
-    if(e.code==='Escape'&&!review.open){setMenu(false);if(!film.hidden){closeFilm();choose(null);}}
+    if(e.code==='Escape'&&!review.open){request++;setMenu(false);if(!film.hidden){closeFilm();choose(null);}}
   });
 
   if(sceneOnly){
@@ -302,7 +261,7 @@ if(typeof document.querySelector==='function'){
     byId('planFoot').textContent='双指缩放，单指拖动，点两个位置测距。';
     mix.value=0;
   }
-  // 浏览、漫游不加载测距工具与照片机位。离线合并脚本也走同一套初始化。
+  // 浏览、漫游不加载测距工具、照片和视频机位。离线合并脚本也走同一套初始化。
   let openMap=null,request=0;
   function whenReady(part,action){
     const id=++request;
@@ -338,7 +297,7 @@ if(typeof document.querySelector==='function'){
     });
   }
   const videoMatch=/^#(?:video|wipe)-(\d+)$/.exec(location.hash);
-  if(!sceneOnly&&videoMatch&&!location.search.includes('compareCamera='))openFilm(Math.max(0,Number(videoMatch[1])-1)%siteShots.length);
+  if(!sceneOnly&&videoMatch&&!location.search.includes('compareCamera='))openVideo(Math.max(0,Number(videoMatch[1])-1));
   // 先显示与步行相同的眼高。只有点击“进入第一人称”才请求锁定鼠标。
   const roomKey=location.hash.slice(1);
   if(Object.hasOwn(campusUpdateStops,roomKey)&&!location.search.includes('compareCamera=')){

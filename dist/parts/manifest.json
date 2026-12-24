@@ -1,5 +1,5 @@
 {
-  "app": "e5c6d4226c2bf0408c37e3b06b66e72df8688c09e8dd28d790c1d2c82947f5ea",
+  "app": "14518b1db781c0fb070c00ec7321b99ede5c1be0f104f704c7a7cb148f7c34f6",
   "files": [
     {
       "id": "engine",
@@ -170,6 +170,18 @@
       "defer": false
     },
     {
+      "id": "film",
+      "title": "载入视频机位",
+      "file": "dist/parts/film.js",
+      "sha256": "029341200f55d1a834bcae3aeda5697adddda7312771c90b07dfd7b1fa5bf3c4",
+      "bytes": 8951,
+      "prefix": "'use strict';\n",
+      "modules": [
+        "ui/film-poses.js"
+      ],
+      "defer": true
+    },
+    {
       "id": "photos",
       "title": "载入照片机位",
       "file": "dist/parts/photos.js",
@@ -197,8 +209,8 @@
       "id": "ui",
       "title": "整理视角与交互",
       "file": "dist/parts/ui.js",
-      "sha256": "aeac23181c4d7aa4fb25ee856a433d4f2403ff49fd692661a01197dbf0761bd4",
-      "bytes": 40502,
+      "sha256": "57dab042c25f6cf07531e9296a05df8d46b6173746ed80bf05ff84006ab32269",
+      "bytes": 31886,
       "prefix": "'use strict';\n",
       "modules": [
         "ui/site-review.js",

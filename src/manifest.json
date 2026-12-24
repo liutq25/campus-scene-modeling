@@ -59,6 +59,7 @@
   "walking/collision.js",
   "walking/controls.js",
   "ui/views.js",
+  "ui/film-poses.js",
   "ui/photo-poses.js",
   "ui/plan-tools.js",
   "ui/site-review.js",

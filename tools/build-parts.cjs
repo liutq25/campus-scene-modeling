@@ -13,6 +13,7 @@ const stages=[
  ['plants','scene/trees.js','布置山坡和树木'],
  ['light','scene/appearance.js','准备光照与水面'],
  ['walk','walking/entrances.js','连接步行路线'],
+ ['film','ui/film-poses.js','载入视频机位',true],
  ['photos','ui/photo-poses.js','载入照片机位',true],
  ['plan','ui/plan-tools.js','载入地图与测距工具',true],
  ['ui','ui/site-review.js','整理视角与交互'],
