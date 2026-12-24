@@ -51,34 +51,15 @@ function addFence(x1, z1, x2, z2, h) {
 }
 // 东侧为林坡与教学楼，原占入林坡的三段简化球场围栏取消。
 
-/* 绿篱 */
-{
-  const hedgeMat = new THREE.MeshLambertMaterial({ color: 0x3f6a35 });
-  const hedgeGeo = new THREE.BoxGeometry(1, 0.75, 0.8);
-  const spots = [];
-  // 第一段在延伸后的夹层廊口上方。只将占入通道的西端缩到既有楼外墙边。
-  spots.push([-151.5, 36.5, 7, 0]);
-  // 场角在红跑道和直梯之间，旧标高绿篱仅保留在西侧实土上，止于楼边 x=-137。
-  spots.push([-140.5,36.5,7,0]);
-  for (let i = 0; i < 4; i++) spots.push([-154 + i * 16, -80, 12, 0]);
-  spots.push([-168, -12, 0.8, 10]);
-  // 下沉场地内部不放原来占位的绿篱。
-  spots.forEach(sp => {
-    const m = new THREE.Mesh(hedgeGeo, hedgeMat);
-    m.scale.set(sp[2], 1, sp[3] ? sp[3] / 0.8 : 1);
-    m.position.set(sp[0], 0.37, sp[1]);
-    scene.add(m);
-  });
-}
-
 /* ==========================================================
    东侧连续林坡：山脚贴近礼台后缘，并绕开弧形教学楼的院落。
    ========================================================== */
 const FOREST_EDGE = [
-  [-225, 140], [-170, 120], [-130, 112], [-100, 107], [-80, 104],
-  [-60, 86], [-43, 78], [-22, 73], [-5, 72], [15, 75], [27, 85],
-  [33, 128], [45, 133], [60, 136], [80, 134], [96, 128],
-  [110, 145], [145, 150], [190, 161], [235, 177], [285, 198]
+  [-348,117],[-310,112],[-278,110],[-245,58],[-229,4],[-225,-4],[-240,14],[-223,64],[-217,88],[-210,139],[-192,141],[-162,148],[-146,149],[-140,147],[-135,122],
+  [-128,113],[-115,106],[-99,99],[-84,94],[-78,81],[-74,63],[-56,58],[-44,60],[-21,64],
+  [-5,64],[8,71],[13,78],[18,79],[26,81],[30,106],[33,122],[42,127],[64,125],[78,121],
+  [85,98],[91,79],[107,61],[117,57],[130,59],[156,60],[179,61],[210,60],
+  [222,73],[243,105],[261,146],[276,163],[302,164],[342,151],[380,140],[425,163]
 ];
 function forestEdgeX(z) {
   if (z <= FOREST_EDGE[0][0]) return FOREST_EDGE[0][1];
@@ -89,15 +70,26 @@ function forestEdgeX(z) {
   return FOREST_EDGE[FOREST_EDGE.length - 1][1];
 }
 function forestHeight(x, z) {
-  const d = x - forestEdgeX(z);
+  let d = x - forestEdgeX(z);
   if (d < 0) return 0;
+  if(z< -180){
+    // 山脊转向北侧时按最近坡脚的距离抬升，避免仅按东西方向计算而出现峭壁。
+    for(let i=1;i<FOREST_EDGE.length;i++){
+      const [az,ax]=FOREST_EDGE[i-1],[bz,bx]=FOREST_EDGE[i];
+      if(az> -150)break;
+      const u=bx-ax,v=bz-az,s=THREE.MathUtils.clamp(((x-ax)*u+(z-az)*v)/(u*u+v*v),0,1);
+      d=Math.min(d,Math.hypot(x-ax-u*s,z-az-v*s));
+    }
+  }
   const fade = 1 - Math.exp(-d / 24);
   const rolling = 4.2 * Math.sin(x * 0.035 + z * 0.014)
     + 2.6 * Math.sin(z * 0.044 - x * 0.021) + 1.2 * Math.sin(x * 0.10 + z * 0.085);
   const ridge = 16 * Math.exp(-((x - 224) ** 2 / 15000 + (z + 35) ** 2 / 34000))
     + 10 * Math.exp(-((x - 315) ** 2 / 24000 + (z - 170) ** 2 / 18000));
   // 操场实拍中左后方山脊高于教学楼；只抬远侧山脊，山脚及楼旁标高仍连续。
-  const distantPeak=27*Math.exp(-((x-205)**2/9000+(z+15)**2/23000));
+  const distantPeak=27*Math.exp(-((x-205)**2/9000+(z+15)**2/23000))
+    +18*Math.exp(-((x-191)**2/3200+(z+123)**2/2400))
+    +19*Math.exp(-((x-157)**2/1300+(z-31)**2/3200));
   return 0.6 + 30 * (1 - Math.exp(-d / 58)) + fade * (ridge + rolling + distantPeak);
 }
 {
@@ -105,7 +97,7 @@ function forestHeight(x, z) {
   group.name = '礼台后侧连续山林';
   group.userData.edge = FOREST_EDGE;
   scene.add(group);
-  const z0 = -225, z1 = 285, zSteps = 170, dSteps = 70, depth = 350;
+  const z0=-348,z1=425,zSteps=258,dSteps=70,depth=350;
   const vertices = [], colors = [], uvs = [], index = [];
   const groundColor = new THREE.Color();
   for (let iz = 0; iz <= zSteps; iz++) {
@@ -129,25 +121,30 @@ function forestHeight(x, z) {
   for (let ix = 1; ix <= dSteps; ix++) boundary.push(zSteps * (dSteps + 1) + ix);
   for (let iz = zSteps - 1; iz >= 0; iz--) boundary.push(iz * (dSteps + 1) + dSteps);
   for (let ix = dSteps - 1; ix > 0; ix--) boundary.push(ix);
-  const baseContour = [];
+  const bottomByTop=new Map();
   boundary.forEach(top => {
     const x = vertices[top * 3], z = vertices[top * 3 + 2];
     vertices.push(x, baseY, z); uvs.push(x / 48, z / 48);
     const color = new THREE.Color(0x65523a); colors.push(color.r, color.g, color.b);
-    baseContour.push(new THREE.Vector2(x, z));
+    bottomByTop.set(top,topVertexCount+bottomByTop.size);
   });
   boundary.forEach((top, i) => {
     const j = (i + 1) % boundary.length, next = boundary[j], bottom = topVertexCount + i, nextBottom = topVertexCount + j;
     index.push(top, bottom, next, next, bottom, nextBottom);
   });
   const wallIndexCount = index.length - topIndexCount;
-  const capTriangles = THREE.ShapeUtils.triangulateShape(baseContour, []);
-  capTriangles.forEach(triangle => {
-    const [a,b,c] = triangle.map(i => topVertexCount + i);
-    const ax=vertices[a*3],az=vertices[a*3+2],bx=vertices[b*3],bz=vertices[b*3+2],cx=vertices[c*3],cz=vertices[c*3+2];
-    const normalY = (bz-az)*(cx-ax)-(bx-ax)*(cz-az);
-    if (normalY < 0) index.push(a,b,c); else index.push(a,c,b);
-  });
+  // 每行的两端同 Z 且宽度相等，直接跨行封底。边界上连续共线的点保持独立，
+  // 避免多边形三角剖分在几百个共线采样点上生成近零面积的反向三角形。
+  const bottom=(iz,ix)=>bottomByTop.get(iz*(dSteps+1)+ix);
+  for(let iz=0;iz<zSteps;iz++){
+    const a=bottom(iz,0),b=bottom(iz,dSteps),c=bottom(iz+1,0),d=bottom(iz+1,dSteps);
+    if(iz===0){
+      for(let j=0;j<dSteps;j++)index.push(bottom(0,j),bottom(0,j+1),c);
+    }else index.push(a,b,c);
+    if(iz===zSteps-1){
+      for(let j=0;j<dSteps;j++)index.push(bottom(zSteps,j),b,bottom(zSteps,j+1));
+    }else index.push(b,d,c);
+  }
 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
@@ -172,6 +169,31 @@ function forestHeight(x, z) {
   terrain.userData.solid = { closed: true, baseY, topVertexCount, topIndexCount,
     wallIndexCount, bottomIndexCount: index.length - topIndexCount - wallIndexCount };
   group.add(terrain);
+
+  // 1 号片 00:54–60、2 号片 00:57。高一背后的小山脊向西延伸，留下弯路和转翼后的停车坪。
+  const northToe=[[-29,-194],[-18,-180],[-3,-167],[12,-165],[45,-171],[71,-175],[82,-184],[92,-204],[111,-212]];
+  const spurTop=new THREE.CatmullRomCurve3(northToe.map(([x,z])=>new THREE.Vector3(x,0,z)));
+  function northPoint(t,u){
+    const v=spurTop.getPoint(t),deep=(46+14*Math.sin(Math.PI*t))*u;
+    const rise=Math.pow(Math.max(0,Math.sin(Math.PI*u)),.91)*Math.min(1,t*7,(1-t)*10);
+    const h=.035+rise*(14+7*Math.cos(t*4.2)+2.1*Math.sin(v.x*.22+u*3.3)+3.7*Math.cos(t*15-u*2));
+    return [v.x,h,v.z-deep];
+  }
+  const spurPositions=[],spurUv=[],spurIndices=[];
+  for(let a=0;a<=64;a++)for(let b=0;b<=18;b++){
+    const [x,h,z]=northPoint(a/64,b/18);
+    spurPositions.push(x,h,z);spurUv.push(x/9,z/9);
+    if(a<64&&b<18){
+      const p=a*19+b;
+      spurIndices.push(p,p+19,p+1,p+1,p+19,p+20);
+    }
+  }
+  const spurGeo=new THREE.BufferGeometry();
+  spurGeo.setAttribute('position',new THREE.Float32BufferAttribute(spurPositions,3));
+  spurGeo.setAttribute('uv',new THREE.Float32BufferAttribute(spurUv,2));
+  spurGeo.setIndex(spurIndices);spurGeo.computeVertexNormals();
+  const spur=new THREE.Mesh(spurGeo,new THREE.MeshLambertMaterial({map:forestFloorTex,color:0x90a27b}));
+  spur.name='高一楼背面林坡';group.add(spur);
 
   // 灰色窄路沿山脚经过礼台背面，低矮挡土墙界定场地与山坡。
   const pathV = [], pathI = [], wallV = [], wallI = [];
@@ -208,32 +230,41 @@ function forestHeight(x, z) {
   let seed = 781631;
   const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   const points = [];
-  for (let z = -193; z <= 214; z += 6.1) {
-    for (let d = 3.8; d <= 213; d += 6.2) {
-      const zz = z + (rand() - 0.5) * 3.2;
-      const x = forestEdgeX(zz) + d + (rand() - 0.5) * 2.8;
-      const s = 3.2 + rand() * 1.8;
+  for (let z=-340;z<=417;z+=z>248||z< -215?10.8:6.25) {
+    for (let d=3.8;d<=(z>240||z< -215?192:289);d+=d>145?9.4:6.22) {
+      const zz = z + (rand() - 0.5) * 5.65;
+      const x = forestEdgeX(zz) + d + (rand() - 0.5) * 4.6;
+      const s = (2.87+rand()*2.77)*(d>145?1.45:1);
       const margin = s * 1.6;
-      const buildings = [[67, 33.2, 125.2, 86.8], [98, -90, 124, -74], [117, 99, 139, 117]];
+      const buildings = [[54,33,119,80],[80,-202,139,-133],[76,-114,91,-83],[-58,120,53,212]];
       const overBuilding = buildings.some(([x0, z0, x1, z1]) =>
         Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - zz, 0, zz - z1)) < margin);
       if (!overBuilding) points.push([x, zz, s]);
     }
   }
+  for(let a=0;a<26;a++)for(let b=0;b<11;b++){
+    const t=(a+.5+.62*(rand()-.5))/26,u=(b+.54+.5*(rand()-.5))/11;
+    const [x,h,z]=northPoint(t,u);
+    if((z< -192&&x< -19)||(z< -215&&x< -5))continue;
+    points.push([x,z,2.76+rand()*2.32,h]);
+  }
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
   const canopy = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), mat, points.length);
   const shoulders = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), mat, points.length);
   canopy.name = '连续林坡密集主树冠'; shoulders.name = '连续林坡错落次树冠';
-  const palette = [0x264720, 0x315426, 0x3c612c, 0x496f32, 0x1f3d1c, 0x547938, 0x355828, 0x2b4c22];
+  const palette = [0x335342, 0x375c47, 0x426547, 0x5e7b44, 0x355639, 0x67783e, 0x4b633e, 0x40573d];
   const dummy = new THREE.Object3D(), color = new THREE.Color();
-  points.forEach(([x, z, s], i) => {
-    const ground = forestHeight(x, z), sy = s * (0.76 + rand() * 0.24);
+  points.forEach(([x, z, s,localY], i) => {
+    const ground = localY??forestHeight(x, z), sy = s * (0.70 + rand() * 0.58);
     const edgeBoost = x - forestEdgeX(z) > 10 ? 1.24 : 1.04;
     dummy.position.set(x, ground + sy * 0.72, z);
     dummy.scale.set(s * 1.18 * edgeBoost, sy * 1.06, s * (1.02 + rand() * 0.16) * edgeBoost);
     dummy.rotation.set(rand() * 0.12, rand() * Math.PI, rand() * 0.12); dummy.updateMatrix();
     canopy.setMatrixAt(i, dummy.matrix);
-    color.setHex(palette[Math.floor(rand() * palette.length)]).offsetHSL((rand() - 0.5) * 0.025, 0.03, (rand() - 0.5) * 0.035);
+    const clump=Math.sin(x*.067+z*.079)*Math.cos(z*.025)+.56*Math.cos(x*.122-z*.014);
+    const haze=THREE.MathUtils.smoothstep(x,96,294);
+    color.setHex(palette[Math.floor(rand()*palette.length)]).offsetHSL(.026*clump,0,(rand()-.5)*.055+.043*clump);
+    color.lerp(new THREE.Color(0x8ea4aa),.37*haze);
     canopy.setColorAt(i, color);
     dummy.position.set(x + s * 0.43, ground + sy * 0.40, z - s * 0.36);
     dummy.scale.set(s * 0.88 * edgeBoost, sy * 0.78, s * 0.90 * edgeBoost); dummy.updateMatrix();
@@ -295,7 +326,7 @@ function forestHeight(x, z) {
   const mat = new THREE.LineBasicMaterial({ color: 0x3f4a55 });
   const pylon = new THREE.LineSegments(geo, mat);
   pylon.name = '山脊高压输电塔';
-  pylon.position.set(149, forestHeight(149, -165), -165);
+  pylon.position.set(69, forestHeight(69,-228), -228);
   scene.add(pylon);
 }
 
@@ -422,11 +453,21 @@ function forestHeight(x, z) {
     const net=new THREE.Mesh(new THREE.PlaneGeometry(6,2.2),netMat);
     net.position.set(P.x,floorY+1.1,z+sign*.5);net.rotation.x=-sign*.42;net.name='屋顶球门网';group.add(net);
   }
+  const T=FIELD_PLAN.roofTennis;
+  for(const s of [-1,1])campusBox(group,'屋顶网球场网柱',T.x,floorY+.54,T.z+s*6.4,.09,1.08,.09,metal);
+  const tennisNet=new THREE.Mesh(new THREE.PlaneGeometry(12.8,.97),netMat);
+  tennisNet.position.set(T.x,floorY+.49,T.z);tennisNet.rotation.y=Math.PI/2;tennisNet.name='屋顶网球场球网';group.add(tennisNet);
+  campusBox(group,'网球网白色包边',T.x,floorY+.99,T.z,.05,.065,12.8,white);
+  for(const z of [-76.7,-16]){
+    const divider=new THREE.Mesh(new THREE.PlaneGeometry(49,4.6),netMat);
+    divider.position.set((WF.x0+WF.x1)/2,floorY+2.3,z);divider.name='屋顶球场分隔网';group.add(divider);
+    for(let i=0;i<8;i++)campusBox(group,'球场分隔网柱',(WF.x0+WF.x1)/2-24.5+i*7,floorY+2.3,z,.08,4.6,.08,metal);
+  }
   // 正面实拍为蓝色坡檐，移除旧航拍估算的南翼屋顶格架。
   const B = EAST_SCHOOL;
   [96, 100].forEach(x => {
     const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 1.3, 10), metal);
-    tank.position.set(x, B.baseY + B.height + 2.10, 38); group.add(tank);
+    tank.position.copy(eastWorldPoint(x, B.baseY + B.height + 2.10, 38)); group.add(tank);
   });
   batchStaticBoxes(group);
 }
@@ -438,16 +479,6 @@ function forestHeight(x, z) {
   const red = new THREE.MeshLambertMaterial({ color: 0xab5947 });
   const dark = new THREE.MeshLambertMaterial({ color: 0x657679 });
   const gray = new THREE.MeshLambertMaterial({ color: 0x9ca29b });
-  campusBox(group, '西侧长楼红色屋顶线', -146, 30.35, 25, 18.6, 0.42, 138.6, red);
-  // 西楼墙面起于 z=-30.20，z=-40 的旧装饰条会从馆侧通往跑道的路面上方悬下。
-  // 9.mp4 58.00、15.mp4 12.97 的弯道与画墙之间连通，保持原楼体及其余柱距。
-  for (let z = -27; z <= 90; z += 13) {
-    campusBox(group, '西侧长楼竖向外廊柱', -136.65, 15, z, 0.3, 30, 0.3, white);
-  }
-  [-32, -6, 20, 46, 72].forEach(z => {
-    campusBox(group, '西侧长楼屋顶机房', -146, 31.6, z, 8, 2.6, 5, white);
-    campusBox(group, '', -146, 33.0, z, 8.6, 0.18, 5.6, gray);
-  });
   // 已有远景体量上补出框架与阳台，位置沿用原校园布局。
   [0, 1, 2, 3, 6, 7, 8, 9, 11].forEach(idx => {
     const c = cityData[idx], [x, z, w, d, h] = c;

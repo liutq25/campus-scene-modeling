@@ -31,9 +31,10 @@ function createWalkingWorld() {
   const statue=scene.getObjectByName('高三楼前孔子石像');
   if(statue)proxy(worldBounds(statue),'孔子石像实体');
   scene.traverse(o=>{
-    if(!o.isMesh||!o.visible||!o.geometry||o.userData.noCollision||o.userData.renderBatch||o.material.isShaderMaterial)return;
-    for(let p=o.parent;p;p=p.parent)if(p===statue||!p.visible)return;
+    if(!o.isMesh||(!o.visible&&!o.userData.classroomBounds)||!o.geometry||o.userData.noCollision||o.userData.renderBatch||o.material.isShaderMaterial)return;
+    for(let p=o.parent;p;p=p.parent)if(p===statue||!p.visible||p.userData.comparisonOnly)return;
     if(o===statue||/扇形叶片/.test(o.name))return;
+    // 双人课桌和椅子按一组占地碰撞，避免大量细桌腿和书页进入三角形索引。
     const geometry=o.userData.collisionGeometry||o.userData.foliageCollisionGeometry||o.geometry;geometry.computeBoundingBox();
     for(let k=0;k<(o.isInstancedMesh?o.count:1);k++) {
       if(o.userData.parts?.[k]?.noCollision)continue;
@@ -151,6 +152,18 @@ function createWalkingWorld() {
   function move(body,dx,dz,dt) {
     const distance=Math.hypot(dx,dz),steps=Math.max(1,Math.ceil(distance/0.055),Math.ceil(dt/0.016));
     const sx=dx/steps,sz=dz/steps,st=dt/steps,dirX=distance?dx/distance:0,dirZ=distance?dz/distance:0;
+    // 松开方向键不等于抬起脚跟。只在通道和校门梯上保留上一次有真实接触的站姿。
+    // 重新查三角面，脚尖、中心和后跟都无支撑时仍执行正常落地与重力。
+    if(distance){
+      body.lastDirX=dirX;body.lastDirZ=dirZ;
+    }else if(body.grounded&&body.velocityY===0&&body.lastDirX!==undefined&&windSchoolWalk.nearAccess(body.position)){
+      const {x,y,z}=body.position;
+      for(const offset of [0,-radius-.005,radius+.025]){
+        // 斜面接缝处胶囊底与三角面有法向补偿，粗筛略下探，最终接触误差仍限 1 mm。
+        const floor=support(x+body.lastDirX*offset,z+body.lastDirZ*offset,y+.001,y-.012);
+        if(Math.abs(floor-y)<.001)return;
+      }
+    }
     for(let i=0;i<steps;i++){
       const p=body.position,old=p.clone();p.x+=sx;p.z+=sz;
       let floor=support(p.x,p.z,old.y+stepHeight,old.y-0.4);
@@ -167,6 +180,11 @@ function createWalkingWorld() {
       if(body.grounded&&floor>old.y&&floor<=old.y+stepHeight)p.y=floor;
       if(!body.grounded){body.velocityY-=18*st;p.y+=body.velocityY*st;}
       const hitCeiling=resolve(p);if(hitCeiling&&body.velocityY>0)body.velocityY=0;
+      // 斜面和墙脚的交界可能同时命中上下两个面。不得将脚底沿封底墙边推出到地面之下。
+      if(p.y<old.y-.01&&hitCeiling&&body.grounded){
+        const ground=support(p.x,p.z,old.y+.01,old.y-.28);
+        if(ground>p.y)p.y=ground;
+      }
       const below=support(p.x,p.z,Math.max(p.y,old.y)+0.015,p.y-Math.max(0.42,Math.abs(body.velocityY*st)+0.08));
       // Forward support keeps the capsule above a riser until its centre reaches the tread.
       const standing=body.grounded&&floor>below&&floor<=old.y+stepHeight&&floor<=p.y+0.02?floor:below;

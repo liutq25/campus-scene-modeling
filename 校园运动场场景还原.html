@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>校园运动场 · 三维场景还原</title>
+<title>潮阳实验学校 · 高中部三维校园</title>
 <link rel="stylesheet" href="dist/styles.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2320453f'/%3E%3Cpath fill='%23fff6d8' d='M4 12L16 5l12 7H4m2 3h20v12h-4v-8H10v8H6z'/%3E%3C/svg%3E">
 <style>
@@ -13,101 +13,156 @@
 @media(prefers-reduced-motion:reduce){.campusLoadingTrack span{animation:none;width:100%}}
 </style>
 </head>
-<body>
+<body data-model-only>
 <div id="campusLoading" role="status" aria-live="polite"><div><strong>正在准备校园</strong><p id="campusLoadingText">正在载入建筑、树木和光影，首次打开请稍候。</p><div class="campusLoadingTrack" aria-hidden="true"><span></span></div></div></div>
 <div id="app"></div>
-<select id="walkStart" aria-label="第一人称出发点">
-  <option value="resume">默认位置</option>
-  <option value="gate">高中入口宽阶</option>
-  <option value="road">下穿道路</option>
-  <optgroup label="高二一楼 · 食堂">
-    <option value="dining-north">食堂 · 北厅</option>
-    <option value="dining-south">食堂 · 南厅</option>
-    <option value="dining-round">食堂 · 东厅</option>
-    <option value="dining-shore">食堂 · 南岸弯墙卷闸</option>
-    <option value="dining-wash">食堂 · 南岸洗碗池</option>
-  </optgroup>
-  <optgroup label="高二教学楼 · 标注梯位">
-    <option value="stair-vent">高二 · 临场方孔梯</option>
-    <option value="stair-g2n">高二 · 四至五楼单跑</option>
-    <option value="stair-g2w">高二 · 南楼临场梯</option>
-    <option value="stair-g2s">高二 · 南楼折角梯</option>
-  </optgroup>
-  <option value="stair-g3w">高三 · 马路端平廊</option>
-  <option value="senior">高三 · 正门弧阶</option>
-  <option value="stair-center">高三 · 中轴连廊主梯</option>
-  <option value="stair-side">高三 · 东侧连廊首层</option>
-  <option value="stair-g3e">高三 · 东侧折返梯二楼</option>
-  <optgroup label="风雨操场与小学部">
-    <option value="wind-route">从大场入小路</option>
-    <option value="wind-finish">小学部二楼回望</option>
-    <option value="wind-lanes">西直道</option>
-    <option value="wind-court">篮球架下</option>
-    <option value="primary-south">南梯上口 · 只到室内直道</option>
-    <option value="primary-north">北梯上口</option>
-    <option value="primary-gate">校门侧梯口</option>
-    <option value="primary-ramp">体育馆右侧 · 下行小坡</option>
-    <option value="gym-gate">小学部 · 校门正对体育馆</option>
-    <option value="gym-steps">体育馆 · 宽阶看环池</option>
-  </optgroup>
-</select>
-<button id="walkButton">进入第一人称</button>
+<div id="walkDock">
+  <select id="walkStart" aria-label="第一人称起点" title="选择第一人称起点">
+    <option value="resume">从操场出发</option>
+    <option value="field">运动场中央</option>
+    <option value="gate">高中入口宽阶</option>
+    <option value="junior">高一连廊</option>
+    <option value="lake">高二湖畔</option>
+    <option value="senior">高三门前</option>
+    <option value="gallery">高三外廊</option>
+    <option value="roof">屋顶球场</option>
+    <option value="road">下穿道路</option>
+    <optgroup label="教室窗边">
+      <option value="class-junior">高一教室窗边</option>
+      <option value="class-north">高二北楼窗边</option>
+      <option value="class-south">高二南楼窗边</option>
+      <option value="class-terrace">高二露台窗边</option>
+      <option value="class-senior">高三前楼窗边</option>
+      <option value="class-middle">高三中楼窗边</option>
+      <option value="class-link">竞赛楼教室窗边</option>
+    </optgroup>
+  </select>
+  <button id="walkButton">进入第一人称</button>
+</div>
+<div id="walkPad" aria-label="滑动控制行走方向" role="group"><span></span></div>
 <div id="crosshair" aria-hidden="true"></div>
 <div id="walkStatus" role="status" aria-live="polite"></div>
-<div id="title">校园运动场 · 三维场景还原</div>
-<div id="views">
-  <button id="appearanceToggle">对比原版画质</button>
-  <button onclick="window.open('photo-review/index.html','_blank')">全部实拍逐张对照</button>
-  <button id="viewA">照片①视角</button>
-  <button id="viewB">照片②视角</button>
-  <button id="viewC">南侧教学楼</button>
-  <button id="viewD">高一楼</button>
-  <button id="viewJuniorPlatform">高一前平台（卫星俯视）</button>
-  <button id="viewJuniorPlatformFront">操场看高一前平台</button>
-  <button id="viewJuniorPhoto">高一楼与楼下场地</button>
+<header id="title"><span class="siteMark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m3 12 13-7 13 7-13 7zM8 15v7l8 4 8-4v-7M28 13v10"/></svg></span><span>汕头市潮阳实验学校<small>高中部 · 老校区</small></span></header>
+<nav id="quick" aria-label="常用视角">
+  <button id="viewHome" class="selected">全景</button>
+  <button id="viewGate">高中入口</button>
+  <button id="viewD">高一</button>
+  <button id="viewEastInner" aria-label="高二内湖，连续点击切换四个机位">高二</button>
+  <button id="viewEntryPhoto">高三</button>
+  <span class="sep"></span>
+  <button id="comparePlan" title="卫星图、航拍首帧与三维模型平面对照">平面叠图</button>
+  <button hidden id="compareFilm" aria-pressed="false">视频对照</button>
+  <button hidden id="comparePhoto" aria-pressed="false">照片对照</button>
+  <button id="moreViews" aria-expanded="false" aria-controls="views">更多视角 <span>⌄</span></button>
+</nav>
+<div id="views" hidden>
+  <b>全景与运动场</b>
+  <button id="viewGateAir">入口与下穿路</button>
+  <button id="viewAtrium">圆形天井</button>
+  <button id="viewRoad">沿街看风雨操场</button>
+  <button id="viewRoof">屋顶球场</button>
   <button id="viewE">风雨操场</button>
-  <button id="viewS">小礼台</button>
+  <button id="viewInterior">风雨操场内部</button>
+  <button id="viewS">主席台与主场</button>
+  <button id="viewDetail">主席台俯瞰</button>
+  <button id="viewStageSE">主席台向东南仰视</button>
+  <button id="viewLink">风雨操场南连廊</button>
   <button id="viewN">西北角</button>
-  <button id="viewDetail">礼台高空对照</button>
-  <button id="viewHills">楼体山体航拍</button>
-  <button id="viewNorth">北边高空</button>
+  <button id="viewHills">教学楼与山坡</button>
+  <button id="viewNorth">从高一上空看校园</button>
   <button id="viewNE">东北航拍对照</button>
-  <button id="viewLink">连廊连接近景</button>
-  <button id="viewInterior">风雨操场单层</button>
+  <button id="viewBackAir">从山侧看全校</button>
+  <button id="viewSouthAerial">高二高三航拍对照</button>
+  <button id="viewA">从南端看高一</button>
+  <button id="viewB">从北端看高三</button>
+  <b>高一 · 教学楼与白楼</b>
+  <button id="viewJuniorPhoto">高一楼与楼下场地</button>
+  <button id="viewJuniorPlatform">折角平台与浅池</button>
+  <button id="viewJuniorPlatformFront">操场看高一前平台</button>
+  <button id="viewJuniorStair">网球场北梯</button>
+  <button id="viewJuniorRoof">沿街白楼屋顶花园</button>
+  <button id="viewJuniorTower">高一东侧白楼</button>
+  <b>高二 · 入口与内湖</b>
+  <button id="viewEastPhoto">操场看高二楼</button>
+  <button id="viewLake">高二内湖</button>
+  <button id="viewEastPlan">高二楼与内湖俯视</button>
+  <button id="viewEastEntryBridge">高二入口天桥与蓝棚</button>
+  <button id="viewEastTerraceDoor">高二天台入口门</button>
+  <button id="viewEastOffice">高二天桥北端办公室</button>
+  <button id="viewEastUnderBridge">高二桥下一楼</button>
+  <button id="viewEastOpen">高二东端短桥与圆弧楼梯</button>
+  <button id="viewEastTerrace">高二湖边二楼外挑平台</button>
+  <button id="viewEastLink">竞赛楼 · 高二至高三</button>
+  <b>高三 · 前庭与校史馆</b>
   <button id="viewForecourt">高三前庭对照</button>
-  <button id="viewEntrySteps">14级弧形台阶</button>
-  <button id="viewEntryPhoto">高三楼正门对照</button>
-  <button id="viewSeniorColonnade">高三上阶左转柱廊</button>
-  <button id="viewSeniorHall">高三内廊面向操场</button>
-  <button id="viewInfirmary">医务室门前</button>
-  <button id="viewInfirmaryGarden">医务室右侧花圃</button>
-  <button id="viewSeniorBridge">高三中轴连廊与楼梯</button>
-  <button id="viewSecondRowHall">高三二排一楼柱廊</button>
-  <button onclick="window.open('senior-review/index.html','_blank')">高三首层三图对照</button>
   <button id="viewMuseum">校史馆与门前花园</button>
   <button id="viewScreen">大屏幕与孔子像（西向）</button>
   <button id="viewScreenPlan">屏幕方位俯视</button>
+  <button id="viewEntrySteps">高三弧形台阶</button>
+  <button id="viewSouthGarden">高三楼前航拍</button>
+  <button id="viewC">南侧教学楼</button>
   <button id="viewSeniorRows">高三楼前后排</button>
-  <button id="viewGinkgo">高三银杏内院</button>
+  <button id="viewRearBlock">高三后综合楼</button>
+  <b>高三 · 柱廊与内院</b>
+  <button id="viewCountdown">高三内院倒计时牌</button>
+  <button id="viewReading">高三外廊与课桌</button>
+  <button id="viewRoom">高三办公室示意</button>
+  <button id="viewSeniorColonnade">高三上阶左转柱廊</button>
+  <button id="viewSeniorHall">高三内廊面向操场</button>
+  <button id="viewSeniorBridge">高三中轴连廊与楼梯</button>
+  <button id="viewSecondRowHall">高三二排一楼柱廊</button>
+  <button id="viewGinkgo">银杏内院俯视</button>
   <button id="viewGallery">内院走廊对照</button>
   <button id="viewEastEnd">内院东端连接</button>
-  <button id="viewLake">高二内湖</button>
-  <button id="viewEastPhoto">操场看高二楼（外景对照）</button>
-  <button id="viewEastOpen">高二东端短桥与圆弧楼梯</button>
-  <button id="viewEastPlan">高二卫星轮廓俯视</button>
-  <button id="viewEastTerrace">高二湖边二楼外挑平台</button>
-  <button id="viewEastOffice">高二天桥北端办公室</button>
-  <button id="viewEastUnderBridge">高二桥下一楼</button>
-  <button id="viewEastEntryBridge">高二入口天桥与蓝棚</button>
-  <button id="viewEastTerraceDoor">高二天台入口门</button>
-  <button id="viewEastInner">高二内湖向东（四图对照）</button>
-  <button id="viewSouthAerial">高二高三新航拍对照</button>
-  <button id="viewSouthGarden">南侧楼前航拍</button>
-  <button id="viewStageSE">礼台向东南仰视</button>
+  <button id="viewInfirmary">医务室门前</button>
+  <button id="viewInfirmaryGarden">医务室右侧花圃</button>
+  <b>西侧相邻校舍</b>
+  <button id="viewWest">小运动场</button>
+  <button id="viewAuxPitch">西北条纹小球场</button>
+  <button id="viewAuxGym">体育馆广场</button>
+  <button id="viewAuxLibrary">图书馆</button>
+  <b>显示与历史存档</b>
+  <button id="viewPeople" aria-pressed="false">显示人群</button>
+  <button id="appearanceToggle">对比原版画质</button>
 </div>
+<aside id="filmReview" hidden aria-label="实景对照">
+  <div class="filmHeader"><strong id="comparisonTitle">视频对照</strong><button id="wipeMode" aria-pressed="false" title="在同一位置滑动查看原图与模型">滑动对照</button><button id="filmMode" aria-pressed="false">并排对照</button><button id="closeFilm" aria-label="关闭实景对照">×</button></div>
+  <select id="shotList" aria-label="选择对照机位"></select>
+  <img id="referencePhoto" alt="实拍照片" hidden>
+  <span id="modelTag">三维模型 · 可拖动查看</span>
+  <video id="referenceFilm" controls muted playsinline preload="none"></video>
+  <div id="wipeTools" hidden>
+    <span class="wipeLine" aria-hidden="true"></span>
+    <label><span>实拍</span><input id="wipePosition" type="range" min="0" max="100" value="50" aria-label="实拍所占比例"><span>模型</span></label>
+  </div>
+  <p id="shotNote"></p><div class="filmNav"><button id="prevShot">上一个</button><button id="syncShot">复位对照</button><button id="nextShot">下一个</button></div>
+</aside>
+<dialog id="planReview" aria-label="卫星图、视频首帧与模型平面对照">
+  <div class="planStage">
+    <canvas id="planCanvas" aria-label="拖动平移，滚轮缩放，单击两点测距"></canvas>
+    <p id="scaleBar"></p>
+    <button id="closePlan" aria-label="关闭平面叠图">×</button>
+  </div>
+  <div class="planTools">
+    <div><small>老校区 · 高中部</small><h2>平面叠图</h2></div>
+    <p>上方朝高一楼，右侧靠山。切换底图时，测距点和比例保持不变。</p>
+    <div class="planLayers" role="group" aria-label="选择对照底图">
+      <button id="layerSat" aria-pressed="true" title="卫星俯视图 · 716 × 1154">卫星图 1</button>
+      <button id="layerSat2" aria-pressed="false" title="卫星俯视图2 · 988 × 1592">卫星图 2</button>
+      <button id="layerFlight" aria-pressed="false" title="1 号视频首帧">航拍首帧</button>
+    </div>
+    <div class="slideLabels"><button id="fullModel">模型</button><span id="opacityNote"></span><button id="fullSat">卫星图</button></div>
+    <input id="satMix" aria-label="底图不透明度" type="range" min="0" max="100" value="50">
+    <div class="planNav"><button id="planLess" aria-label="缩小">−</button><button id="planReset">全校</button><button id="planMore" aria-label="放大">＋</button></div>
+    <label class="planCheck"><input id="planGrid" type="checkbox"> 显示 10 米方格</label>
+    <label class="planCheck"><input id="planLabels" type="checkbox" checked> 显示地标</label>
+    <section class="measure"><small>平面测距</small><output id="measureValue">在图上选择两点</output><button id="clearMeasure">清除测距</button></section>
+    <p id="planFoot">拖动平移，滚轮缩放。按操场地面配准，屋顶有视差。模型距离为估计值。</p>
+  </div>
+</dialog>
 <div id="hint"><b>左键拖拽</b> 旋转 &nbsp;·&nbsp; <b>滚轮</b> 缩放 &nbsp;·&nbsp; <b>右键拖拽</b> 平移</div>
 <script src="vendor/three-r147.min.js" defer></script>
-<script id="campusSource" src="dist/campus.js" type="application/x-campus-source" data-scene-rev="cba094250b9fda84"></script>
+<script id="campusSource" src="dist/campus.js" type="application/x-campus-source" data-scene-rev="b74fa7a1b02ba4f2"></script>
 <script>
 (function(){
   window.campusStartupStage=function(text){document.getElementById('campusLoadingText').textContent=text;};

@@ -4,10 +4,12 @@ const campusAppearance=(()=>{
  const mode=requested?requested[1]:'all';
  const report={mode,materials:0,meshes:0,surfaces:{},geometryChanged:false};
  if(mode==='original')return report;
+ const cover=campusSkyCover();report.skylight=cover.stats;
  const cache=new Map(),processedInstances=new Set(),smoothCache=new Map();
  const inPilot=o=>{for(let p=o;p;p=p.parent)if(/高二|东侧教学|湖岸/.test(p.name))return true;return false;};
  function kind(m,text){
   if(m.userData.campusSurfaceHint)return m.userData.campusSurfaceHint;
+  if(/校园人群示意/.test(text))return 'paint';
   if(m.userData.botanical)return 'vegetation';
   const c=m.color||new THREE.Color(0xffffff),hi=Math.max(c.r,c.g,c.b),lo=Math.min(c.r,c.g,c.b);
   if(/内湖水面|湖面|喷泉水面/.test(text))return 'water';
@@ -80,15 +82,17 @@ const campusAppearance=(()=>{
    n.color.setRGB(.032,.066,.024);n.map=null;n.bumpMap=null;n.roughness=.13;n.envMapIntensity=.34;
    n.normalMap=getWaterNormalMap();n.normalScale.set(.62,.62);
   }
-  const modeVal=(surface==='tile'&&!m.map)?1:surface==='concrete'?2:surface==='paint'?3:0;
+  const modeVal=(surface==='tile'&&!m.map)?1:surface==='concrete'?2:surface==='paint'?3:surface==='weatheredRoof'?4:0;
   n.userData={...m.userData,campusSurface:surface,campusMode:modeVal,physicallyLinear:true};cache.set(key,n);
   if(surface!=='water'){
    n.onBeforeCompile=shader=>{
     shader.uniforms.uCampusMode={value:modeVal};
+    shader.uniforms.uCampusSkyMap={value:cover.map};
+    shader.uniforms.uCampusSkyRect={value:cover.transform};
     shader.vertexShader='varying vec3 vCampusSurface;\nvarying vec3 vCampusWNormal;\n'+shader.vertexShader;
     shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',
      '#include <project_vertex>\nvec4 campusP=vec4(transformed,1.0);\nvec3 campusN=objectNormal;\n#ifdef USE_INSTANCING\ncampusP=instanceMatrix*campusP;\ncampusN=mat3(instanceMatrix)*campusN;\n#endif\nvCampusSurface=(modelMatrix*campusP).xyz;\nvCampusWNormal=normalize(mat3(modelMatrix)*campusN);');
-    shader.fragmentShader='uniform float uCampusMode;\nvarying vec3 vCampusSurface;\nvarying vec3 vCampusWNormal;\nfloat campusNoise(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}\n'+shader.fragmentShader;
+    shader.fragmentShader='uniform sampler2D uCampusSkyMap;\nuniform vec4 uCampusSkyRect;\nuniform float uCampusMode;\nvarying vec3 vCampusSurface;\nvarying vec3 vCampusWNormal;\nfloat campusNoise(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}\n'+shader.fragmentShader;
     const detail=[
      'if(uCampusMode>0.5){',
      ' if(uCampusMode<1.5){',
@@ -100,7 +104,7 @@ const campusAppearance=(()=>{
      '  float cellTone=campusNoise(vec3(floor(cc),1.0));',
      '  float macro=campusNoise(floor(vCampusSurface*0.85))*0.03;',
      '  float baseSplash=mix(0.86,1.0,smoothstep(0.02,0.65,vCampusSurface.y));',
-     '  float soffitAO=mix(0.72,1.0,smoothstep(-0.85,0.15,vCampusWNormal.y));',
+     '  float soffitAO=mix(0.90,1.0,smoothstep(-0.85,0.15,vCampusWNormal.y));',
      '  diffuseColor.rgb*=mix(0.68,1.0,grout)*(0.955+cellTone*0.048-macro)*baseSplash*soffitAO;',
      ' }else if(uCampusMode<2.5){',
      '  float grain=campusNoise(floor(vCampusSurface*75.0));',
@@ -108,25 +112,57 @@ const campusAppearance=(()=>{
      '  float macro=campusNoise(floor(vCampusSurface*0.35));',
      '  float joint=1.0;',
      '  if(abs(vCampusWNormal.y)>0.75){vec2 jc=vCampusSurface.xz/1.8;vec2 jd=abs(fract(jc)-0.5);vec2 ja=max(fwidth(jc),vec2(0.002));joint=1.0-0.14*max(smoothstep(0.488-ja.x,0.498+ja.x,jd.x),smoothstep(0.488-ja.y,0.498+ja.y,jd.y));}',
-     '  float soffitAO=mix(0.68,1.0,smoothstep(-0.85,0.20,vCampusWNormal.y));',
+     '  float soffitAO=mix(0.89,1.0,smoothstep(-0.85,0.20,vCampusWNormal.y));',
      '  float baseAO=mix(0.85,1.0,smoothstep(-0.02,0.50,vCampusSurface.y));',
      '  diffuseColor.rgb*=(0.90+grain*0.055+patches*0.035-macro*0.03)*joint*soffitAO*baseAO;',
-     ' }else{',
+     ' }else if(uCampusMode<3.5){',
      '  float grain=campusNoise(floor(vCampusSurface*55.0));',
-     '  float soffitAO=mix(0.74,1.0,smoothstep(-0.85,0.20,vCampusWNormal.y));',
+     '  float soffitAO=mix(0.91,1.0,smoothstep(-0.85,0.20,vCampusWNormal.y));',
      '  float baseAO=mix(0.88,1.0,smoothstep(0.0,0.55,vCampusSurface.y));',
      '  diffuseColor.rgb*=(0.96+grain*0.035)*soffitAO*baseAO;',
+     ' }else{',
+     '  vec2 p=vCampusSurface.xz;',
+     '  vec2 st=p/vec2(3.4,2.6);',
+     '  vec2 edges=abs(fract(st)-0.5);',
+     '  vec2 aa=max(fwidth(st),vec2(.002));',
+     '  float joints=max(smoothstep(.487-aa.x,.503+aa.x,edges.x),smoothstep(.487-aa.y,.503+aa.y,edges.y));',
+     '  float stains=sin(.86*p.x+.72*p.y)+cos(1.3*p.y-p.x)+sin(.69*p.y+.13*p.x)+sin(3.7*p.x+sin(4.75*p.y));',
+     '  float grit=campusNoise(floor(vCampusSurface*21.));',
+     '  float roofTone=campusNoise(vec3(floor(st),2.));',
+     '  float weather=.76+.28*grit+.13*roofTone-.24*joints-.35*smoothstep(1.0,2.7,stains);',
+     '  diffuseColor.rgb*=weather;',
      ' }',
      '}'
     ].join('\n');
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+detail);
-    if(m.userData.windBounce){
-      const light=m.userData.windBounce?.startsWith('primary')?primaryCourtLight(m.userData.windBounce):
-       m.userData.windBounce==='passage'?windPassageLight():windHallBounce(m.userData.windBounce==='floor');
-      shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>','#include <aomap_fragment>\n'+light);
-    }
+    const ambient=[
+     '#include <aomap_fragment>',
+     'vec2 campusUv=(vCampusSurface.xz+uCampusSkyRect.xy)*uCampusSkyRect.zw;',
+     'if(vCampusSurface.y<22.0 && min(campusUv.x,campusUv.y)>0.0 && max(campusUv.x,campusUv.y)<1.0){',
+     ' vec4 c=texture2D(uCampusSkyMap,campusUv);',
+     ' float level=vCampusSurface.y;',
+     ' float k=mix(c.x,c.y,smoothstep(3.85,5.15,level));',
+     ' k=mix(k,c.z,smoothstep(7.76,9.02,level));',
+     ' k=mix(k,c.w,smoothstep(10.0,11.2,level));',
+     ' k*=1.0-smoothstep(18.1,21.76,level);',
+     ' float strength=mix(.76,.49,smoothstep(3.4,6.4,level));',
+     ' float ao=1.0-strength*pow(clamp(k,0.,1.),1.45);',
+     // 楼板下表面与浅色铺装相向。补一次近似漫反射，避免檐底同时被地色和遮蔽压成黑色。
+     ' float down=smoothstep(.05,.96,-vCampusWNormal.y);',
+     ' float bounce=mix(.039,.156,down)*ao*(1.-smoothstep(18.,22.,level));',
+     ' reflectedLight.indirectDiffuse=reflectedLight.indirectDiffuse*ao+material.diffuseColor*vec3(1.,.92,.82)*bounce;',
+     ' reflectedLight.indirectSpecular*=ao;',
+     ' totalEmissiveRadiance*=ao;',
+     '}'
+    ].join('\n');
+    if(!m.userData.botanical){
+     const extra=m.userData.windBounce?.startsWith('primary')?'\n'+primaryCourtLight(m.userData.windBounce):
+       m.userData.windBounce==='passage'?'\n'+windPassageLight():
+       m.userData.windBounce?'\n'+windHallBounce(m.userData.windBounce==='floor'):'';
+     shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>',ambient+extra);
+   }
    };
-   n.customProgramCacheKey=()=>'campus-pbr-v3'+(m.userData.windBounce||'');
+   n.customProgramCacheKey=()=>m.userData.botanical?'campus-foliage-v4':'campus-pbr-v4'+(m.userData.windBounce||'');
   }
   report.materials++;report.surfaces[surface]=(report.surfaces[surface]||0)+1;return n;
  }
@@ -156,12 +192,15 @@ const campusAppearance=(()=>{
  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=128;const g=canvas.getContext('2d',{willReadFrequently:true});
  const sky=g.createLinearGradient(0,0,0,128);
  sky.addColorStop(0,'#5d97cf');sky.addColorStop(.38,'#bdd4e6');sky.addColorStop(.49,'#dae4ea');
- sky.addColorStop(.53,'#747968');sky.addColorStop(.72,'#464c3d');sky.addColorStop(1,'#262b21');
+ sky.addColorStop(.53,'#969482');sky.addColorStop(.72,'#777562');sky.addColorStop(1,'#68624e');
  g.fillStyle=sky;g.fillRect(0,0,256,128);
  const env=new THREE.CanvasTexture(canvas);env.mapping=THREE.EquirectangularReflectionMapping;env.encoding=THREE.sRGBEncoding;scene.environment=env;
- renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.98;
- scene.traverse(o=>{if(o.isHemisphereLight){o.color.setHex(0xd6e6fa);o.groundColor.setHex(0x4e4a3d);o.intensity=.44;}});
- sun.color.setHex(0xfff2dc);sun.intensity=1.62;fill.intensity=.09;
- sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-.00026;sun.shadow.normalBias=.024;sun.shadow.radius=2.0;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.055;
+ scene.traverse(o=>{if(o.isHemisphereLight){o.color.setHex(0xd6e6fa);o.groundColor.setHex(0x85806f);o.intensity=.55;}});
+ sun.color.setHex(0xfff2dc);sun.intensity=1.59;fill.intensity=.15;
+ const perfTier=typeof window!=='undefined'?window.__campusPerfTier:'high';
+ if(perfTier==='fast'){sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0006;sun.shadow.normalBias=.06;renderer.shadowMap.type=THREE.BasicShadowMap;}
+ else if(perfTier==='balanced'){sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.04;renderer.shadowMap.type=THREE.PCFShadowMap;}
+ else{sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-.00026;sun.shadow.normalBias=.024;sun.shadow.radius=2.0;renderer.shadowMap.type=THREE.PCFSoftShadowMap;}
  return report;
 })();

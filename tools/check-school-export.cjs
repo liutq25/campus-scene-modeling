@@ -33,20 +33,23 @@ function sample(k,count,yaw=0){
  for(const o of nodes){
    const m=new T.Matrix4().compose(new T.Vector3(...o.translation),new T.Quaternion(...o.rotation),new T.Vector3(...o.scale));
    const bounds=new T.Box3(),local=new T.Box3(),v=new T.Vector3();
-   const verts=[];
+   const verts=[];let highEdge=null,lowEdge=null;
    for(const p of doc.meshes[o.mesh].primitives){
      const a=doc.accessors[p.attributes.POSITION],bv=doc.bufferViews[a.bufferView];
      assert.equal(a.componentType,5126);
      for(let j=0;j<a.count;j++){
        const q=(bv.byteOffset||0)+(a.byteOffset||0)+j*(bv.byteStride||12);
        v.set(bin.readFloatLE(q),bin.readFloatLE(q+4),bin.readFloatLE(q+8)).applyMatrix4(m);
+       // 斜板最右点在底面。直接取上表面两端的真实顶点，不组合包围盒极值。
+       if(!highEdge||v.y>highEdge.y+1e-6||(Math.abs(v.y-highEdge.y)<1e-6&&v.x>highEdge.x))highEdge=v.clone();
+       if(!lowEdge||v.x<lowEdge.x-1e-6||(Math.abs(v.x-lowEdge.x)<1e-6&&v.y>lowEdge.y))lowEdge=v.clone();
        bounds.expandByPoint(v);local.expandByPoint(new T.Vector3(v.x*c-v.z*s,v.y,v.x*s+v.z*c));
        verts.push([v.x,v.y,v.z].map(x=>Math.round(x*1000)).join(','));
      }
    }
    assert(!bounds.isEmpty());
    points.push(sha(verts.sort().join(' ')));
-   boxes.push({lo:xyz(bounds.min),hi:xyz(bounds.max),center:xyz(bounds.getCenter(new T.Vector3())),size:xyz(local.getSize(new T.Vector3()))});
+   boxes.push({...(k.includes('坡')||k==='小路转角平台'?{high:xyz(highEdge),low:xyz(lowEdge)}:{}),lo:xyz(bounds.min),hi:xyz(bounds.max),center:xyz(bounds.getCenter(new T.Vector3())),size:xyz(local.getSize(new T.Vector3()))});
  }
  rows[k]=count;
  if(count)identities[k]=sha(points.sort().join(' '));
@@ -59,7 +62,8 @@ const order=(a,b)=>a.hi[1]-b.hi[1];
 for(const k of ['小场西廊后壁','临街连廊平屋面','临街端廊顶部屋面','临街端廊白色实墙','临街端廊外框顶梁'])sample(k,0);
 sample('夹层西口通坪',1);
 const floors=sample('临街连廊整层通板',2,-2.8).sort(order);
-const nominal=privateNames?[2.035,5.05,8.41,11.77,15.13]:[2.035,5.05,8.4083333,11.7666667,15.125];
+const detailed=read(path.join(root,'src/manifest.json')).scripts.includes('scene/classroom-layout.js');
+const nominal=detailed?[2.035,5.05,8.41,11.77,15.13]:[2.035,5.05,8.4083333,11.7666667,15.125];
 for(const n of [3,4,5]){
   const d=sample('临街'+n+'楼前排延伸台',1,-2.8)[0],other=sample('临街'+n+'楼后排延伸台',1,-2.8)[0];
   near(d.hi[1],other.hi[1]);
@@ -74,10 +78,21 @@ near(topRun[0].hi[1],14.44+3.6/22);near(topRun.at(-1).hi[1],18.04);
 assert(topRun[0].center[2]>topRun.at(-1).center[2]+6);
 sample('高二连接处双跑楼梯踏步',240);
 sample('通风孔梯间水磨石踏步',96);
-// 公开版湖岸轴距较短，东厅前两跨各少一列。两版分别反读并核对，不以一次采样替代预期数量。
-sample('首层食堂四座餐桌与凳',privateNames?51:45);
-sample('南岸洗碗槽排水口',privateNames?11:10);
+// 旧精简版湖岸轴距较短。新公开版沿用完整平面，不能用照片数量推断几何。
+sample('首层食堂四座餐桌与凳',detailed?51:45);
+sample('南岸洗碗槽排水口',detailed?11:10);
 sample('中央连廊西侧梯踏步',120,-2.8);
+if(index.has('高一二楼廊口齐平休息板')||read(path.join(root,'src/manifest.json')).scripts.includes('ui/plan-tools.js')){
+  const y=sample('高一二楼廊口齐平休息板',1)[0].hi[1];
+  near(y,6.2);
+  const run=sample('高一二楼至平台实体踏步',16).sort(order).reverse();
+  run.forEach((t,i)=>near(t.hi[1],y-2.8*(i+1)/17));
+  const deck=sample('卫星轮廓平台连续屋面',1)[0];
+  near(deck.hi[1],3.4);near(run.at(-1).hi[1]-deck.hi[1],2.8/17);
+  const back=sample('高一平台后沿连接细阶踏步',6).sort(order);
+  near(back.at(-1).hi[1],deck.hi[1]);
+  tops.junior={landing:y,roof:deck.hi[1],steps:run.map(t=>t.hi[1]),rear:back.map(t=>t.hi[1])};
+}
 for(const s of ['上','下'])sample('内院东端'+s+'半跑实体踏步',66,-2.8);
 const cloth=sample('内院走廊红色励志横幅',10,-2.8);
 tops.cloth=cloth.map(o=>[o.size[0],o.size[1],...o.center]);
@@ -94,15 +109,44 @@ for(const w of '潮阳实验学校'){
  tops.lettering.push(g.center);
 }
 for(let i=1;i<tops.lettering.length;i++)assert(tops.lettering[i][2]>tops.lettering[i-1][2]);
-const corner=sample('小路转角直下操场踏步',27).sort(order);
+// 退役构件须在导出文件中消失，入口坡率由三段板的实际顶点独立读回。
+for(const name of ['风雨操场至天井下行梯','风雨操场至天井下行梯防滑带','天井下行梯扶手',
+  '小路栏杆竖管','入口金属护栏横管','转角短栏杆','转角短扶手'])sample(name,0);
+sample('校门侧外梯上段踏步',26);sample('校门侧外梯下段踏步',24);
+sample('校门侧通往前庭的平廊铺装',1);sample('校门侧平廊外缘找坡',1);
+const approach=sample('小学部小路入口踏步',2).sort(order);
+near(approach[0].hi[1],-.03);near(approach[1].hi[1],.14);
+const profileBoards=['两级下方入口坡面','低廊门内接坡','低廊连续缓坡','小路转角平台'].map(n=>sample(n,1)[0]);
+const grades=profileBoards.map(b=>b.high);
+for(let i=0;i<3;i++)for(const axis of [0,1])near(profileBoards[i].low[axis],grades[i+1][axis]);
+near(grades[0][1],-.2);near(grades[3][1],-1.52);
+tops.passage={steps:approach.map(b=>b.hi[1]),grades,angles:[]};
+for(let i=0;i<3;i++){
+  const [x,y]=grades[i],[x1,y1]=grades[i+1];
+  const a=Math.atan2(y-y1,x-x1)*180/Math.PI;near(a,i<2?10:.54919,.002);
+  tops.passage.angles.push(round(a));
+}
+const corner=sample('小路转角直下操场踏步',26).sort(order);
 for(let i=0;i<corner.length;i++){
- const e=corner[i];near(e.hi[1],-4.945+(i+1)*3.425/27);near(e.center[2],46.61);
- near(e.size[2],3.38);near(e.size[0],i?.269:.46);
+ const e=corner[i];near(e.hi[1],-4.945+(i+1)*3.425/26);near(e.center[2],46.69);
+ near(e.size[2],3.912);near(e.size[0],i?.296:.46);
 }
 sample('小路直梯白色斜栏板',2);const coping=sample('转角斜栏板浅色压顶',2).sort((a,b)=>a.center[2]-b.center[2]);
 tops.spur={high:[corner.at(-1).hi[0],corner.at(-1).hi[1],corner.at(-1).center[2]],foot:[corner[0].lo[0],-4.945,corner[0].center[2]],lastTreadTop:corner[0].hi[1],clear:round(coping[1].lo[2]-coping[0].hi[2]),full:round(coping[1].hi[2]-coping[0].lo[2])};
-near(tops.spur.clear,3.188);near(tops.spur.full,3.572);near(corner[0].lo[0],-112.014);near(corner.at(-1).hi[0],-104.56);
-sample('直梯前架空折梁方柱',3);
+near(tops.spur.clear,3.72);near(tops.spur.full,4.104);near(corner[0].lo[0],-112.014);near(corner.at(-1).hi[0],-104.154);
+// 两侧扶手、支杆的实体投影必须全部在压顶外缘以内，且不进入 3.72 m 通行带。
+for(const [key,total]of [['直梯两侧平台扶手',2],['直梯两侧随坡扶手',2],['直梯两侧扶手支杆',18]]){
+ const members=sample(key,total);
+ for(const part of members){
+   const side=part.center[2]<46.69?0:1;
+   assert(part.lo[2]>=coping[side].lo[2]&&part.hi[2]<=coping[side].hi[2],key+' 越出压顶');
+   assert(part.hi[2]<44.83||part.lo[2]>48.55,key+' 侵占通道');
+ }
+ assert.equal(members.filter(b=>b.center[2]<46.69).length,total/2);
+}
+const supports=sample('直梯前架空折梁方柱',3);
+for(const rail of sample('直梯两侧随坡扶手',2))for(const post of supports)
+ assert(rail.hi[0]<post.lo[0]||rail.lo[0]>post.hi[0]||rail.hi[2]<post.lo[2]||rail.lo[2]>post.hi[2]);
 sample('体育馆广场宽阶',8);
 sample('校门至体育馆和红跑道连续铺地',1);
 const short=sample('馆右下行短坡铺装',1,7.3-90)[0];

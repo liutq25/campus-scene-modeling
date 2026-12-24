@@ -9,7 +9,7 @@ scene.traverse(o=>{
  if(!o.isMesh||o.userData.renderBatch)return;
  for(const p of o.userData.parts||[o])if(names.includes(p.name))totals[p.name]=(totals[p.name]||0)+1;
 });
-assert.deepEqual(names.map(k=>totals[k]),[35,70,12,12,12,6,1,11]);
+assert.deepEqual(names.map(k=>totals[k]),[35,70,12,12,12,2,1,11]);
 // 只按真实网格读取窗洞边框、贴墙细柱、跑道侧牌面。不能让对得上的窗角落在柱子背后。
 const structural=['贴墙窄窗间柱','西道贴砖边柱','近墙红褐窗框','近墙灰色窗框','东侧直道近柱红牌','直道红牌浅色圆标','直道圆标深色内带','直道牌面浅字色带'];
 const result=Object.fromEntries(structural.map(s=>[s,[]])),m=new T.Matrix4();
@@ -145,7 +145,7 @@ assert(!Object.keys(ends).some(k=>/^小学部南梯(落地段|小场转向平台
 assert(Math.abs(links.routes.south.at(-1).y-.06)<.001);
 assert.equal(links.routes.south.at(-1).x,links.routes.southDoor[0].x);
 assert.equal(links.routes.southDoor.length,2);
-assert.equal(W.group.userData.route.spur.count,27);
+assert.equal(W.group.userData.route.spur.count,26);
 for(const x of [-51.93,-51,-50.07]){
  const body=world.createBody(vec(x,G.hall.mezzanineY,44.31));
  for(let j=0;j<58;j++)world.move(body,0,-.04,.01);
@@ -174,19 +174,19 @@ function travel(label,points,levels){
 assert.equal(H.tracks.length,2);assert.equal(G.primary.surface,-4.92);
 assert.equal(W.route.at(-1).y,G.primary.surface+3.4);
 assert(Math.abs(W.route.at(-1).x+122.413)<.002);
-travel('弯道至小学部二楼',[vec(-38,.14,G.schoolPath.z),...W.route],6);
-travel('弯道经直梯到小场',W.direct,33);
+travel('弯道至小学部二楼',[vec(-38,.14,G.schoolPath.z),...W.route],2);
+travel('弯道经直梯到小场',W.direct,28);
 // 两条偏移线起步点设在真正直梯的顶级前沿，避免从二楼转角的门垛里出发。
 const corner=W.group.userData.route.spur;
-for(const offset of [-.66,.66]){
+for(const offset of [-1.45,-.66,.66,1.45]){
  const z=corner.z+offset;
- travel('小路直梯偏移 '+offset,[vec(corner.topX+.72,corner.top,z),vec(corner.footX-.74,corner.bottom,z)],27);
+ travel('小路直梯偏移 '+offset,[vec(corner.topX+.72,corner.top,z),vec(corner.footX-.74,corner.bottom,z)],26);
 }
 travel('转角直梯下方横向穿行',[vec(-103.14,G.primary.paving,44.18),vec(-103.14,G.primary.paving,48.1)],0);
 travel('篮球区实际转向路线',[W.starts['wind-court'][0],vec(-81.59,.06,22.5),vec(-72,.06,22.5),vec(-72,.06,-84.5)],0);
-for(const off of [-1.18,1.18])travel('沿墙 '+off,W.route.slice(0,7).map(q=>q.clone().add(vec(0,0,off))),6);
+for(const off of [-1.18,1.18])travel('沿墙 '+off,W.route.slice(0,7).map(q=>q.clone().add(vec(0,0,off))),2);
 for(const x of [-82,-71])travel('桥下 '+x,[vec(x,-5.4,-95),vec(x,-5.4,49)],0);
-for(const [k,n]of Object.entries({north:80,south:52,northDoor:28,southDoor:0,gate:50,hall:0,apron:0,ramp:0}))
+for(const [k,n]of Object.entries({north:80,south:52,northDoor:28,southDoor:0,gate:50,lobby:50,hall:0,apron:0,ramp:0}))
  travel(k,links.routes[k],n);
 for(const [i,[,,line,w]]of H.tracks.entries())for(let k=0;k<5;k++){
  const x=line+(k+.5)*w;travel((i?'东':'西')+(k+1),[vec(x,.06,-96),vec(x,.06,28)],0);
@@ -202,5 +202,5 @@ for(const z of H.courts){
 }
 // 沿墙窄边道正反各走一遍，防止低处柱脚把红窗到灰窗的直路堵死。
 travel('红窗至灰窗边道',[vec(-94.88,.06,-61.68),vec(-94.88,.06,-81.52)],0);
-assert.equal(routes.length,35);assert.equal(stops,12);
+assert.equal(routes.length,38);assert.equal(stops,12);
 console.log('风雨操场和小路',routes.length,'组往返',stops,'处架座',routes.reduce((a,v)=>a+v.ticks,0),'步行更新。');

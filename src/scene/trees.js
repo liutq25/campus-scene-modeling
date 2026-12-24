@@ -2,40 +2,43 @@
    树木（实例化）
    ========================================================== */
 const treeList = [
-  // 跑道北侧 / 圆形广场周边（加大树冠，接近照片中的大树）
-  [-70, -80, 1.22], [-50, -80, 1.15], [-30, -79, 1.00],
-  // 树木靠台阶侧边布置，让出东侧彩色通行台阶的净空。
-  [-8, -78, 1.20], [58, -70, 1.10],
-  [-30, -96, 1.05], [20, -96, 1.10], [-40, -112, 1.05],
-  // 西侧绿色球场与道路
-  [-114, -68, 1.05], [-114, 68, 1.05],
-  [-118, -75, 1.10], [-118, 72, 1.05],
-  // 东侧
-  [70, -48, 1.10], [73, -22, 1.05], [70, 25, 1.10],
-  [73, -45, 1.05], [100, -115, 1.05],
-  // 南侧
-  [-96, 80, 1.05],
-  // 建筑与城市周边
-  [-146.85, -37.32, 1.23, CAMPUS_PLAN.primary.paving], [-150, 76, 1.10], [-182, -6, 1.05],
-  [-120, 132, 1.05], [120, 94, 1.05],
-  [-90, 160, 1.05], [0, 191, 1.05], [133, 141, 1.05],
-  // 补充层次
-  [-30, -112, 1.05], [46, -112, 1.05], [-140, 48, 1.05],
-  [-156, 104, 1.05], [84, 98, 1.05],
-  [70, -66, 1.00], [106, -122, 1.05], [-64, 114, 1.15],
-  [-186, -8, 1.05], [-166, 122, 1.05],
-  // 高三教学楼前的大树
-  [-72, 118, 1.20], [80, 110, 1.10],
-  // 北侧抬高喷泉平台上的树
-  [-32, -113, 1.10], [25, -113, 1.10], [-35, -88, 1.05],
-  [30, -88, 1.05], [10, -86, 1.00], [48, -110, 1.05],
+  // 北端西侧一列树荫与平台前两株大树，留开屋顶外梯及跑道。
+  [-31,-88,1.37],[-21,-91,1.40],[-11,-92,1.31],[-2,-93,1.25],
+  [21,-86,1.55],[29,-83,1.42],[65,-78,1.17],
+  [-101,-81.61,.45],[-103,-54.3,.35],[-102,-53.08,.40],[-108.6,49.71,.245,CAMPUS_PLAN.primary.paving],
+  [65,-48,1.08],[65,-22,1.39],[64,21,1.26],[67,-50,1.18],
+  [-40,84,1.14],[-34,89,1.18],[-54.6,91.2,1.40],[-54.4,118.6,1.44],
+  [-146.85,-37.32,1.23,CAMPUS_PLAN.primary.paving],[-150,76,1.05],[-161,-4,1.05],[-120,136,1.05],
+  [64,98,1.17],[-103,160,1.25],[56,141,1.05],[-140,43,1.05,CAMPUS_PLAN.primary.paving],
+  [-156,104,1.05],[82,96,1.19],[-186,-8,1.05],[-166,122,1.05],
+  [55,111,1.26],[54,124,1.18],[56,149,1.13],[54,172,1.2],
+  [-58.45,93.15,1.63,-5.28],[-58.61,115.36,1.78,-5.28],
   ...[-236,-230,-224,-219].map((x,i)=>[x,-76.18-.83*i,1.16+.14*(i%2)]),
   ...[[-201,-78.37,1.11],[-195,-78.3,1.34],[-188.6,-80.07,1.21],[-182.37,-86.34,1.1],[-174.54,-86.71,1.39]],
+  ...[-114,-120,-126,-132,-138].map((z,i)=>[-131.31+.13*(z+125),z,.875+i*.054]),
+
   // 8 号片球门轴右侧为连续乔木带，左侧透过棕榈仍可看到贴墙球架。
   ...[[16.91,16.25,1.01],[22.61,22.44,1.39],[16.9,40.46,1.24],[-19.68,16.14,.99],
       ...[41.91,45.86,49.86,53.94,57.84,62.14,65.91,69.91].map((v,i)=>[15.75+i%2*1.45,v,1.17+.144*Math.cos(i)])]
     .map(([u,v,s])=>[...PRIMARY_APPROACH.world(u,v),s,PRIMARY_APPROACH.grade(v)]),
-].filter(([x,z])=>!(x>=-90&&x<=70&&z>=-120&&z<=-82)&&!(x> -97&&x< -55&&z>51));
+  ...Array.from({length:14},(_,i)=>[52+Math.cos(i)*3,207+i*4.5,1.33+.21*Math.cos(i)]),
+  ...Array.from({length:22},(_,i)=>[29+Math.sin(i*.83)*5,283+i*5,1.41+.42*Math.cos(i*2.1)]),
+  ...Array.from({length:18},(_,i)=>[-47+5.4*i,206+Math.sin(i)*1.5,1.22+.29*Math.cos(i*4.98)]),
+  ...Array.from({length:15},(_,i)=>[-61.78,219+i*8.6,1.20+.21*Math.cos(i),-5.28]),
+  ...[-162,-137,-123].map((z,i)=>[-61.45,z,1.23+.13*Math.sin(i*3.66),-5.28]),
+  // 临街外挑檐与端楼沿街道略有转角，树池退到人行道外沿。天井和门廊前留空。
+  ...[70.8,81.9,126.8,131.8,150,157,166.5,176,187.4,197,207].map((z,i)=>[-64.22,z,.91+.13*Math.sin(i*2.61),-5.28]),
+  ...[61,71,81,95,101,138,151,159,167,175].map(z=>[-93.6,z,1.03,-5.28]),
+  ...Array.from({length:20},(_,i)=>[-98.2-i*8.15,-172+i*.45,1.04+.21*Math.cos(i*.91)]),
+  ...Array.from({length:16},(_,i)=>[-93.5,-138-i*8.55,1.24+.18*Math.cos(i*.51),-5.28]),
+  ...Array.from({length:13},(_,i)=>[-61.78,-186-i*8.6,1.23+.22*Math.cos(i*.71),-5.28]),
+  ...Array.from({length:12},(_,i)=>[-93.56,199+i*8.34,1.15+.29*Math.cos(i*.37),-5.28]),
+  ...Array.from({length:13},(_,i)=>[-167-i*7.14,120.86-i*.63,1.04+.11*Math.sin(i)]),
+  ...Array.from({length:18},(_,i)=>[57.8+3.64*Math.sin(i*.41),238+i*6,1.31+.26*Math.cos(i)]),
+  ...Array.from({length:18},(_,i)=>[11+4.94*Math.sin(i*.41),285+i*6,1.26+.36*Math.cos(i*2.9)]),
+  ...Array.from({length:20},(_,i)=>[-4+4.54*Math.cos(i*.89),289+i*6,1.74+.33*Math.sin(i*2.9)]),
+  ...Array.from({length:14},(_,i)=>[120+2*Math.cos(i*.69),346+i*4.6,1.29+.29*Math.cos(i*.75)])
+];
 
 {
   const n = treeList.length;
@@ -58,7 +61,7 @@ const treeList = [
   const canopyMat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: foliageTex });
   const canopyLayers = [];
   for (let l = 0; l < 5; l++) canopyLayers.push(new THREE.InstancedMesh(canopyGeo, canopyMat, n));
-  const palette = [0x3f6b2f, 0x4a7a38, 0x355c27, 0x568741, 0x2f5223, 0x4f7c3a];
+  const palette = [0x507d37, 0x56893e, 0x466b31, 0x659249, 0x3c6e33, 0x558349];
   const dummy = new THREE.Object3D();
   const col = new THREE.Color();
   const blobOffsets = [
@@ -68,11 +71,15 @@ const treeList = [
     [0.25, 5.9, 0.95, 0.72, 0.66, 0.72],
     [-0.35, 6.2, -0.70, 0.68, 0.62, 0.68]
   ];
+  let treeSeed=19461;
+  const branchRand=()=>{treeSeed=(Math.imul(treeSeed,1664525)+1013904223)>>>0;return treeSeed/4294967296;};
   for (let i = 0; i < n; i++) {
     const [x, z, baseS] = treeList[i];
     const s = baseS * 1.06;
-    const baseY = treeList[i][3]??(PRIMARY_APPROACH.inside(x,z)?PRIMARY_APPROACH.grade(PRIMARY_APPROACH.local(x,z)[1]):(x > -48 && x < 70 && z > -120 && z < -82) ? 2.6 : 0);
-    const ry = Math.random() * Math.PI * 2;
+    const baseY = PRIMARY_APPROACH.inside(x,z)?PRIMARY_APPROACH.grade(PRIMARY_APPROACH.local(x,z)[1]):(treeList[i][3]||0);
+    const ry = branchRand() * Math.PI * 2;
+    const gateTree=baseY<0&&x> -59&&x< -58;
+    const broad=gateTree?1.42:baseY<0?(x< -63&&x> -65?1.04:1.26):1.12;
     // 树干
     dummy.position.set(x, baseY + 1.5 * s, z);
     dummy.rotation.set(0, ry, 0);
@@ -88,16 +95,16 @@ const treeList = [
       branches.setMatrixAt(i * 2 + b, dummy.matrix);
     }
     // 多团树冠
-    col.setHex(palette[i % palette.length]);
+    col.setHex(gateTree?(z<105?0x457333:0x305636):palette[i % palette.length]);
     for (let l = 0; l < 5; l++) {
       const o = blobOffsets[l];
-      const jx = (Math.random() - 0.5) * 0.35;
-      const jz = (Math.random() - 0.5) * 0.35;
-      const jy = (Math.random() - 0.5) * 0.30;
-      const js = 0.9 + Math.random() * 0.2;
-      dummy.position.set(x + (o[0] + jx) * s, baseY + (o[1] + jy) * s, z + (o[2] + jz) * s);
+      const jx = (branchRand() - 0.5) * 0.35;
+      const jz = (branchRand() - 0.5) * 0.35;
+      const jy = (branchRand() - 0.5) * 0.30;
+      const js = 0.9 + branchRand() * 0.2;
+      dummy.position.set(x + (o[0] + jx) * s, baseY + (o[1] + jy) * s-(gateTree?.96:0), z + (o[2] + jz) * s);
       dummy.rotation.set(0, ry + l * 1.3, 0);
-      dummy.scale.set(o[3] * s * js, o[4] * s * js, o[5] * s * js);
+      dummy.scale.set(o[3]*s*js*broad, o[4]*s*js*.91, o[5]*s*js*broad);
       dummy.updateMatrix();
       canopyLayers[l].setMatrixAt(i, dummy.matrix);
       col.offsetHSL((Math.random() - 0.5) * 0.015, 0.02, (Math.random() - 0.5) * 0.05);
@@ -127,7 +134,7 @@ const treeList = [
   );
   for (let i = 0; i < n; i++) {
     const [x, z, s] = treeList[i];
-    const baseY = treeList[i][3]??(PRIMARY_APPROACH.inside(x,z)?PRIMARY_APPROACH.grade(PRIMARY_APPROACH.local(x,z)[1]):(x > -48 && x < 70 && z > -120 && z < -82) ? 2.6 : 0);
+    const baseY = PRIMARY_APPROACH.inside(x,z)?PRIMARY_APPROACH.grade(PRIMARY_APPROACH.local(x,z)[1]):(treeList[i][3]||0);
     dummy.position.set(x - 1.0 * s, baseY + 0.012, z - 0.8 * s);
     dummy.rotation.set(0, 0, 0);
     dummy.scale.set(s, 1, s);

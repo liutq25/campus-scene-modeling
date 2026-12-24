@@ -16,6 +16,7 @@ const grassTex = makeTex(256, 256, (g, w, h) => {
     campusGroundGeometry(1400,1400,0,-.06),
     new THREE.MeshLambertMaterial({ map: grassTex })
   );
+  ground.name='校区周边地形';
   scene.add(ground);
 }
 
@@ -36,42 +37,13 @@ const concreteTex = makeTex(256, 256, (g, w, h) => {
     campusGroundGeometry(620,920,-20,-.02),
     new THREE.MeshLambertMaterial({ map: concreteTex })
   );
+  apron.name='沿下穿路开口的操场层地面';
   scene.add(apron);
-}
-
-/* ---------- 道路（西侧与南侧） ---------- */
-{
-  const roadMat = new THREE.MeshLambertMaterial({ color: 0x757a7b });
-  for(const [a,b] of [[CAMPUS_PLAN.primary.south,106]]){
-    const road1=new THREE.Mesh(new THREE.PlaneGeometry(12,b-a),roadMat);
-    road1.rotation.x=-Math.PI/2;road1.position.set(-126,-.015,(a+b)*.5);scene.add(road1);
-  }
-  const road2 = new THREE.Mesh(new THREE.PlaneGeometry(69, 14), roadMat);
-  road2.rotation.x = -Math.PI / 2;
-  road2.position.set(-131.5, -0.015, 100);
-  scene.add(road2);
-  const lineMat = new THREE.MeshBasicMaterial({ color: 0xd8d5c8 });
-  for (let z = 56; z <= 102; z += 12) {
-    if(z+2.5>CAMPUS_PLAN.primary.north&&z-2.5<CAMPUS_PLAN.primary.south)continue;
-    const l = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 5), lineMat);
-    l.rotation.x = -Math.PI / 2;
-    l.position.set(-126, -0.005, z);
-    scene.add(l);
-  }
-  for (let x = -154; x <= -101; x += 14) {
-    const l = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.18), lineMat);
-    l.rotation.x = -Math.PI / 2;
-    l.position.set(x, -0.005, 100);
-    scene.add(l);
-  }
 }
 
 /* ==========================================================
    跑道（南北向）：局部 +X = 北，局部 +Z = 东
    ========================================================== */
-const TRACK = { L: 60, RO: 44, RI: 36.68, lane: 1.22, lanes: 6 };
-const INF = { x0: -66.68, x1: 66.68, z0: -36.68, z1: 36.68 };
-
 function stadiumPts(L, R, seg) {
   const pts = [];
   const h = L / 2;
@@ -90,6 +62,8 @@ function stadiumPts(L, R, seg) {
 }
 
 const trackGroup = new THREE.Group();
+trackGroup.name = '高中部田径场';
+trackGroup.userData.plan = TRACK;
 trackGroup.rotation.y = Math.PI / 2;
 scene.add(trackGroup);
 
@@ -109,22 +83,28 @@ const trackTex = makeTex(256, 256, (g, w, h) => {
 
 /* 红色跑道 */
 {
-  const shape = new THREE.Shape(stadiumPts(TRACK.L, TRACK.RO, 30));
-  shape.holes.push(new THREE.Path(stadiumPts(TRACK.L, TRACK.RI, 30).reverse()));
+  const shape = new THREE.Shape(stadiumPts(TRACK.L, TRACK.RO, 128));
+  shape.holes.push(new THREE.Path(stadiumPts(TRACK.L, TRACK.RI, 128).reverse()));
   const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.12, bevelEnabled: false });
   geo.rotateX(-Math.PI / 2);
   const track = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: trackTex }));
+  track.name = '八道红色塑胶跑道';
   track.position.y = 0.02;
   trackGroup.add(track);
 }
 
 /* 分道线 */
 {
-  const mat = new THREE.LineBasicMaterial({ color: 0xf3f2e8, transparent: true, opacity: 0.88 });
+  // 用有实际宽度的细带，避免靠近时变成单像素粗细。
+  const mat = new THREE.MeshBasicMaterial({ color: 0xf3f2e8 });
   for (let i = 0; i <= TRACK.lanes; i++) {
     const r = TRACK.RI + i * TRACK.lane;
-    const pts = stadiumPts(TRACK.L, r, 46).map(p => new THREE.Vector3(p.x, 0.175, -p.y));
-    trackGroup.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), mat));
+    const shape=new THREE.Shape(stadiumPts(TRACK.L,r+.025,128));
+    shape.holes.push(new THREE.Path(stadiumPts(TRACK.L,r-.025,128).reverse()));
+    const stripe=new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI/2),mat);
+    stripe.name='田径场分道线';
+    stripe.position.y=.151;
+    trackGroup.add(stripe);
   }
   // 终点线位于东侧直道（照片1拍摄处附近）
   const finish = new THREE.Mesh(
@@ -132,237 +112,228 @@ const trackTex = makeTex(256, 256, (g, w, h) => {
     new THREE.MeshBasicMaterial({ color: 0xf5f4ea })
   );
   finish.rotation.x = -Math.PI / 2;
-  finish.position.set(-12, 0.168, (TRACK.RI + TRACK.RO) / 2);
+  finish.position.set(TRACK.L/2, 0.16, (TRACK.RI + TRACK.RO) / 2);
   trackGroup.add(finish);
   const markMat = new THREE.MeshBasicMaterial({ color: 0xf5f4ea });
   for (let i = 0; i < 4; i++) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 1.1), markMat);
     m.rotation.x = -Math.PI / 2;
-    m.position.set(-16 + i * 1.2, 0.169, TRACK.RI + 1.2);
+    m.position.set(TRACK.L/2-8+i*1.2, 0.169, TRACK.RI + 1.2);
     trackGroup.add(m);
   }
 }
 
-/* 内场：4×4 篮球场 + 北端绿地 */
-const COURT_ROWS = [
-  [46.68, 22.68],
-  [19.68, -4.32],
-  [-7.32, -31.32]
-];
-const COURT_COLS = [
-  [-31, -17],
-  [-15, -1],
-  [1, 15],
-  [17, 31]
-];
-
-const infieldTex = makeTex(2048, 1280, (g, w, h) => {
-  const px = x => (x - INF.x0) / (INF.x1 - INF.x0) * w;
-  const pz = z => (z - INF.z0) / (INF.z1 - INF.z0) * h;
-  const S = w / (INF.x1 - INF.x0);
-  // 北端草坪（自然深浅草色与轻微斑驳，对照 04/05 实拍）
-  for (let i = 0; i < 16; i++) {
-    g.fillStyle = i % 2 ? '#3f7630' : '#477e36';
-    g.fillRect(i * w / 16, 0, w / 16 + 1, h);
-  }
-  for (let i = 0; i < 90; i++) {
-    g.fillStyle = i % 3 === 0 ? 'rgba(42,75,30,0.28)' : 'rgba(104,132,68,0.18)';
-    g.beginPath();
-    g.ellipse(px(46 + Math.random() * 20), Math.random() * h, 18 + Math.random() * 55, 14 + Math.random() * 45, Math.random() * 3, 0, Math.PI * 2);
-    g.fill();
-  }
-  speckle(g, w, h, 3600, 0.11, false);
-  speckle(g, w, h, 1800, 0.07, true);
-
-  // 硅PU球场及南半圆排球/羽毛球活动区（对照 03/06/14/17 四图：南半圆为青绿硅PU地面配蓝色排球/羽毛球场，而非黄泥地）
-  g.fillStyle = '#a83c29';
-  g.fillRect(px(-67), pz(-36.8), px(48.2) - px(-67), pz(36.8) - pz(-36.8));
-  g.fillStyle = '#1f8c90';
-  g.fillRect(px(-66.8), pz(-36.2), px(46.8) - px(-66.8), pz(36.2) - pz(-36.2));
-  // 篮球场列间砖红分隔走道（对照 03 航拍与 06 卫星图）
-  g.fillStyle = '#ad4331';
-  g.fillRect(px(-33.0), pz(-36.2), px(-31.32) - px(-33.0), pz(36.2) - pz(-36.2));
-  g.fillRect(px(-7.32), pz(-36.2), px(-4.32) - px(-7.32), pz(36.2) - pz(-36.2));
-  g.fillRect(px(19.68), pz(-36.2), px(22.68) - px(19.68), pz(36.2) - pz(-36.2));
-  // 真实球场雨后水迹/磨损微变化
-  for (let i = 0; i < 75; i++) {
-    g.fillStyle = i % 2 ? 'rgba(16,95,104,0.22)' : 'rgba(82,168,166,0.14)';
-    g.beginPath();
-    g.ellipse(px(-62 + Math.random() * 106), Math.random() * h, 14 + Math.random() * 44, 10 + Math.random() * 32, Math.random() * 3, 0, Math.PI * 2);
-    g.fill();
-  }
-  speckle(g, w, h, 2200, 0.05, true);
-  speckle(g, w, h, 1800, 0.06, false);
-
-  // 南半圆内的三片蓝色排球/羽毛球场（对照 03/06/14/17）
-  const southCourts = [
-    [-51.5, -36.5, -18, -5],
-    [-51.5, -36.5, 4, 17],
-    [-61.5, -53.5, -9, 9]
-  ];
-  southCourts.forEach(([sx0, sx1, sz0, sz1]) => {
-    g.fillStyle = 'rgba(28,96,192,0.92)';
-    g.fillRect(px(sx0), pz(sz0), px(sx1) - px(sx0), pz(sz1) - pz(sz0));
-    g.strokeStyle = 'rgba(244,248,244,0.90)';
-    g.lineWidth = 2.8;
-    g.strokeRect(px(sx0), pz(sz0), px(sx1) - px(sx0), pz(sz1) - pz(sz0));
-    const smx = (sx0 + sx1) / 2;
-    g.beginPath();
-    g.moveTo(px(smx), pz(sz0)); g.lineTo(px(smx), pz(sz1));
-    g.moveTo(px(smx - 2.5), pz(sz0)); g.lineTo(px(smx - 2.5), pz(sz1));
-    g.moveTo(px(smx + 2.5), pz(sz0)); g.lineTo(px(smx + 2.5), pz(sz1));
-    g.stroke();
-  });
-
-  g.lineWidth = 3.4;
-  g.strokeStyle = 'rgba(244,248,242,0.92)';
-
-  COURT_ROWS.forEach((row, rIdx) => {
-    // 对照 04/05 实拍与 03/17 实拍：紧邻北侧草坪的第一排球场三秒区与中圈为砖红色，中南排球场为宝蓝色
-    g.fillStyle = rIdx === 0 ? 'rgba(182,88,80,0.94)' : 'rgba(29,91,194,0.94)';
-    COURT_COLS.forEach(col => {
-      const x0 = Math.min(row[0], row[1]);
-      const x1 = Math.max(row[0], row[1]);
-      const z0 = Math.min(col[0], col[1]);
-      const z1 = Math.max(col[0], col[1]);
-      const zc = (z0 + z1) / 2;
-      // 边线
-      g.strokeRect(px(x0), pz(z0), px(x1) - px(x0), pz(z1) - pz(z0));
-      // 中线（垂直于长轴 x）
-      g.beginPath();
-      g.moveTo(px((x0 + x1) / 2), pz(z0));
-      g.lineTo(px((x0 + x1) / 2), pz(z1));
-      g.stroke();
-      // 主操场中圈与三秒区按航拍使用蓝色，区别于屋顶球场的红色。
-      g.beginPath();
-      g.arc(px((x0 + x1) / 2), pz(zc), 1.8 * S, 0, Math.PI * 2);
-      g.fill();
-      g.stroke();
-      // 两端三秒区及三分弧线
-      [[x0, 1], [x1, -1]].forEach(side => {
-        const base = side[0];
-        const dir = side[1];
-        const kx = base + dir * 5.8;
-        g.fillRect(px(Math.min(base, kx)), pz(zc - 2.45), Math.abs(px(kx) - px(base)), pz(zc + 2.45) - pz(zc - 2.45));
-        g.strokeRect(px(Math.min(base, kx)), pz(zc - 2.45), Math.abs(px(kx) - px(base)), pz(zc + 2.45) - pz(zc - 2.45));
-        g.beginPath();
-        g.arc(px(kx), pz(zc), 1.8 * S, 0, Math.PI * 2);
-        g.stroke();
-        // 三分线圆弧
-        g.beginPath();
-        g.arc(px(base + dir * 1.575), pz(zc), 6.2 * S, dir > 0 ? -1.22 : Math.PI - 1.22, dir > 0 ? 1.22 : Math.PI + 1.22);
-        g.stroke();
-      });
-    });
-  });
-
-  // 北端绿地分界线
-  g.strokeStyle = 'rgba(244,248,242,0.86)';
-  g.lineWidth = 3.0;
-  const dCross = 35.8;
-  g.beginPath();
-  g.moveTo(px(46.8), pz(-dCross));
-  g.lineTo(px(46.8), pz(dCross));
-  g.stroke();
-});
-
-/* 内场网格 */
+// 1.mp4 00:34.3 旗台前贴跑道内缘的红色排水箅，直线段与弧段等距排孔。
 {
-  const shape = new THREE.Shape(stadiumPts(TRACK.L, TRACK.RI - 0.06, 30));
-  const geo = new THREE.ShapeGeometry(shape);
-  geo.rotateX(-Math.PI / 2);
-  const pos = geo.attributes.position;
-  const uv = geo.attributes.uv;
-  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), z = pos.getZ(i);
-    if (x < minX) minX = x;
-    if (x > maxX) maxX = x;
-    if (z < minZ) minZ = z;
-    if (z > maxZ) maxZ = z;
-  }
-  const w = maxX - minX, d = maxZ - minZ;
-  for (let i = 0; i < pos.count; i++) {
-    uv.setXY(i, (pos.getX(i) - minX) / w, (pos.getZ(i) - minZ) / d);
-  }
-  uv.needsUpdate = true;
-  const infield = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: infieldTex }));
-  infield.position.y = 0.10;
-  trackGroup.add(infield);
+  const radius=TRACK.RI-.16,edgeLength=2*TRACK.L+2*Math.PI*radius;
+  const tex=makeTex(512,96,(g,w,h)=>{
+    g.fillStyle='#942f30';g.fillRect(0,0,w,h);
+    g.fillStyle='#652325';g.fillRect(0,0,4,h);
+    for(let i=0;i<18;i++)for(let j=0;j<2;j++){
+      const x=i*28+13,y=j*42+9;
+      g.fillStyle='#bc5450';g.fillRect(x+1,y+2,11,33);
+      g.fillStyle='#461e22';g.fillRect(x,y,10,31);
+    }
+  },[Math.round(edgeLength/1.02),1]);
+  const points=stadiumPts(TRACK.L,radius,144),verts=[],uv=[],ix=[];
+  let d=0;
+  points.forEach((p,i)=>{
+    if(i)d+=p.distanceTo(points[i-1]);
+    const n=new THREE.Vector2(p.x-THREE.MathUtils.clamp(p.x,-TRACK.L/2,TRACK.L/2),p.y).normalize();
+    for(const s of [-1,1]){
+      verts.push(p.x+s*.14*n.x,.138,-p.y-s*.14*n.y);
+      uv.push(d/edgeLength,(s+1)/2);
+    }
+    if(i){const j=i*2;ix.push(j-2,j-1,j,j,j-1,j+1);}
+  });
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geo.setIndex(ix);geo.computeVertexNormals();
+  const drain=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:tex,side:THREE.DoubleSide}));
+  drain.name='场内环形红色排水箅';drain.userData.noCastShadow=true;trackGroup.add(drain);
 }
 
-/* 内场篮球架（32 个，实例化） */
+/* 两列四联篮球场之间为横向小场，南半圆三片蓝场，北半圆为草坪。 */
+function makeInfieldTexture(photo=0){
+  // 04、05 是旧涂装。只在用户打开该照片时生成较小的贴图，场线沿用同一米制平面。
+  const early=photo===4,old=early||photo===5;
+  return makeTex(old?1024:1536,old?2304:3456,(g,w,h)=>{
+  const width=TRACK.RI*2,depth=TRACK.L+width;
+  g.save();
+  g.translate(w/2,h/2);g.scale(w/width,h/depth);
+  const surface=early?'#268fa1':photo===5?'#178d72':'#22a97d',walk=early?surface:photo===5?'#8d3e40':'#c23344';
+  g.fillStyle=surface;g.fillRect(-width/2,-depth/2,width,depth);
+  g.fillStyle=early?'#93a73d':old?'#536e31':'#80774c';g.fillRect(-35,-depth/2,70,depth/2-45);
+  for(let i=0;i<350;i++){
+    const r=1+Math.random()*4;
+    g.fillStyle=i%2?'rgba(27,65,29,.070)':'rgba(175,171,100,.072)';
+    g.beginPath();g.ellipse(Math.random()*70-35,-46-r-Math.random()*33,r*1.7,r,0,0,Math.PI*2);g.fill();
+  }
+  // 草坪内依照俯视图保留一条窄的横向跑道和两端沙坑。
+  if(!old){
+    g.fillStyle='#94735a';g.fillRect(-30,-54.9,60,1.55);
+    g.fillStyle='#c4af83';for(const x of [-30,24])g.fillRect(x,-55.8,6,3.25);
+  }
+  g.fillStyle=walk;g.fillRect(-35,-45,70,90);
+  for(const [a,b] of COURT_ROWS) for(const [x0,x1] of COURT_COLS){
+    const x=(x0+x1)/2,z=-(a+b)/2;
+    g.fillStyle=surface;g.fillRect(x0-.4,z-14.55,x1-x0+.8,29.1);
+    paintBasketCourt(g,x,z,x1-x0,a-b,early?'#c55961':'#12649c');
+  }
+  const C=FIELD_PLAN.cross;
+  g.save();g.translate(C.x,C.z);
+  g.fillStyle=old?surface:'#28ab7e';g.fillRect(-C.width/2,-C.depth/2,C.width,C.depth);
+  const hx=early?29.4:C.width/2-5.2,hz=early?10.75:C.depth/2-.65;
+  g.strokeStyle='#e0dfcb';g.lineWidth=.10;
+  g.strokeRect(-hx,-hz,hx*2,hz*2);
+  for(const s of [-1,1]){g.beginPath();g.moveTo(0,s*3);g.lineTo(0,s*hz);g.stroke();}
+  g.beginPath();g.arc(0,0,3,0,Math.PI*2);g.stroke();
+  // 中圆内为单独的场徽平面。场线不穿过校名。
+  for(const s of [-1,1]){
+    g.save();g.scale(s,1);g.translate(-hx,0);
+    g.beginPath();g.arc(0,0,7.6,-Math.PI/2,Math.PI/2);g.stroke();
+    g.fillStyle='#e0dfcb';g.fillRect(5.95,-.10,.2,.2);
+    g.restore();
+  }
+  g.restore();
+  FIELD_PLAN.volleyball.forEach(([x,z])=>{
+    g.fillStyle='#2d68ad';g.fillRect(x-9,z-4.5,18,9);
+    g.strokeStyle='#dfebec';g.lineWidth=.085;g.strokeRect(x-9,z-4.5,18,9);
+    for(const dx of [-3,0,3]){g.beginPath();g.moveTo(x+dx,z-4.5);g.lineTo(x+dx,z+4.5);g.stroke();}
+  });
+  g.restore();
+  // 南侧实景有少量褪色和修补斑，保留新面层清楚的分界。
+  let seed=937;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  for(let i=0;i<440;i++){
+    const x=rnd()*w,y=rnd()*h,r=15+50*rnd();
+    const mark=g.createRadialGradient(x,y,0,x,y,r);
+    mark.addColorStop(0,i%2?'rgba(242,212,160,.128)':'rgba(29,42,29,.09)');
+    mark.addColorStop(1,i%2?'rgba(242,212,160,0)':'rgba(29,42,29,0)');
+    g.fillStyle=mark;g.fillRect(x-r,y-r,r*2,r*2);
+  }
+  speckle(g,w,h,old?10800:24000,.095,true);speckle(g,w,h,old?10800:24000,.10,false);
+  });
+}
+const infieldTex=makeInfieldTexture();
 {
-  const defs = [];
-  COURT_ROWS.forEach(row => {
-    const x0 = Math.min(row[0], row[1]);
-    const x1 = Math.max(row[0], row[1]);
-    COURT_COLS.forEach(col => {
-      const zc = (col[0] + col[1]) / 2;
-      defs.push({ xb: x0, z: zc, dir: 1 });
-      defs.push({ xb: x1, z: zc, dir: -1 });
-    });
+  const geo=new THREE.ShapeGeometry(new THREE.Shape(stadiumPts(TRACK.L,TRACK.RI,128)));
+  geo.rotateX(-Math.PI/2);
+  const pos=geo.attributes.position,uv=geo.attributes.uv;
+  // trackGroup 的平面坐标映到世界 X = localZ，Z = -localX。
+  for(let i=0;i<pos.count;i++)uv.setXY(i,.5+pos.getZ(i)/(2*TRACK.RI),.5+pos.getX(i)/(TRACK.L+2*TRACK.RI));
+  const field=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:infieldTex}));
+  field.name='田径场八片篮球场与横向小球场';
+  field.userData.noBatch=true;field.position.y=.10;trackGroup.add(field);
+  const badge=makeTex(480,480,(g,w,h)=>{
+    g.translate(w/2,h/2);g.rotate(Math.PI);g.scale(80,80);
+    g.strokeStyle='#faf4e6';g.lineWidth=.043;
+    g.beginPath();g.moveTo(-1.04,-.67);g.bezierCurveTo(-2.96,-.13,-1.54,.99,-.72,.66);
+    g.bezierCurveTo(-.09,1.41,2.69,.85,1.79,.36);g.bezierCurveTo(1.38,.11,.86,.26,.68,.49);g.stroke();
+    g.fillStyle='#cc3347';g.beginPath();g.arc(0,-.57,1.08,0,Math.PI*2);g.fill();g.stroke();
+    g.scale(.025,.025);g.fillStyle='#f6f6e8';g.textAlign='center';g.font='bold 14px Arial,sans-serif';
+    g.fillText('CHAOYANGSHIXIAO',0,61,123);
+    g.font='bold 14px Microsoft YaHei,sans-serif';g.fillText('汕头市潮阳实验学校',0,77,130);
   });
-  const n = defs.length;
-  const poleGeo = new THREE.BoxGeometry(0.20, 3.35, 0.20);
-  const armGeo = new THREE.BoxGeometry(2.05, 0.16, 0.18);
-  const boardGeo = new THREE.BoxGeometry(0.045, 1.05, 1.80);
-  const frameGeo = new THREE.BoxGeometry(0.065, 1.10, 1.86);
-  const padGeo = new THREE.BoxGeometry(0.34, 1.35, 0.34);
-  const rimGeo = new THREE.TorusGeometry(0.23, 0.025, 6, 12);
-  rimGeo.rotateX(-Math.PI / 2);
-  const netGeo = new THREE.CylinderGeometry(0.22, 0.13, 0.4, 8, 1, true);
-  const backboardTex = makeTex(256, 160, (g, w, h) => {
-    g.fillStyle = 'rgba(188,214,224,0.34)';
-    g.fillRect(0, 0, w, h);
-    g.strokeStyle = '#f3f6f4';
-    g.lineWidth = 10;
-    g.strokeRect(5, 5, w - 10, h - 10);
-    g.lineWidth = 7;
-    g.strokeRect(w * 0.34, h * 0.46, w * 0.32, h * 0.38);
+  const print=filmSurface('emblem',badge);
+  print.transparent=true;print.depthWrite=false;print.polygonOffset=true;print.polygonOffsetFactor=-1;
+  const emblem=new THREE.Mesh(new THREE.PlaneGeometry(6,6).rotateX(-Math.PI/2).rotateY(Math.PI),print);
+  emblem.name='中央横向小场地面场徽';emblem.position.set(-FIELD_PLAN.cross.z,.113,FIELD_PLAN.cross.x);
+  emblem.userData.noBatch=true;trackGroup.add(emblem);
+}
+
+/* 活动区器材均按米定位，避免场线转向之后球网还停在老坐标。 */
+{
+  const fittings=new THREE.Group();fittings.name='主场小球门和蓝场球网';scene.add(fittings);
+  const white=new THREE.MeshLambertMaterial({color:0xefeee5}),blue=new THREE.MeshLambertMaterial({color:0x326589});
+  const net=makeTex(64,64,(g,w,h)=>{
+    g.strokeStyle='rgba(234,242,234,.75)';g.lineWidth=1.3;
+    for(let i=0;i<64;i+=8){g.beginPath();g.moveTo(i,0);g.lineTo(i,h);g.moveTo(0,i);g.lineTo(w,i);g.stroke();}
+  },[10,1]);
+  const meshMat=new THREE.MeshLambertMaterial({map:net,transparent:true,depthWrite:false,side:THREE.DoubleSide});
+  for(const [x,z] of FIELD_PLAN.volleyball){
+    for(const s of [-1,1])campusBox(fittings,'排球网蓝柱',x,1.35,z+s*5,.085,2.5,.085,blue);
+    campusBox(fittings,'排球网白色包边',x,2.47,z,.05,.08,10,white);
+    const panel=new THREE.Mesh(new THREE.PlaneGeometry(10,1),meshMat);panel.rotation.y=Math.PI/2;
+    panel.position.set(x,1.96,z);panel.name='排球网';fittings.add(panel);
+  }
+  batchStaticBoxes(fittings);
+  // 1.jpg 中央小场右侧能看到薄白门框和向后收斜的网兜。
+  const goals=new THREE.Group();goals.name='早期照片中的白色小球门';goals.visible=false;
+  goals.userData.comparisonOnly=true;scene.add(goals);
+  const meshMap=net.clone();meshMap.repeat.set(3,2);
+  const meshSide=new THREE.MeshLambertMaterial({map:meshMap,alphaTest:.20,side:THREE.DoubleSide});
+  for(const s of [-1,1]){
+    const x=s*29.4,z=FIELD_PLAN.cross.z;
+    for(const d of [-1,1]){
+      const side=z+1.5*d;
+      campusBeam(goals,'小场球门立柱',[x,.11,side],[x,2.12,side],.072,white);
+      campusBeam(goals,'小场球门底杆',[x,.15,side],[x+.99*s,.15,side],.058,white);
+      campusBeam(goals,'小场球门斜撑',[x+.50*s,2.12,side],[x+.99*s,.15,side],.05,white);
+      campusBeam(goals,'小场球门顶撑',[x,2.12,side],[x+.50*s,2.12,side],.051,white);
+    }
+    for(const [u,y] of [[0,2.12],[.50,2.12],[.99,.15]])
+      campusBeam(goals,'小场球门横梁',[x+u*s,y,z-1.5],[x+u*s,y,z+1.5],.068,white);
+    const rear=new THREE.Mesh(new THREE.PlaneGeometry(2.04,3),meshSide);
+    rear.name='小球门后斜网';rear.rotation.order='ZXY';rear.rotation.x=-Math.PI/2;
+    rear.rotation.z=-s*Math.atan2(1.97,.49);rear.position.set(x+.745*s,1.135,z);goals.add(rear);
+  }
+}
+
+// 有厚度的篮板与白色中框。篮网使用菱形网眼，浏览器与 GLB 均不依赖 wireframe。
+function basketNet(){
+  const map=makeTex(256,96,(c,w,h)=>{
+    c.clearRect(0,0,w,h);c.strokeStyle='#f9f8e8';c.lineWidth=2.2;
+    for(let i=-8;i<=24;i++){
+      c.beginPath();c.moveTo(i*16,0);c.lineTo(i*16+64,h);
+      c.moveTo(i*16,0);c.lineTo(i*16-64,h);c.stroke();
+    }
+    c.fillStyle='#f5f4e8';c.fillRect(0,0,w,3);
   });
-  const poleMesh = new THREE.InstancedMesh(poleGeo, new THREE.MeshLambertMaterial({ color: 0x1e80c8 }), n);
-  const armMesh = new THREE.InstancedMesh(armGeo, new THREE.MeshLambertMaterial({ color: 0x2488d2 }), n);
-  const frameMesh = new THREE.InstancedMesh(frameGeo, new THREE.MeshLambertMaterial({ color: 0xe8edea, wireframe: true }), n);
-  const boardMesh = new THREE.InstancedMesh(boardGeo, new THREE.MeshLambertMaterial({ map: backboardTex, transparent: true, opacity: 0.82, depthWrite: false }), n);
-  const padMesh = new THREE.InstancedMesh(padGeo, new THREE.MeshLambertMaterial({ color: 0x186bb0 }), n);
-  const rimMesh = new THREE.InstancedMesh(rimGeo, new THREE.MeshLambertMaterial({ color: 0xd05828 }), n);
-  const netMesh = new THREE.InstancedMesh(
-    netGeo,
-    new THREE.MeshBasicMaterial({ color: 0xf2f2e8, wireframe: true, transparent: true, opacity: 0.55 }),
-    n
-  );
-  const dummy = new THREE.Object3D();
-  defs.forEach((d, i) => {
-    dummy.position.set(d.xb - d.dir * 0.7, 1.7, d.z);
-    dummy.rotation.set(0, 0, 0);
-    dummy.updateMatrix();
-    poleMesh.setMatrixAt(i, dummy.matrix);
-    dummy.position.set(d.xb - d.dir * 0.7, 0.43, d.z);
-    dummy.updateMatrix();
-    padMesh.setMatrixAt(i, dummy.matrix);
-    dummy.position.set(d.xb + d.dir * 0.25, 3.30, d.z);
-    dummy.updateMatrix();
-    armMesh.setMatrixAt(i, dummy.matrix);
-    dummy.position.set(d.xb + d.dir * 1.27, 3.45, d.z);
-    dummy.updateMatrix();
-    frameMesh.setMatrixAt(i, dummy.matrix);
-    dummy.position.set(d.xb + d.dir * 1.30, 3.45, d.z);
-    dummy.updateMatrix();
-    boardMesh.setMatrixAt(i, dummy.matrix);
-    dummy.position.set(d.xb + d.dir * 1.62, 3.05, d.z);
-    dummy.updateMatrix();
-    rimMesh.setMatrixAt(i, dummy.matrix);
-    dummy.position.set(d.xb + d.dir * 1.62, 2.86, d.z);
-    dummy.updateMatrix();
-    netMesh.setMatrixAt(i, dummy.matrix);
-  });
-  [poleMesh, armMesh, frameMesh, boardMesh, padMesh, rimMesh, netMesh].forEach(m => {
-    m.instanceMatrix.needsUpdate = true;
-    trackGroup.add(m);
-  });
-  // 照片 04 北端草坪可见单双杠/肋木架及小型白色球门；南端排球场补白网（对照 14/17）
-  const fitGroup = new THREE.Group(); fitGroup.name = '操场北草坪单双杠与南场排球网'; trackGroup.add(fitGroup);
+  const geo=new THREE.CylinderGeometry(.22,.136,.405,16,1,true);
+  const mat=new THREE.MeshLambertMaterial({map,alphaTest:.32,side:THREE.DoubleSide});
+  return {geo,mat};
+}
+const courtNet=basketNet();
+
+/* 内场篮球架（八片场地，共十六架） */
+{
+  const g=new THREE.Group();g.name='主场十六副篮球架';trackGroup.add(g);
+  const frame=new THREE.MeshLambertMaterial({color:0xf0f2ed});
+  const glass=new THREE.MeshPhongMaterial({color:0xb5d5d5,transparent:true,opacity:.24,depthWrite:false,shininess:76});
+  const tube=new THREE.MeshLambertMaterial({color:0x2188b9});
+  const post=new THREE.MeshLambertMaterial({color:0x177bb3});
+  const netPost=new THREE.MeshLambertMaterial({color:0xb8421e});
+  const ringGeo=new THREE.TorusGeometry(.226,.018,7,24);
+  const box=(name,...a)=>campusBox(g,name,...a);
+  for(const [a,b] of COURT_ROWS)for(const [l,r] of COURT_COLS){
+    const z=(l+r)/2;
+    for(const [base,s] of [[a,-1],[b,1]]){
+      const x=base-s*.70,j=base+s*.03,bx=base+s*1.20;
+      box('主场篮球架蓝色立柱',x,1.445,z,.170,2.69,.18,post);
+      box('主场篮架立柱护套',x,.72,z,.29,1.24,.29,tube);
+      box('主场篮架落地钢座',x,.161,z,.44,.12,.42,post);
+      // 1 号片 00:30 的蓝色斜臂与两根细斜撑，篮板朝场内。
+      campusBeam(g,'主场篮架上挑斜臂',[x,2.71,z],[j,3.34,z],.175,tube);
+      box('主场篮球架横臂',(j+bx)/2,3.34,z,Math.abs(j-bx)+.13,.167,.155,tube);
+      box('主场透明篮板玻璃',bx,3.525,z,.038,1.05,1.80,glass);
+      for(const sign of [-1,1]){
+        box('主场篮板白色横框',bx,3.525+sign*.507,z,.060,.048,1.81,frame);
+        box('主场篮板白色竖框',bx,3.525,z+sign*.881,.060,1.05,.048,frame);
+        box('主场篮板投篮框上沿和下沿',bx+.024*s,3.365+sign*.212,z,.022,.038,.600,frame);
+        box('主场篮板投篮框竖边',bx+.024*s,3.365,z+sign*.281,.022,.452,.038,frame);
+        campusBeam(g,'主场篮板背侧斜撑',[j,3.35,z],[bx-.02*s,4.01,z+sign*.83],.028,tube);
+      }
+      box('主场篮圈连接底座',bx+.085*s,3.133,z,.208,.066,.15,netPost);
+      const rim=new THREE.Mesh(ringGeo,netPost);
+      rim.name='主场橙色篮圈';rim.rotation.x=-Math.PI/2;
+      rim.position.set(base+s*1.575,3.15,z);g.add(rim);
+      const net=new THREE.Mesh(courtNet.geo,courtNet.mat);
+      net.name='主场菱形网眼篮网';net.position.copy(rim.position);net.position.y-=.209;g.add(net);
+    }
+  }
+  batchStaticBoxes(g);
+  // 北端草坪单双杠与小型白色球门
+  const fitGroup = new THREE.Group(); fitGroup.name = '操场北草坪单双杠和球门'; trackGroup.add(fitGroup);
   const barBlue = new THREE.MeshLambertMaterial({ color: 0x2379bd });
   const barYellow = new THREE.MeshLambertMaterial({ color: 0xdca82e });
   const goalWhite = new THREE.MeshLambertMaterial({ color: 0xebeee8 });
@@ -371,27 +342,18 @@ const infieldTex = makeTex(2048, 1280, (g, w, h) => {
     const hBar = idx % 2 === 0 ? 2.25 : 1.75;
     [-1.1, 1.1].forEach(dz => {
       const p = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, hBar, 6), mMat);
-      p.position.set(53.5, hBar / 2 + 0.1, fz + dz); fitGroup.add(p);
+      p.position.set(48.9, hBar / 2 + 0.1, fz + dz); fitGroup.add(p);
     });
     const topB = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 2.26), goalWhite);
-    topB.position.set(53.5, hBar + 0.1, fz); fitGroup.add(topB);
+    topB.position.set(48.9, hBar + 0.1, fz); fitGroup.add(topB);
   });
-  [27, -27].forEach(gz => {
+  [26, -26].forEach(gz => {
     [-1.8, 1.8].forEach(dz => {
       const gp = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.1, 6), goalWhite);
-      gp.position.set(51.0, 1.15, gz + dz); fitGroup.add(gp);
+      gp.position.set(47.2, 1.15, gz + dz); fitGroup.add(gp);
     });
     const gb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 3.68), goalWhite);
-    gb.position.set(51.0, 2.2, gz); fitGroup.add(gb);
-  });
-  // 南半圆排球网（对应 14/17 远景中的排球场白网）
-  [[-44, -11.5], [-44, 10.5]].forEach(([vx, vz]) => {
-    [-6.6, 6.6].forEach(dz => {
-      const vp = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.45, 6), barBlue);
-      vp.position.set(vx, 1.32, vz + dz); fitGroup.add(vp);
-    });
-    const vband = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.10, 13.2), goalWhite);
-    vband.position.set(vx, 2.42, vz); fitGroup.add(vband);
+    gb.position.set(47.2, 2.2, gz); fitGroup.add(gb);
   });
 }
 
@@ -416,19 +378,3 @@ const infieldTex = makeTex(2048, 1280, (g, w, h) => {
   balls.instanceMatrix.needsUpdate = true;
   scene.add(balls);
 }
-
-// 篮网采用实际网眼，供雨棚下和屋面球场共用。
-function basketNet(){
-  const map=makeTex(256,96,(c,w,h)=>{
-    c.clearRect(0,0,w,h);c.strokeStyle='#f9f8e8';c.lineWidth=2.2;
-    for(let i=-8;i<=24;i++){
-      c.beginPath();c.moveTo(i*16,0);c.lineTo(i*16+64,h);
-      c.moveTo(i*16,0);c.lineTo(i*16-64,h);c.stroke();
-    }
-    c.fillStyle='#f5f4e8';c.fillRect(0,0,w,3);
-  });
-  const geo=new THREE.CylinderGeometry(.22,.136,.405,16,1,true);
-  const mat=new THREE.MeshLambertMaterial({map,alphaTest:.32,side:THREE.DoubleSide});
-  return {geo,mat};
-}
-const courtNet=basketNet();

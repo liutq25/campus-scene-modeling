@@ -21,7 +21,7 @@ window.campusPerformance=sceneOptimization.stats;
 let campusFirstFrame=true;
 function loop(time) {
   if(firstPerson && firstPerson.active) firstPerson.tick(time);
-  const lakeLive=campusWaterReflection&&campusWaterReflection.isVisible(camera);
+  const lakeLive=campusWaterReflection&&campusWaterReflection.animateNear(camera);
   if(lakeLive){campusWaterReflection.tick(Number.isFinite(time)?time*0.001:0);}
   if (dirty||lakeLive) {
     const cameraChanged=dirty;

@@ -155,18 +155,18 @@ const netTex = makeTex(128, 128, (g, w, h) => {
 
 const roofMat = new THREE.MeshLambertMaterial({ color: 0xd4cfc3 });
 
-function addBuilding(x, z, w, d, h, map, capColor, yBase) {
+function addBuilding(x, z, w, d, h, map, capColor, yBase, parent=scene) {
   const base = yBase || 0;
   const mat = new THREE.MeshLambertMaterial({ map: map });
   const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
   body.position.set(x, base + h / 2, z);
-  scene.add(body);
+  parent.add(body);
   const cap = new THREE.Mesh(
     new THREE.BoxGeometry(w + 0.6, 0.5, d + 0.6),
     new THREE.MeshLambertMaterial({ color: capColor || 0xcfcbc0 })
   );
   cap.position.set(x, base + h + 0.25, z);
-  scene.add(cap);
+  parent.add(cap);
   return body;
 }
 
@@ -238,18 +238,24 @@ function campusWindows(floors, columns, band) {
   _campusWindowsCache.set(key, tex);
   return tex;
 }
-const SENIOR_SCHOOL = { x: -3.2, z: 132, angle: THREE.MathUtils.degToRad(-2.8), floorH: 3.6, floors: 7, height: 25.2, westX: -40.5, eastX: 50.0 };
+const seniorPlacement = siteMatrix(CAMPUS_PLAN.senior);
+// 校方高中教学楼照片和 2.jpg 均能辨认 5 道教室窗。首层架空，最上一段楼梯接屋面。
+const SENIOR_SCHOOL = { x: CAMPUS_PLAN.senior.anchor[0], z: CAMPUS_PLAN.senior.anchor[1],
+  angle: THREE.MathUtils.degToRad(CAMPUS_PLAN.senior.degrees), floorH: 3.36, floors: 6, height: 5.05+5*3.36, westX: -40.5, eastX: 50.0 };
 const SENIOR_FRONT_WALL = { points:Array.from({length:92},(_,i)=>{
   const x=SENIOR_SCHOOL.westX+i*(SENIOR_SCHOOL.eastX-SENIOR_SCHOOL.westX)/91,t=Math.max(0,Math.min(1,(x+4)/(SENIOR_SCHOOL.eastX+4)));
   return [x,-9-(x>-4?6.8*Math.pow(Math.sin(Math.PI*t),1.35):0)];}) };
-const SENIOR_ENTRY = { steps:14, rise:0.14, baseY:0.075, tread:0.30,
-  centerX:-18, centerZ:-11, backZ:-8.9, outerRX:16.2, outerRZ:15.2, widthTaper:0.23,
-  landingY:0.075+14*0.14 };
+// 1.mp4 第 1160、1188、1217 帧在中轴处可辨约 11 道踏步前缘。
+// 1 号片 40.00 秒的下口圆弧接到花池斜边，两侧退台。8 号片作平面复核。
+const SENIOR_ENTRY = { steps:11, rise:1.96/11, baseY:0.075, tread:3.41/11,
+  centerX:-18, centerZ:-11, backZ:-8.9, outerRX:14.04, outerRZ:14.50, widthTaper:2.50/11,
+  cheek:[[9.61,-16.52],[11.74,-20.57]],landingY:2.035 };
 const SENIOR_REAR_LAYOUT = { middleZ:28.4, middleHeight:SENIOR_SCHOOL.height, middleDepth:14.8,
-  rearZ:59.0, rearHeight:43.2, rearDepth:24.0 };
+  // 首层后墙至 35.8，上部房间后退。两幅俯视影像上后楼面宽约 92 m、梯塔心距约 43 m。
+  middleUpperBack:30.85, rearZ:59.0, rearHeight:43.2, rearDepth:24.0,
+  rearCenterX:8.1, rearWidth:102.6, rearTowerSpan:47.6 };
 function seniorWorldPoint(x, y, z) {
-  return new THREE.Vector3(x*.90, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), SENIOR_SCHOOL.angle)
-    .add(new THREE.Vector3(SENIOR_SCHOOL.x, 0, SENIOR_SCHOOL.z));
+  return new THREE.Vector3(x,y,z).applyMatrix4(seniorPlacement);
 }
 
 /* 让整栋建筑（含实例化构件）绕自身中心轻微转向 */

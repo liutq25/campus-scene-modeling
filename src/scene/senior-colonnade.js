@@ -412,14 +412,15 @@
   const wireMat=new THREE.LineBasicMaterial({color:0x585c57});
   const wirePts=[],cp=[],cn=[],cuv=[],cix=[];
   let cSeed=61823;const cRand=()=>{cSeed=(Math.imul(cSeed,1664525)+1013904223)>>>0;return cSeed/4294967296;};
-  for(let wx=-13.2;wx<=39.4;wx+=1.26){
-    const [zL,zR]=rows(wx),wz0=zL+.62,wz1=zR-.62,wy=4.02+((Math.round(wx*10)%3)*.035);
-    wirePts.push(new THREE.Vector3(wx,wy+.23,wz0),new THREE.Vector3(wx,wy+.23,wz1));
-    for(let t=0.03;t<=0.97;t+=0.033){
+  for(let wx=-10.74;wx<=39.4;wx+=1.11){
+    const [zL,zR]=rows(wx),wz0=zL+.43,wz1=zR-.43,wy=4.33+((Math.round(wx*10)%3)*.031);
+    const cord=t=>new THREE.Vector3(wx,wy+.23-Math.sin(Math.PI*t)*.105,wz0+(wz1-wz0)*t);
+    for(let k=0;k<8;k++)wirePts.push(cord(k/8),cord((k+1)/8));
+    for(let t=0.03;t<=0.97;t+=.027){
       const cz=wz0+(wz1-wz0)*t+(cRand()-.5)*.08;
-      const sag=Math.sin(Math.PI*t)*.13;
-      const cx=wx+(cRand()-.5)*.09,hh=.23*(.76+cRand()*.56),cy=wy+.21-sag-hh-(cRand()*.06);
-      const ry=(cRand()-.5)*1.55,hw=.072*(.80+cRand()*.44);
+      const sag=Math.sin(Math.PI*t)*.105;
+      const cx=wx+(cRand()-.5)*.012,hh=.181*(.60+cRand()*.96),cy=wy+.23-sag-hh;
+      const ry=(cRand()-.5)*2.35,hw=.060*(.80+cRand()*.44);
       const k=Math.floor(cRand()*8),u0=k/8,u1=(k+1)/8;
       const dx=Math.cos(ry)*hw,dz=-Math.sin(ry)*hw,nx=Math.sin(ry),nz=Math.cos(ry);
       const baseIdx=cp.length/3;

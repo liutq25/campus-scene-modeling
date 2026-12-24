@@ -1,8 +1,6 @@
 /* 图二的四个楼内梯位。端墙方孔梯沿用原踏面。其余三处在内湖折线变换完成后，
  * 直接按世界坐标开楼板洞，避免楼板和扶手在折角处受到不同的非线性挤压。
  * 方向取箭尾至箭尖的上行方向。宽、级数和转台与层高适配，非实测。 */
-// 本版内湖先在最终场地坐标内生成，无额外的楼区父矩阵。
-function eastWorldPoint(x,y,z){return new THREE.Vector3(x,y,z)}
 const eastMarked=(()=>{
   const wells={},head={west:63.52,bend:88.2,beyond:91.92,classEnd:99.86};
   function create(parent,p,white,slab,blue){
@@ -102,7 +100,7 @@ const eastMarked=(()=>{
     const n=knots.length-1,geo=new THREE.BoxGeometry(1,.24,1,n,1,1),p=geo.attributes.position;
     for(let i=0;i<p.count;i++){
       const x=knots[Math.round((p.getX(i)+.5)*n)],z=p.getZ(i)>0?77.2:74.8;
-      const [u,v]=eastCourtPlanPoint(x,z);
+      const [u,v]=eastLocalCourtPoint(x,z);
       p.setXYZ(i,u,p.getY(i),v);
     }
     geo.type='BufferGeometry';geo.computeVertexNormals();geo.computeBoundingBox();geo.computeBoundingSphere();
@@ -115,7 +113,7 @@ const eastMarked=(()=>{
 function buildEastAlignedStairs(root,white,slab,blue){
   const {head,create,perimeter}=eastMarked,raw=(x,z)=>eastCourtPlanPoint(x,z);
   const add=(holder,p)=>{
-    const g=new THREE.Group();g.name=p.name+'定位';holder.add(g);
+    const g=new THREE.Group();g.name=p.name+'定位';g.matrix.copy(eastSite.matrix).invert();g.matrixAutoUpdate=false;holder.add(g);
     const mark=create(g,p,white,slab,blue);
     const open=holder.userData.openConnection||{};
     holder.userData.openConnection={...open,plan:'worldXZ',stairHole:mark.hole,stairAxis:[Math.sin(p.angle),0,Math.cos(p.angle)],
@@ -125,7 +123,7 @@ function buildEastAlignedStairs(root,white,slab,blue){
   const north=root.getObjectByName('高二北翼开放楼梯连接处');
   // 唯一的直跑接 4→5。北翼 1 至 4 楼平台完整，四楼底端接短桥方向走廊。
   const one=add(north,{id:'east-north',name:'北翼林端四五楼单跑',straight:true,storeys:5,
-    origin:[110.775,41.44],angle:Math.PI-.055,stepCount:22,going:6.49,span:1.82,landing:0,
+    origin:[103.52,41.44],angle:Math.PI-.061,stepCount:22,going:6.49,span:1.82,landing:0,
     planks:perimeter(raw,96.2,105,33.2,42.8)});
   // 林边留同层走道，楼面端部防护不延伸到短桥。
   for(let i=0;i<5;i++){
@@ -134,11 +132,11 @@ function buildEastAlignedStairs(root,white,slab,blue){
   }
   const west=root.getObjectByName('高二南翼临场六层端楼');
   const wg=add(west,{id:'east-west',name:'南翼临操场折返梯',storeys:6,
-    origin:[61.882,71.31],angle:-.177,stepCount:12,going:3.315,span:1.394,landing:1.39,
+    origin:[49.493,71.31],angle:-.195,stepCount:12,going:3.315,span:1.54,landing:1.39,
     planks:perimeter(raw,59.4,head.west,77.2,86.8)});
   const bend=root.getObjectByName('高二南翼开放楼梯连接处');
   const sg=add(bend,{id:'east-south',name:'南楼折角正交梯井',storeys:6,
-    origin:[93.735,71.18],angle:.0007,stepCount:12,going:3.36,span:1.763,landing:1.49,
+    origin:[84.69,71.18],angle:.0007,stepCount:12,going:3.36,span:1.947,landing:1.49,
     planks:perimeter(raw,head.bend,103.40,77.2,86.8)});
   // 航拍中只有折角梯有连续窄条压顶。下方仍是六层楼板，不设上屋面的额外一跑。
   const rim=campusRoofFinish('weathered');
@@ -148,6 +146,6 @@ function buildEastAlignedStairs(root,white,slab,blue){
     for(const x of [x0,x1])campusBox(g,'楼梯间侧边白压顶',x,y+h/2,zz,.16,h,z1-z0+.12,white);
     for(const z of [z0,z1])campusBox(g,'楼梯间端头白压顶',xx,y+h/2,z,x1-x0,h,.16,white);
   }
-  parapet(sg,91.67,95.85,68.42,76.92,25.78,.56);
-  parapet(wg,59.44,63.07,74.84,78.38,25.78,.34);
+  parapet(sg,82.41,87.04,68.42,76.92,25.78,.56);
+  parapet(wg,46.78,50.8,74.84,78.38,25.78,.34);
 }

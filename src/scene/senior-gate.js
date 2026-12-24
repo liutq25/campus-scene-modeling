@@ -62,13 +62,13 @@
     for(const d of [-1,1])rb('路面箭头',x+d*.25,s.y+.02,z+sign*1.25,.16,.02,1.13,line).rotation.y=-sign*d*.56;
   }
   // 南端低廊从顶板穿过，不能让挡土墙和车道顶板横切步行空间。
-  const pathCut=CAMPUS_PLAN.schoolPath;
+  const pathCut=CAMPUS_PLAN.schoolPath,pathHeight=schoolWalkProfile(pathCut).level;
   for(const [x,z0,z1] of [[-97,s.north,nearZ],[-97,farZ,s.south],[-55,s.north,g.north],[-55,g.south,s.south]]){
     const cut=z0<pathCut.north&&z1>pathCut.south;
     for(const [a,b] of cut?[[z0,pathCut.north],[pathCut.south,z1]]:[[z0,z1]])
       rb('下沉道路侧挡墙',x,s.y/2,(a+b)/2,.40,-s.y,b-a,gray);
     if(cut){
-      const end=x===-97?pathCut.end:-1.106;
+      const end=pathHeight(x);
       rb('低廊梁下挡墙',x,(end-.24+s.y)/2,pathCut.z,.40,end-.24-s.y,pathCut.south-pathCut.north,gray);
     }
     // 风雨操场范围内压顶收在结构板下，避免一条白石沿穿过首层内跑道。
@@ -156,12 +156,6 @@
     leaves.setColorAt(i,c);
   }
   group.add(leaves);
-  const bark=mat(0x644837);
-  for(const [z,scale]of [[93.15,1.63],[115.36,1.78]]){
-    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.2,.34,3,9),bark);
-    trunk.name='门前树池乔木树干';trunk.scale.setScalar(scale);
-    trunk.position.set(z<105?-58.45:-58.61,-5.28+scale*1.5,z);group.add(trunk);
-  }
   for(let i=0;i<3;i++){
     const z=93.51-i*3.1;
     const panel=makeTex(384,258,(c,w,h)=>{
@@ -340,7 +334,7 @@
       c.font='bold 85px KaiTi,Microsoft YaHei,serif';c.strokeStyle='#d79d5a';c.lineWidth=4;c.strokeRect(9,9,w-18,h-18);
       for(let i=0;i<caption.length;i++)c.fillText(caption[i],w/2,h*(i+.57)/caption.length);
     });
-    const banner=new THREE.Mesh(new THREE.PlaneGeometry(.69,2.09),new THREE.MeshLambertMaterial({map:tex}));
+    const banner=new THREE.Mesh(new THREE.PlaneGeometry(.69,2.09),filmSurface(z<105?'gateLeft':'gateRight',tex));
     banner.rotation.y=-Math.PI/2;banner.position.set(x-.28,2.92,z);banner.name='天井柱上红底金字联';group.add(banner);
   };
   plaque(-35.1,98.05,'成人成才');plaque(-35.1,111.95,'回报社会');
@@ -428,35 +422,51 @@
   const water=new THREE.Mesh(new THREE.PlaneGeometry(12.3,13.91),new THREE.MeshPhongMaterial({color:0x304e4b,shininess:48}));
   water.rotation.x=-Math.PI/2;water.position.set(-41.85,landing-.46,centerZ);water.name='入口假山浅池';group.add(water);
 
-  // 西侧浅色下层裙房。上层可从风雨操场夹层直行，经有顶下行梯接到前庭。
+  // 1.mp4 14.40–18.00 秒临路侧，8.mp4 15.25 秒斜俯，尾号 17 的 0.45–0.64 秒反看。
+  // 一条两跑梯下到跑道旁。其后顺着平檐往天井走，树旁没有第二座梯。
+  const {foot,apron,base:floorY}=gateRun;
   for(const [a,b] of [[52,77.95],[78,92.7]]){
     range('下穿路东侧基座',-54.96,-47.9,a,b,s.y+.1,-.065,slab);
     for(let z=a+1.4;z<b;z+=3.9)box('下层临街门窗',-55.34,-2.38,z,.25,1.68,3.2,black);
   }
-  box('风雨操场至前庭连廊侧带',-54.25,2.1,65.1,1.5,4.36,25.9,white);
-  for(let k=0;k<26;k++){
-    const rise=(WF.mezzanineY-top)/26,run=12.2/26,y=WF.mezzanineY-rise*k,z=78+(k+.5)*run;
-    box('风雨操场至天井下行梯',-51,y/2,z,3.6,y,run,slab).userData.stair={index:26-k,topY:y};
-    box('风雨操场至天井下行梯防滑带',-51,y-.012,z+run/2-.04,3.59,.024,.055,gray);
+  const length=apron-foot,yaw=Math.atan2(top-floorY,length);
+  const deck=box('校门侧通往前庭的平廊铺装',-50.48,(top+floorY)/2-.084*Math.cos(yaw),
+    (foot+apron)/2+.084*Math.sin(yaw),8.24,.168,Math.hypot(length,top-floorY),slab);
+  deck.rotation.x=-yaw;
+  // 平廊侧面与跑道弯道旁的方砖、前坪分别齐接，避免垂直边把横向走过的人挤出。
+  const walkVerge=new THREE.BufferGeometry(),sideVerts=[],sideUV=[],sideTris=[];
+  const apronStart=apron-1.45;
+  for(const [z,h] of [[foot,floorY],[78.05,floorY],[78.528,.012],[87.648,.012],
+    [88.23,floorY],[apronStart,floorY],[apron,top]]){
+    const i=sideVerts.length/3;
+    sideVerts.push(-46.36,floorY+(z-foot)*Math.tan(yaw),z,-45.70,h,z);
+    sideUV.push(0,z-foot,1,z-foot);
+    if(i)sideTris.push(i-2,i,i-1,i,i+1,i-1);
   }
-  for(const x of [-52.77,-49.23]){
-    beam('天井下行梯扶手',[x,WF.mezzanineY+1,78],[x,1.08,90.2],.07,metal);
-    for(let i=0;i<=10;i++){
-      const y=THREE.MathUtils.lerp(WF.mezzanineY,top,i/10);
-      box('下行梯栏杆',x,y+.47,78+i*1.22,.054,1.05,.054,metal);
+  walkVerge.setAttribute('position',new THREE.Float32BufferAttribute(sideVerts,3));
+  walkVerge.setAttribute('uv',new THREE.Float32BufferAttribute(sideUV,2));
+  walkVerge.setIndex(sideTris);walkVerge.computeVertexNormals();
+  const joint=new THREE.Mesh(walkVerge,slab);joint.name='校门侧平廊外缘找坡';group.add(joint);
+  const phi=Math.atan2(top-floorY,apron-apronStart);
+  const bevel=box('校门侧前坪北口齐接石',-39.35,(top+floorY)/2-.06*Math.cos(phi),
+    (apron+apronStart)/2+.06*Math.sin(phi),12.70,.12,Math.hypot(apron-apronStart,top-floorY),slab);
+  bevel.rotation.x=-phi;
+  // 下层挡边位于临路侧；保留路侧防坠与上层连廊之间的实体裙墙。
+  range('风雨操场至前庭连廊侧带',-55,-53.5,52,foot,-.08,WF.mezzanineY-.045,white);
+  range('校门侧平廊临路矮墙',-54.89,-54.55,foot,92.92,-.046,1.05,white);
+  range('校门侧平廊栏墙压顶',-54.93,-54.51,foot,92.92,1.05,1.128,slab);
+  // 影像仅能定出平廊与天井屋檐的关系。净宽及分跨按树池和屋檐估计。
+  const roofY=g.roof;
+  range('校门侧通行平檐',-54.98,-46.02,foot,93,roofY-.232,roofY,campusRoofFinish('dark'));
+  for(const x of [-54.71,-46.25]){
+    range('校门侧平檐白边',x-.124,x+.124,foot,93,roofY-.54,roofY-.04,white);
+    for(let k=1;k<=4;k++){
+      const z=foot+(92.82-foot)*k/4;
+      box('校门侧平廊檐柱',x,(roofY-.32)*.5,z,.295,roofY-.22,.297,white);
     }
   }
-  const canopy=new THREE.Mesh(new THREE.BoxGeometry(4.2,.26,Math.hypot(3.18,15.1)),gray);
-  canopy.rotation.x=Math.atan2(3.18,15.1);canopy.position.set(-51,6.91,85.55);
-  canopy.name='南端连廊斜屋盖';group.add(canopy);
-  for(const x of [-52.94,-49.06]){
-    for(let k=0;k<4;k++){
-      const y=7.87-k*.89;
-      box('折坡廊白色立柱',x,y/2,80.2+k*4.05,.23,y,.23,white);
-    }
-  }
-  // 到梯底可以向场内转弯，天井边缘留实体防坠矮墙。
-  range('南端斜梯落地铺面',-54.8,-33,90.2,93,-.05,top,slab);
+  // 平廊在天井前坪转向场内。
+  range('校门平廊转向前坪',-54.8,-33,apron,93,-.05,top,slab);
   box('天井北边矮墙',-45.5,.55,93,19,1.1,.20,slab);
   box('天井南边矮墙',-45.5,.55,117,19,1.1,.2,slab);
   buildSchoolInscription(group);

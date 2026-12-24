@@ -6,25 +6,24 @@ const diningHall=(()=>{
   const tables={width:1.48,length:1.22,back:.61,height:.753};
   const halls=[],wash=[],starts={};
   // 按两翼可用空间和门位单独布置。s 沿廊，d 指向售饭台。南翼最东间沿弯墙收窄。
-  // 本版东弧段在图上收得更紧，前两跨仅排一列，避免椅背截住卷闸。
   const layouts={
     north:[
-      {s:[2.50,4.82,7.17],d:[2.15,4.64],windows:3},
-      {s:[2.41,5.06,7.88],d:[2.27,4.77],windows:3},
-      {s:[2.44,5.67],d:[2.32,4.68],windows:2},
-      {s:[1.65,4.37],d:[2.12,4.75],windows:2}
+      {s:[2.69,5.18,7.8],d:[2.15,4.64],windows:3},
+      {s:[2.67,5.59,8.59],d:[2.27,4.77],windows:3},
+      {s:[2.82,6.22],d:[2.32,4.68],windows:2},
+      {s:[1.72,4.70],d:[2.12,4.75],windows:2}
     ],
     south:[
-      {s:[2.09,3.90],d:[2.27],windows:2},
-      {s:[1.96,3.93],d:[2.51],windows:2},
-      {s:[1.62,4.04,6.59],d:[2.22,4.97],windows:3,bank:-1},
-      {s:[1.55,4.01,6.36],d:[2.28],windows:3,bank:1}
+      {s:[2.35,4.39],d:[2.27],windows:2},
+      {s:[2.10,4.46],d:[2.51],windows:2},
+      {s:[1.83,4.45,7.16],d:[2.22,4.97],windows:3,bank:-1},
+      {s:[1.74,4.43,7.02],d:[2.28],windows:3,bank:1}
     ],
     // 圆头沿弧面转向。餐桌保留直角，最外端缩进，入口留出通往售饭区的纵向过道。
     round:[
-      {s:[2.19],d:[2.98,4.92,6.79],windows:2},
-      {s:[2.39],d:[3.31,5.34,7.57],windows:2},
-      {s:[2.42,4.32],d:[3.24,5.76,8.33],windows:2}
+      {s:[2.74,4.99],d:[2.19,4.64,6.93],windows:2},
+      {s:[2.8,5.02],d:[2.1,5.06,7.46],windows:2},
+      {s:[2.55,4.66],d:[3.24,5.76,8.33],windows:2}
     ]
   };
   // 靠墙的两面公告牌都只写看清的抬头，照片中的具体菜名和公示内容不可辨。
@@ -57,7 +56,7 @@ const diningHall=(()=>{
     m.name='食堂每周食谱与公告栏';m.userData.noCollision=true;section.group.add(m);
   }
   function furniture(){
-    const faces=new diningKit.Faces(),box=diningKit.prism(faces,V);
+    const faces=new classroomKit.Faces(),box=classroomPhotoFit.prism(faces,V);
     box(0,.731,0,.697,.044,1.218,0xe2dfd6);
     box(0,.691,0,.68,.05,1.194,edge);
     for(const s of [-1,1]){
@@ -75,7 +74,7 @@ const diningHall=(()=>{
     }
     return faces.geometry();
   }
-  const table=furniture(),tableMat=diningKit.lit('paint',0x645952,.32);
+  const table=furniture(),tableMat=classroomKit.lit('paint',0x645952,.32);
   const bounds=new THREE.BoxGeometry(tables.width,.76,tables.length).translate(0,.38,0);
   function placeTables(room,layout){
     const {section,point}=room,plan=[],instances=[];
@@ -142,8 +141,6 @@ const diningHall=(()=>{
     if(wing==='round'&&index===2)box('masonry',.06,H/2,1.23,.12,H,2.46,tile);
   }
   function floorAndLights({W,D,H,box,fullEnds}){
-    // 梁和条灯贴着楼板下皮，斜向餐厅按曲面分段，保持弧边和上层板一致。
-    box('soffit',W/2,H-.029,D/2,W,.058,D,0xeae8e1);
     box('slate',W/2,.004,D/2,W,.008,D-.16,0x717273);
     for(let x=.61;x<W-.15;x+=.61)box('slate',x,.009,D/2,.008,.002,D-.2,0x4c4d4e);
     for(let z=.61;z<D-.15;z+=.61)box('slate',W/2,.009,z,W-.2,.002,.008,0x494b4e);

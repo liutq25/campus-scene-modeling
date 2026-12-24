@@ -54,8 +54,29 @@ function buildHistoryMuseum(parent){
   box('校史馆右侧白瓷砖墙',5.3,2.95,-4.8,.24,5.9,10,white);
   box('校史馆左侧灰石墙',-5.3,2.55,-4.8,.24,5.1,10,stone);
   box('校史馆灰石附翼正墙',-3.25,2.55,.06,4.1,5.1,.24,stone);
-  box('校史馆灰石附翼低平屋顶',-3.25,5.15,-4.8,4.35,.22,10.1,roof);
-  box('校史馆白框主屋面',2.0,5.85,-4.8,6.7,.22,10.1,white);
+  // 2 号片 00:29–31 可见白框主屋面为灰色，左侧蓝屋面向后伸出一段。
+  // 蓝顶背后被树冠遮挡，保留前墙和原有的门洞，后翼长度按画面估算。
+  box('校史馆白框主屋面',2.0,5.85,-4.8,6.7,.22,10.1,campusRoofFinish('mid'));
+  box('校史馆主屋面前沿',2,5.99,.13,6.77,.33,.22,white);
+  box('校史馆主屋面后沿',2,5.99,-9.74,6.77,.33,.22,white);
+  for(const x of [-1.25,5.30])box('校史馆主屋面侧挡边',x,5.99,-4.8,.21,.33,10.1,white);
+  const blueSheet=new THREE.MeshLambertMaterial({color:0x456da0});
+  const seam=new THREE.MeshLambertMaterial({color:0x7393b1});
+  box('校史馆灰石附翼左侧扩展',-7.54,2.55,-3.06,4.23,5.10,6.32,stone);
+  box('校史馆蓝顶后侧短翼',-5.15,2.535,-9.29,3.91,5.07,6.53,stone);
+  box('校史馆灰石附翼低平屋顶',-5.43,5.15,-3.1,8.49,.22,6.53,roof);
+  const sheet=(x0,x1,z0,z1,y,slope)=>{
+    const w=x1-x0,d=z1-z0;
+    const beam=(label,x,z,len,dy,depth,h,m)=>{
+      const panel=box(label,x,y+dy+(z-z0)*slope,z,len,h,depth,m);panel.rotation.x=-Math.atan(slope);
+    };
+    beam('校史馆蓝色浅坡屋面',(x0+x1)/2,(z0+z1)/2,w,0,d,.154,blueSheet);
+    for(let x=x0+.14;x<x1;x+=.268)beam('校史馆蓝顶压型棱',x,(z0+z1)/2,.028,.087,d,.034,seam);
+    for(const x of [x0,x1])beam('校史馆蓝顶白色包边',x,(z0+z1)/2,.145,.03,d,.29,white);
+    for(const z of [z0,z1])beam('校史馆蓝顶白色端边',(x0+x1)/2,z,w,.03,.14,.29,white);
+  };
+  sheet(-9.63,-1.28,-6.14,.123,5.65,-.045);
+  sheet(-7.08,-3.20,-12.58,-6.16,5.39,.041);
   // 弧顶大窗开在完整矩形白框中；门洞与真实室内相通。
   const opening=new THREE.Path();opening.moveTo(-.8,.27);opening.lineTo(4.8,.27);opening.lineTo(4.8,3.65);
   opening.bezierCurveTo(3.5,3.8,2.45,4.25,2,5.05);opening.bezierCurveTo(1.55,4.25,.5,3.8,-.8,3.65);opening.closePath();

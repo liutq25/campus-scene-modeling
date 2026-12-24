@@ -332,19 +332,20 @@ const primaryLinks=(()=>{
     line.rotation.y=-Math.PI/2;line.position.set(fasciaX-.009,(bandTop+bandBottom)/2,start+pitch*2.5);
     line.name='小场两梯间红字 · '+str;line.userData.noCollision=true;group.add(line);
   }
-  // 校门侧斜梯和有顶通廊在平层互通。内侧原两段分别接场内与门厅前坪。
-  const gate=WF.roofStairX,mid=WF.mezzanineY,head=WF.z1+2,join=head+26*.30,leave=join+2.36,foot=leave+24*.30;
-  descent('校门侧外梯上段',gate,head,roof,join,mid,WF.stairWidth,26);
+  // 只保留跑道侧这一座连续梯；树侧接前庭的路径在地面平廊内。
+  const gate=WF.roofStairX,mid=WF.mezzanineY,{head,join,leave,foot,upper,lower,base}=gateRun;
+  descent('校门侧外梯上段',gate,head,roof,join,mid,WF.stairWidth,upper);
   box('校门侧外梯转入平台',-49.24,gate+1.47,mid-.23,mid,join,leave,stone);
   box('校门侧平台侧栏板',gate+1.39,gate+1.55,mid-.22,mid+1.04,join,leave);
   for(const z of [join+.19,leave-.19])for(const dx of [-1.33,1.33])
     box('校门侧梯台柱',gate+dx-.13,gate+dx+.13,-.02,mid-.20,z-.13,z+.13);
-  descent('校门侧外梯下段',gate,leave,mid,foot,-.02,WF.stairWidth,24);
+  descent('校门侧外梯下段',gate,leave,mid,foot,base,WF.stairWidth,lower);
   // 2.mp4 23.77 秒、8.mp4 15.40 秒，深色折坡顶横跨内廊及外段，在脚部接续平檐。
-  const shade=campusRoofFinish('dark'),rim=mat(0xe6e4db),gateTop=[
-    [head-.48,12.30],[head+1.12,12.30],[join,10.10],[leave,10.10],[foot,8.52]
+  // 1 号片临街一面，斜屋面深于平廊，转折处白色压边连续。
+  const shade=mat(0x494244,'weatheredRoof'),rim=mat(0xe6e4db),gateTop=[
+    [head-.48,12.30],[head+1.12,12.30],[join,8.31],[leave,8.31],[foot,CAMPUS_PLAN.gate.roof-.1085]
   ];
-  const xLeft=-53.1,xRight=-46.02;
+  const xLeft=-54.98,xRight=-46.02;
   for(let i=1;i<gateTop.length;i++){
     const [a,u]=gateTop[i-1],[b,v]=gateTop[i];
     runMember('校门连廊分坡深色屋面',(xLeft+xRight)*.5,a,b,u,v,xRight-xLeft,.217,shade);
@@ -354,9 +355,14 @@ const primaryLinks=(()=>{
       box('校门梯口白框',x-.101,x+.101,-.02,v-.124,b-.124,b+.124);
     }
   }
-  runMember('校门外梯下口小雨棚',gate,foot,foot+1.65,8.52,8.52,3.36,.216,shade);
-  const midZ=(join+leave)/2;
-  routes.gate=[[gate,roof,head-1],[gate,mid,midZ],[gate,-.02,foot+1]];
+  const midZ=(join+leave)/2,groundY=z=>base+(.078-base)*(z-foot)/(gateRun.apron-foot);
+  routes.gate=[[gate,roof,head-1],[gate,mid,midZ],[gate,groundY(foot+1),foot+1]];
+  const footSlope=Math.atan2(.066,1.45);
+  const landingApron=campusBox(group,'校门侧平廊与门前铺地短斜接',-32.275-.052*Math.sin(footSlope),
+    .045-.052*Math.cos(footSlope),91.58,Math.hypot(1.45,.066),.104,2.76,stone);
+  landingApron.rotation.z=-footSlope;
+  routes.lobby=[...routes.gate,[-51,groundY(foot+2.8),foot+2.8],[-51,groundY(79),79],
+    [-51,.078,91.3],[-31.12,.012,91.3]];
   // 校门上层通廊在横栏前结束。场内绿带与之分层，分别可步行。
   routes.hall=[routes.gate[1],[-51,mid,midZ],[-51,mid,45.5],[-51,mid,43.75]];
   routes.apron=[[-51,.092,33.60],[-51,.092,39.81],[-51,.092,42.52],[-49.73,.092,42.52]];

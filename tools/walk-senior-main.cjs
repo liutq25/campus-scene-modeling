@@ -64,10 +64,10 @@ function hallItinerary(start){
  const list=routes[start];
  const steps=list.map((v,i)=>({p:v.toArray(),id:i===0||i===list.length-1?'pos-'+i:'',t:list[i+1]?.toArray(),h:-.1}));
  steps.push(...list.slice(0,-1).reverse().map(v=>({p:v.toArray()})));
- const count=({'primary-north':80,'primary-south':52,'primary-gate':50,'wind-route':6,'wind-finish':6})[start]??0;
+ const count=({'primary-north':80,'primary-south':52,'primary-gate':50,'wind-route':2,'wind-finish':2})[start]??0;
  return {steps,count,arc:0};
 }
-function go({p:target,t,id,h,checkFeet=false}){
+function go({p:target,t,id,h,checkFeet=false,checkRest=false}){
  const b=firstPerson.getBody(),p=b.position,world=firstPerson.getWorld();
  const ok=()=>b===window.student&&b.grounded&&firstPerson.active&&document.pointerLockElement===el&&
   Math.abs(p.y+1.62-camera.position.y)<.0001&&window.__virtualPointerLockInstalled;
@@ -76,7 +76,8 @@ function go({p:target,t,id,h,checkFeet=false}){
    document.dispatchEvent(new MouseEvent('mousemove',{movementX:Math.round(Math.atan2(Math.sin(d),Math.cos(d))/.0022),
     movementY:Math.round((camera.rotation.x-pitch)/.0022)}));
  };
- let time=0,ticks=0,up=0,down=0,peak=0,loss=0,distance=0,heel=0,toe=0,centre=0;
+ let time=0,ticks=0,up=0,down=0,peak=0,loss=0,distance=0,heel=0,toe=0,centre=0,restDrift=0;
+ const stops=[];
  const gap=()=>Math.hypot(p.x-target[0],p.z-target[2]);
  const max=Math.ceil(gap()/.04)+20;
  firstPerson.tick(0);
@@ -101,6 +102,17 @@ function go({p:target,t,id,h,checkFeet=false}){
       }
       if(!ok()||!supported||Math.abs(dy)>.22)
        throw Error('落脚异常 '+JSON.stringify({prev,p,target,ticks,dy}));
+      if(checkRest){
+        const still=p.clone();
+        document.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}));
+        for(let n=0;n<4;n++){
+          firstPerson.tick(time+=16);
+          restDrift=Math.max(restDrift,p.distanceTo(still));
+          if(!ok()||restDrift>=.001)throw Error('松键后位移 '+JSON.stringify({still,p,ticks,restDrift}));
+        }
+        stops.push(p.toArray().map(x=>Math.round(x*1e6)/1e6));
+        document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}));
+      }
    }
  }finally{document.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}));}
  if(t)look(t,h);
@@ -112,7 +124,7 @@ function go({p:target,t,id,h,checkFeet=false}){
    renderer.render(scene,camera);pixels=renderer.domElement.toDataURL('image/jpeg',.917).split(',')[1];
  }
  return {target,id:id||'',feet:p.toArray(),eye:camera.position.toArray(),view:camera.getWorldDirection(new THREE.Vector3()).toArray(),
-    ticks,up,down,peak,loss,offset,level,distance,pixels,...(checkFeet?{heel,toe,centre}:{})};
+    ticks,up,down,peak,loss,offset,level,distance,pixels,...(checkFeet?{heel,toe,centre}:{}),...(checkRest?{restDrift,stops}:{})};
 }
 async function run(){
  fs.mkdirSync(out,{recursive:true});

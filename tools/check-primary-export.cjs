@@ -46,8 +46,8 @@ function steps(label,count,axis,sign,expected,split=false,override){
   rise.push(round(b[1]-a[1]));
   const d=Math.hypot(a[0]-b[0],a[2]-b[2]);
   if(label==='小路转角直下操场踏步'){
-   near(d,i===count-1?(.269+.46)/2:.269);
-   near(rise.at(-1),3.425/27);
+   near(d,i===count-1?(.296+.46)/2:.296);
+   near(rise.at(-1),3.425/26);
    run.push(d);
   }else if(split&&i===21)assert(d>2&&d<2.28);
   else{assert(d>.272&&d<.42,label+' '+d);run.push(d);}
@@ -60,8 +60,8 @@ function steps(label,count,axis,sign,expected,split=false,override){
   for(const h of rise)near(h,1.085/9);
   for(const d of run)near(d,.300);
  }else if(label==='小路转角直下操场踏步'){
-   assert.equal(count,27);
-   for(const h of rise)near(h,3.425/27);
+   assert.equal(count,26);
+   for(const h of rise)near(h,3.425/26);
  }else assert(Math.max(...rise)<.204&&Math.min(...rise)>.135);
  report.flights[label]={count,first:high,last,rise:[Math.min(...rise),Math.max(...rise)],run:[round(Math.min(...run)),round(Math.max(...run))]};
 }
@@ -71,17 +71,17 @@ for(const [side,sign,a,mid,b]of [['北',-1,20,5.65,32],['南',1,21,5.26,31]]){
  if(sign<0)steps('小学部北梯落地段踏步',28,0,-1,[.06,-4.945+5.005/28]);
  else boxes('小学部南梯落地段踏步',0);
 }
-// 读实际踏面边界。中心间距 0.3645 米只出现在最后两级，最低级单独回读长度。
+// 读实际踏面边界。中心间距 0.378 米只出现在最后两级，最低级单独回读长度。
 const redEdge=[];
-const treads=boxes('小路转角直下操场踏步',27,p=>{
- if(Math.abs(p.y-(-4.945+3.425/27))<.0001)redEdge.push(p.x);
+const treads=boxes('小路转角直下操场踏步',26,p=>{
+ if(Math.abs(p.y-(-4.945+3.425/26))<.0001)redEdge.push(p.x);
 });
-steps('小路转角直下操场踏步',27,0,-1,[-1.52,-4.945+3.425/27],false,treads);
+steps('小路转角直下操场踏步',26,0,-1,[-1.52,-4.945+3.425/26],false,treads);
 const foot=Math.min(...redEdge),last=Math.max(...redEdge)-foot;
 near(last,.46);near(foot,-112.014);
 const railEnds=[];
 boxes('小路直梯白色斜栏板',2,p=>railEnds.push(p.x));
-near(Math.min(...railEnds),-110.993);
+near(Math.min(...railEnds),-111.020);
 report.corner={foot:round(foot),last:round(last),wall:round(Math.min(...railEnds))};
 steps('西场侧梯踏步',42,2,-1,[2.36,-4.945+7.305/42],true);
 const entry=boxes('夹层入口宽阶',18).sort((a,b)=>a[2]-b[2]);
@@ -108,7 +108,7 @@ for(const [label,top]of [['并列球场面层',2.36],['夹层下场绿色面层'
  report.floor[label]=pts[0][1];
 }
 for(const [label,count]of [['下场承重圆柱',5],['夹层临场长廊柱',7],['上场篮圈',6],['下场共柱篮圈',6],['下场端线篮圈',4],
- ['中央连廊西侧梯踏步',120],['二排南侧楼梯踏步',0],['南端局部平台实体踏步',0],['小路转角正面挡墙',0],['小学部小路入口踏步',6],['南端平台北缘连续栏杆',2]])boxes(label,count);
+ ['中央连廊西侧梯踏步',120],['二排南侧楼梯踏步',0],['南端局部平台实体踏步',0],['小路转角正面挡墙',0],['小学部小路入口踏步',2],['南端平台北缘连续栏杆',2]])boxes(label,count);
 // 从顶点分离坡廊两端和梯口两道折线，核对高差与跨长。无需知道校舍的绝对轴位。
 function profile(label,stations,levels,bottom,top){
  const verts=[],a=5.2*Math.PI/180;
@@ -130,6 +130,6 @@ report.gallery={
  eave:profile('夹层临路檐口白边',[-20.129,19.849],[1.463292,3.542148],-.142,.142)
 };
 report.total=Object.values(report.flights).reduce((n,r)=>n+r.count,0);
-assert.equal(report.total,219);
+assert.equal(report.total,218);
 if(process.argv[3])fs.writeFileSync(process.argv[3],JSON.stringify(report,null,1)+'\n');
 console.log('导出实物复核',report.total,'级',report.floor);

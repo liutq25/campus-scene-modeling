@@ -36,7 +36,7 @@ near(slab.min.x,-98);near(wall.min.y,P.paving-.035);near(wall.max.y,P.paving+3.7
 near(take('两梯间白色栏板压顶',1)[0].min.x,slab.min.x);
 report.edge=n(slab.min.x);report.setback=n(wall.min.x-slab.min.x);
 assert(report.setback>=0&&report.setback<.12);
-take('小路转角直下操场踏步',27);take('小学部北梯落地段踏步',28);
+take('小路转角直下操场踏步',26);take('小学部北梯落地段踏步',28);
 const shells=['风雨操场通长屋盖','风雨操场屋顶球场','风雨场结构夹层封底'].map(k=>scene.getObjectByName(k));
 const cast=(x,z,items,expected)=>{
   const ray=new T.Raycaster(V(x,10,z),V(0,-1,0),0,4.7);
@@ -92,6 +92,10 @@ const write=(p,data)=>{if(p)fs.writeFileSync(p,JSON.stringify(data,null,1)+'\n')
 write(process.argv[3],report);
 if(process.argv[4]){
   const routes=require('./wind-edge-walk.json');
+  // 拐角的拍照停点要落在首级之前的平段。上口微调后不能继续在旧踏沿处停步。
+  const corner=routes.find(v=>v.id==='corner'),spur=get('windSchoolWalk').group.userData.route.spur;
+  near(corner.points[3][0][0],spur.topX+.09);near(corner.points[3][0][2],spur.z);
+  assert.equal(corner.count,spur.count);
   for(const r of routes){
     const start=get('firstPerson.starts')[r.start][0];
     assert(start&&r.points[0][0]===null&&r.back&&r.checkFeet);

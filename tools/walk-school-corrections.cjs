@@ -23,7 +23,7 @@ async function trace(page,spec,folder,save){
     const frames=[];
     for(const step of plan.steps){
       let item;
-      try{item=await page.evaluate(go,{...step,checkFeet:r.checkFeet===true});}
+      try{item=await page.evaluate(go,{...step,checkFeet:r.checkFeet===true,checkRest:r.checkRest===true});}
       catch(error){
         console.error('中断点',r.id,frames.length,step.p,error.message.slice(0,294));
         await page.screenshot({path:path.join(folder,r.id+'-stop.png')});throw error;
@@ -43,6 +43,11 @@ async function trace(page,spec,folder,save){
       const contacts={centre:sum('centre'),heel:sum('heel'),toe:sum('toe')};
       assert.equal(contacts.centre+contacts.heel+contacts.toe,summary.ticks);
       summary.contacts=contacts;
+    }
+    if(r.checkRest){
+      summary.stops=frames.reduce((n,f)=>n+f.stops.length,0);
+      summary.maxRestDrift=max('restDrift');
+      assert.equal(summary.stops,summary.ticks);assert(summary.maxRestDrift<.001);
     }
     routes.push({summary,frames});save(routes);
     console.log([r.id,summary.ticks,summary.distance.toFixed(2),summary.up,summary.down,summary.closure.toFixed(5)].join(' '));

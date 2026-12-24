@@ -3,11 +3,11 @@ const _seniorFacadeCache=new Map();
 function drawSeniorWindowCell(g,x,wy,ww,wh,row,col,floors){
   g.fillStyle='#b2b8b3';g.fillRect(x-3,wy-3,ww+6,wh+6);
   const wg=g.createLinearGradient(0,wy,0,wy+wh);
-  wg.addColorStop(0,['#2a3a3d','#233235','#314244'][(row+col)%3]);
-  wg.addColorStop(0.55,'#192528');
-  wg.addColorStop(1,'#2d3d3f');
+  wg.addColorStop(0,['#54636d','#41525c','#677273'][(row+col)%3]);
+  wg.addColorStop(0.55,'#34444b');
+  wg.addColorStop(1,'#536064');
   g.fillStyle=wg;g.fillRect(x,wy,ww,wh);
-  if((row*3+col)%2===0){g.fillStyle='rgba(205,210,202,0.46)';g.fillRect(x+3,wy+wh*.24,ww*.28,wh*.74);}
+  if((row*3+col)%2===0){g.fillStyle='rgba(211,216,209,0.64)';g.fillRect(x+3,wy+wh*.24,ww*.28,wh*.74);}
   if((row+col*2)%5===0){g.fillStyle='rgba(235,240,232,0.32)';g.fillRect(x+ww*.66,wy+wh*.24,ww*.30,wh*.74);}
   g.strokeStyle='#dfe4de';g.lineWidth=2.6;g.strokeRect(x,wy,ww,wh);
   g.beginPath();
@@ -43,70 +43,36 @@ function seniorClassroomFacade(floors,columns) {
   });
   _seniorFacadeCache.set(key,tex);return tex;
 }
-// 对照 2.jpg、03 航拍与 32 正门全景校准高三主楼正立面窗列：
-// 弧形红白窗厅右侧（西翼 -40.5..-23.25）为 3 列教室窗；左侧（东翼 -12.75..50.0）为 9 列教室窗 + 最左端田字格凹廊端跨。
-function seniorFrontWallFacade(floors) {
-  const S=SENIOR_SCHOOL,pts=SENIOR_FRONT_WALL.points;
-  const cum=[0];let total=0;
-  for(let i=1;i<pts.length;i++){total+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);cum.push(total);}
-  function uAtX(targetX){
-    for(let i=1;i<pts.length;i++)if(pts[i][0]>=targetX){
-      const t=(targetX-pts[i-1][0])/(pts[i][0]-pts[i-1][0]||1);
-      return (cum[i-1]+t*(cum[i]-cum[i-1]))/total;
-    }
-    return 1;
-  }
-  // Canvas y=0 corresponds to UV v=1 (top floor), y=h corresponds to v=0 (2F above colonnade)
-  // And UV u=0 corresponds to westX (-40.5, right side when facing front), u=1 corresponds to eastX (50.0, left side when facing front)
-  const uWestEnd=uAtX(-23.4),uEastStart=uAtX(-12.6),uEastFeature=uAtX(40.8);
-  return makeTex(2048,1536,(g,w,h)=>{
-    g.fillStyle='#e6e8e3';g.fillRect(0,0,w,h);
-    speckle(g,w,h,2600,0.03,false);
-    for(let row=0;row<floors;row++){
-      const fh=h/floors,y=row*fh;
-      g.fillStyle='#b8beb9';g.fillRect(0,y+fh-3,w,3);
-      g.fillStyle='rgba(40,48,46,0.10)';g.fillRect(0,y,w,8);
-      // 1) West wing (-40.5 .. -23.4): 3 classroom window columns
-      const westW=uWestEnd*w;
-      for(let c=0;c<3;c++){
-        const cw=westW/3,wx=c*cw+cw*.14,ww=cw*.72;
-        drawSeniorWindowCell(g,wx,y+fh*.20,ww,fh*.58,row,c,floors);
-      }
-      // 2) East wing regular classrooms (-12.6 .. 40.8): 9 classroom window columns
-      const eastX0=uEastStart*w,eastW=(uEastFeature-uEastStart)*w;
-      for(let c=0;c<9;c++){
-        const cw=eastW/9,wx=eastX0+c*cw+cw*.14,ww=cw*.72;
-        drawSeniorWindowCell(g,wx,y+fh*.20,ww,fh*.58,row,c+4,floors);
-      }
-      // 3) Far-east end bay (40.8 .. 50.0, far-left in 2.jpg & 03-reference.jpg):
-      // Upper 2 floors feature the 2-column recessed loggia with white cross-frame; lower floors have 1 stairwell window column
-      const fx0=uEastFeature*w,fw=w-fx0;
-      if(row<=1){
-        const rx=fx0+fw*.14,rw=fw*.72,ry=y+fh*.16,rh=fh*.68;
-        g.fillStyle='#243134';g.fillRect(rx,ry,rw,rh);
-        g.fillStyle='#e6e8e3';
-        g.fillRect(rx+rw*.44,ry,rw*.12,rh);
-        if(row===0)g.fillRect(rx+rw*.24,ry+rh*.55,rw*.52,fh*.90);
-        g.strokeStyle='#cfd4ce';g.lineWidth=2.5;g.strokeRect(rx,ry,rw,rh);
-      }else{
-        drawSeniorWindowCell(g,fx0+fw*.16,y+fh*.22,fw*.44,fh*.54,row,13,floors);
-      }
-    }
-  });
-}
-
 function buildSeniorPhotoEntrance(group,white,gray) {
-  const E=SENIOR_ENTRY,S=SENIOR_SCHOOL,tx=E.centerX,tz=-9.3,radius=5.25,towerH=S.height+.8;
+  const E=SENIOR_ENTRY,S=SENIOR_SCHOOL,tx=E.centerX,tz=-9.3,radius=5.25,towerH=S.height+3.65;
   const crimson=new THREE.MeshLambertMaterial({color:0xb81834,emissive:0x24060a,emissiveIntensity:.35});
-  const graniteTex=makeTex(512,512,(g,w,h)=>{
-    g.fillStyle='#cfd4cf';g.fillRect(0,0,w,h);
-    speckle(g,w,h,8500,0.10,false);speckle(g,w,h,6000,0.08,true);
-    g.strokeStyle='rgba(105,112,108,0.28)';g.lineWidth=1.4;
-    for(let x=0;x<=w;x+=64){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke();}
-    for(let y=0;y<=h;y+=64){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}
-  },[6,6]);
-  const stone=new THREE.MeshLambertMaterial({map:graniteTex,color:0xe8ece7});
-  stone.userData.campusSurfaceHint='concrete';
+  // 纵横面共用同一张石材图。米制 UV 在 senior-building.js 内生成。
+  const graniteTex=makeTex(1024,512,(g,w,h)=>{
+    g.fillStyle='#f0eeef';g.fillRect(0,0,w,h);
+    for(let y=0;y<8;y++)for(let i=0;i<=8;i++){
+      const x=(i-(y%2)*.5)*w/8;
+      g.fillStyle=['#edeced','#f5f3f4','#faf7f7','#eeedee'][(i*7+y*3+Math.floor(y/2))%4];
+      g.fillRect(x+1,y*64+1,126,62);
+    }
+    speckle(g,w,h,27000,.12,false);speckle(g,w,h,9000,.16,true);
+    g.strokeStyle='rgba(78,78,82,.20)';g.lineWidth=1.15;
+    for(let y=0;y<8;y++){
+      g.beginPath();g.moveTo(0,y*64);g.lineTo(w,y*64);g.stroke();
+      for(let i=0;i<=8;i++){
+        const x=(i-(y%2)*.5)*w/8;
+        g.beginPath();g.moveTo(x,y*64);g.lineTo(x,y*64+64);g.stroke();
+      }
+    }
+    // 不规则水渍，边缘逐渐消退。
+    for(let i=0;i<65;i++){
+      const x=54+Math.random()*(w-108),y=52+Math.random()*(h-104),r=7+Math.random()*44;
+      const shade=g.createRadialGradient(x,y,.01,x,y,r);
+      shade.addColorStop(0,'rgba(43,42,49,.093)');shade.addColorStop(1,'rgba(43,42,49,0)');
+      g.fillStyle=shade;g.fillRect(x-r,y-r,2*r,2*r);
+    }
+  },[1,1]);
+  const stone=new THREE.MeshLambertMaterial({map:graniteTex,color:0x858b88});
+  stone.userData.campusSurfaceHint='polishedStone';
   const baseStone=new THREE.MeshLambertMaterial({color:0x272c2f});
   const paleMetal=new THREE.MeshLambertMaterial({color:0xcad0cb});
   const redTile=makeTex(512,512,(g,w,h)=>{
@@ -153,9 +119,9 @@ function buildSeniorPhotoEntrance(group,white,gray) {
       mesh.rotation.y=Math.PI-angle;bay.add(mesh);return mesh;
     }
     for(let f=1;f<S.floors;f++){
-      const base=5.05+(f-1)*(towerH-5.05)/6;
-      face('弧形窗厅红色竖纹栏板',base+.68,1.20,redPanels);
-      face('弧形窗厅白色防护窗',base+2.37,2.14,windows);
+      const base=5.05+(f-1)*(towerH-5.05)/(S.floors-1);
+      face('弧形窗厅红色竖纹栏板',base+.89,1.53,redPanels);
+      face('弧形窗厅白色防护窗',base+2.79,2.18,windows);
       if(f===3&&i>=1&&i<=3){
         const character=goldCharacters[i-1],texture=makeTex(512,512,(g,w,h)=>{
           g.fillStyle='#912b2f';g.fillRect(0,0,w,h);
@@ -168,7 +134,7 @@ function buildSeniorPhotoEntrance(group,white,gray) {
           gg.addColorStop(0,'#fff0a8');gg.addColorStop(0.5,'#ebd06b');gg.addColorStop(1,'#c9a23f');
           g.fillStyle=gg;g.fillText(character,w/2,h/2);
         });
-        const label=face('高中部金色立面字·'+character,base+.68,1.18,new THREE.MeshLambertMaterial({map:texture}),.055,width);
+        const label=face('高中部金色立面字·'+character,base+.89,1.52,new THREE.MeshLambertMaterial({map:texture}),.055,width);
         label.userData.photoText=character;
       }
     }
@@ -178,6 +144,13 @@ function buildSeniorPhotoEntrance(group,white,gray) {
   });
   const capGeo=new THREE.ExtrudeGeometry(profile,{depth:.26,bevelEnabled:false});capGeo.rotateX(-Math.PI/2);
   const cap=new THREE.Mesh(capGeo,white);cap.position.y=towerH;cap.name='高三楼弧形窗厅白色顶盖';bay.add(cap);
+  const topGeo=new THREE.ShapeGeometry(profile);topGeo.rotateX(-Math.PI/2);
+  const crown=new THREE.Mesh(topGeo,campusRoofFinish('mid'));
+  crown.name='红白窗厅顶层防水面';crown.position.y=towerH+.273;bay.add(crown);
+  for(let i=0;i<5;i++){
+    const [x,z]=points[i],[u,v]=points[i+1];
+    campusBeam(bay,'弧形梯厅白色压边',[x,towerH+.38,z],[u,towerH+.38,v],.24,white);
+  }
   campusBox(bay,'弧形梯厅后侧小机房',tx,S.height+1.2,-5.9,5.5,2.4,3.6,white);
   const plaqueTex=makeTex(512,176,(g,w,h)=>{
     g.fillStyle='#0e5dad';g.fillRect(0,0,w,h);
@@ -185,29 +158,45 @@ function buildSeniorPhotoEntrance(group,white,gray) {
     g.font='bold 82px "Microsoft YaHei", sans-serif';g.textAlign='center';g.textBaseline='middle';
     g.fillStyle='#ffffff';g.fillText('高三教学楼',w/2,h/2+2);
   });
-  const plaque=new THREE.Mesh(new THREE.PlaneGeometry(2.38,.78),new THREE.MeshLambertMaterial({map:plaqueTex}));
-  plaque.position.set(tx,5.05+(towerH-5.05)/6+.68,tz-radius*Math.cos(Math.PI/12)-.085);plaque.rotation.y=Math.PI;plaque.name='高三教学楼蓝色门牌';plaque.userData.photoText='高三教学楼';bay.add(plaque);
+  const plaque=new THREE.Mesh(new THREE.PlaneGeometry(1.94,.89),filmSurface('seniorLabel',plaqueTex));
+  plaque.position.set(tx,5.05+(towerH-5.05)/(S.floors-1)+1.025,tz-radius*Math.cos(Math.PI/12)-.085);plaque.rotation.y=Math.PI;plaque.name='高三教学楼蓝色门牌';plaque.userData.photoText='高三教学楼';bay.add(plaque);
   batchStaticBoxes(bay);
 
-  // 照片 32 两侧清晰可见：主楼首层柱廊向外挑出浅灰白圆弧混凝土挑檐，在中央红色藻井雨棚两侧衔接而不遮挡红色彩绘顶棚
-  for(const [a0,a1,xInner,xOuter] of [[0,0.29*Math.PI,tx+8.6,tx+14.6],[0.71*Math.PI,Math.PI,tx-14.6,tx-8.6]]){
-    const wingRing=new THREE.Shape();
-    wingRing.absellipse(tx,14.8,14.6,4.35,a0,a1,false,0);
-    wingRing.lineTo(a0===0?xInner:xOuter,9.0);
-    wingRing.lineTo(a0===0?xOuter:xInner,9.0);
-    wingRing.closePath();
-    const wingGeo=new THREE.ExtrudeGeometry(wingRing,{depth:.34,bevelEnabled:false,curveSegments:24});wingGeo.rotateX(-Math.PI/2);
-    const wingEave=new THREE.Mesh(wingGeo,white);wingEave.position.y=4.86;wingEave.name='高三正门外圈浅灰圆弧挑檐';group.add(wingEave);
-  }
-  for(const sx of [-12.6,12.6]){
-    const outerCol=campusBox(group,'外圈圆弧挑檐承托方柱',tx+sx,(4.86+E.landingY)/2,-15.8,.44,4.86-E.landingY,.44,paleMetal);
+  // 1.mp4 第 1125、1200 帧和照片 32、33。柱心间距约 8.32 米，白挑檐随红匾两端回折。
+  const canopyY=5.36,capY=6.91,canopyRX=9.13,canopyZ=18.24,canopyDepth=3.61;
+  const postX=4.62,postZ=-19.25;
+  const edgeMat=new THREE.MeshLambertMaterial({color:0xcac7bf});
+  for(const sign of [-1,1]){
+    const verts=[[0,8.98],[14.32,8.98],[14.32,13.1]];
+    for(let i=1;i<=28;i++){
+      const a=i/28*Math.acos(canopyRX/14.32);
+      verts.push([14.32*Math.cos(a),13.10+6.6*Math.sin(a)]);
+    }
+    verts.push([canopyRX-.12,18.24],[0,18.24]);
+    const wingRing=new THREE.Shape(verts.map(([x,z])=>new THREE.Vector2(tx+sign*x,z)));
+    const wingGeo=new THREE.ExtrudeGeometry(wingRing,{depth:.37,bevelEnabled:false});wingGeo.rotateX(-Math.PI/2);
+    const wingEave=new THREE.Mesh(wingGeo,white);wingEave.position.y=4.99;wingEave.name='高三正门外圈浅灰圆弧挑檐';wingEave.userData.noDoorCut=true;group.add(wingEave);
+    for(let j=2;j<verts.length-2;j++){
+      const [x,z]=verts[j],[u,v]=verts[j+1];
+      for(const [y,t] of [[5.43,.17],[5.02,.094]]){
+        const trim=campusBeam(group,'外挑浅色石材压边',[tx+sign*x,y,-z],[tx+sign*u,y,-v],t,edgeMat);
+        trim.userData.noDoorCut=true;
+      }
+    }
+    const sx=tx+sign*10.7;
+    const outerCol=campusBox(group,'外圈圆弧挑檐承托方柱',sx,(4.99+E.landingY)/2,-15.06,.42,4.99-E.landingY,.43,paleMetal);
     outerCol.userData.noDoorCut=true;
+    campusBox(group,'弧檐挑梁',sx,4.91,-12.66,.42,.31,7.86,edgeMat).userData.noDoorCut=true;
   }
 
-  // Broad shallow canopy, with a crimson curved signboard on its outer edge and 3D coffered red beams underneath.
-  const canopyShape=new THREE.Shape();canopyShape.absellipse(tx,17.1,10.8,2.75,0,Math.PI*2,false,0);
+  const canopyShape=new THREE.Shape();
+  canopyShape.absellipse(tx,canopyZ,canopyRX,canopyDepth,0,Math.PI*2,false,0);
   const canopyGeo=new THREE.ExtrudeGeometry(canopyShape,{depth:.28,bevelEnabled:false,curveSegments:48});canopyGeo.rotateX(-Math.PI/2);
-  const canopy=new THREE.Mesh(canopyGeo,gray);canopy.position.y=5.05;canopy.name='高三楼红色弧形入口雨棚';group.add(canopy);
+  const canopy=new THREE.Mesh(canopyGeo,gray);canopy.position.y=canopyY;canopy.name='高三楼红色弧形入口雨棚';group.add(canopy);
+  for(const side of [-1,1]){
+    const span=campusBox(group,'门廊红梁与弧形白挑檐连接',tx+side*postX,5.14,-16.29,.53,.43,6.5,crimson);
+    span.userData.noDoorCut=true;
+  }
   const slogan='养德以俭　迪智惟勤';
   const canopyTex=makeTex(2048,256,(g,w,h)=>{
     const bg=g.createLinearGradient(0,0,0,h);
@@ -224,12 +213,36 @@ function buildSeniorPhotoEntrance(group,white,gray) {
   });
   const positions=[],uvs=[],indices=[];
   for(let i=0;i<=64;i++){
-    const a=Math.PI-Math.PI*i/64,x=tx+10.85*Math.cos(a),z=-17.1-2.80*Math.sin(a);
-    positions.push(x,5.0,z,x,6.45,z);uvs.push(1-i/64,0,1-i/64,1);
+    const a=Math.PI-Math.PI*i/64,x=tx+(canopyRX+.03)*Math.cos(a),z=-canopyZ-(canopyDepth+.05)*Math.sin(a);
+    positions.push(x,canopyY-.03,z,x,capY,z);uvs.push(1-i/64,0,1-i/64,1);
     if(i<64){const j=i*2;indices.push(j,j+1,j+2,j+2,j+1,j+3);}
   }
   const fasciaGeo=new THREE.BufferGeometry();fasciaGeo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));fasciaGeo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));fasciaGeo.setIndex(indices);fasciaGeo.computeVertexNormals();
-  const fascia=new THREE.Mesh(fasciaGeo,new THREE.MeshLambertMaterial({map:canopyTex,side:THREE.DoubleSide}));fascia.name='高三楼入口红底金字弧形匾额';fascia.userData.photoText=slogan;group.add(fascia);
+  const signBack=fasciaGeo.clone();
+  const backPos=signBack.attributes.position;
+  for(let i=0;i<backPos.count;i++){
+    const t=Math.PI*Math.floor(i/2)/64;
+    backPos.setXYZ(i,tx-(canopyRX-.033)*Math.cos(t),backPos.getY(i),-canopyZ-(canopyDepth-.038)*Math.sin(t));
+  }
+  const rearPanel=new THREE.Mesh(signBack,new THREE.MeshLambertMaterial({color:0x932131,side:THREE.BackSide}));
+  rearPanel.name='红色门匾背板';group.add(rearPanel);
+  const fascia=new THREE.Mesh(fasciaGeo,filmSurface('fascia',canopyTex));fascia.name='高三楼入口红底金字弧形匾额';fascia.userData.photoText=slogan;fascia.userData.noBatch=true;group.add(fascia);
+  // 32 号照片可辨认的 2024 年横幅，仅在对应照片机位展示。
+  const examSlogan='三载青春 纸短情长 考场点兵 铸就辉煌';
+  const examTex=makeTex(2048,224,(g,w,h)=>{
+    g.fillStyle='#ca3356';g.fillRect(0,0,w,h);
+    const letters=Array.from(examSlogan.replace(/ /g,''));
+    g.textAlign='center';g.textBaseline='middle';g.font='bold 147px KaiTi, "Microsoft YaHei", serif';
+    for(const [index,c] of letters.entries()){
+      const u=.036+.059*index+Math.floor(index/4)*.014;
+      g.fillStyle='#732038';g.fillText(c,u*w+4,h*.54+3,104);
+      g.fillStyle='#f9e89b';g.fillText(c,u*w,h*.54,104);
+    }
+  });
+  const examGeo=fasciaGeo.clone(),examUV=examGeo.attributes.uv;
+  for(let j=0;j<examUV.count;j++)examUV.setX(j,(1+Math.cos(Math.floor(j/2)*Math.PI/64))*.5);
+  const examFascia=new THREE.Mesh(examGeo,new THREE.MeshBasicMaterial({map:examTex,side:THREE.DoubleSide,toneMapped:false}));
+  examFascia.name='照片32高考横幅';examFascia.userData.noBatch=true;examFascia.userData.noDoorCut=true;examFascia.visible=false;group.add(examFascia);
   // Traditional Chinese painted coffer ceiling (彩绘旋子藻井顶棚, photos 32 & 33)
   const ceilingTex=makeTex(1024,512,(g,w,h)=>{
     g.fillStyle='#a81b28';g.fillRect(0,0,w,h);
@@ -254,25 +267,22 @@ function buildSeniorPhotoEntrance(group,white,gray) {
   });
   const ceilingGeo=new THREE.ShapeGeometry(canopyShape,48);ceilingGeo.rotateX(-Math.PI/2);
   const p=ceilingGeo.attributes.position,uv=ceilingGeo.attributes.uv;
-  for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)-tx+10.8)/21.6,(-p.getZ(i)-14.35)/5.5);
-  const ceiling=new THREE.Mesh(ceilingGeo,new THREE.MeshLambertMaterial({map:ceilingTex,side:THREE.DoubleSide,emissive:0x381214,emissiveIntensity:.52}));ceiling.position.y=5.02;ceiling.name='入口雨棚红梁浅色彩绘顶棚';group.add(ceiling);
-  // 3D projecting crimson coffer ribs + central LED batten light (photo 33)
-  for(const bx of [tx-4.35,tx-1.45,tx+1.45,tx+4.35]){
-    const rib=campusBox(group,'雨棚檐下纵向红漆梁',bx,4.91,-17.2,.18,.20,4.8,crimson);rib.userData.noDoorCut=true;
+  for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)-tx+canopyRX)/(2*canopyRX),(-p.getZ(i)-canopyZ+canopyDepth)/(2*canopyDepth));
+  const ceiling=new THREE.Mesh(ceilingGeo,new THREE.MeshLambertMaterial({map:ceilingTex,side:THREE.DoubleSide,emissive:0x381214,emissiveIntensity:.52}));ceiling.position.y=canopyY-.023;ceiling.name='入口雨棚红梁浅色彩绘顶棚';group.add(ceiling);
+  for(const offset of [-postX,-1.54,1.54,postX]){
+    const extent=2*canopyDepth*Math.sqrt(1-(offset/canopyRX)**2);
+    campusBox(group,'雨棚檐下纵向红漆梁',tx+offset,canopyY-.10,-canopyZ,.19,.19,extent-.07,crimson).userData.noDoorCut=true;
   }
-  for(const bz of [-15.8,-18.4]){
-    const rib=campusBox(group,'雨棚檐下横向红漆梁',tx,4.91,bz,16.8,.20,.18,crimson);rib.userData.noDoorCut=true;
+  for(const off of [-1.61,1.58]){
+    const span=2*canopyRX*Math.sqrt(1-(off/canopyDepth)**2);
+    campusBox(group,'雨棚檐下横向红漆梁',tx,canopyY-.10,-canopyZ+off,span-.07,.19,.19,crimson).userData.noDoorCut=true;
   }
-  const ledTube=campusBox(group,'雨棚藻井中央LED吸顶灯管',tx,4.85,-17.3,1.35,.055,.12,new THREE.MeshBasicMaterial({color:0xfaf8ee}));
-  ledTube.userData.noDoorCut=true;
-
-  // Looking toward +Z, +X is screen-LEFT (砺志成才) and -X is screen-RIGHT (立德树人) in photos 32 & 33.
-  for(const x of [tx-4.35,tx+4.35]){
-    const column=new THREE.Mesh(new THREE.CylinderGeometry(.40,.42,5.05-E.landingY,20),crimson);
-    column.position.set(x,(5.05+E.landingY)/2,-18);column.name='高三楼入口红色圆柱';column.userData.entrySupport={baseY:E.landingY,roofY:5.05};group.add(column);
-    // Dark lacquered capital ring at top of red pillar (photos 32 & 33)
-    const capRing=new THREE.Mesh(new THREE.CylinderGeometry(.50,.43,.24,20),baseStone);
-    capRing.position.set(x,4.90,-18);capRing.name='入口红柱深色柱头';group.add(capRing);
+  campusBox(group,'雨棚藻井中央灯管',tx,canopyY-.218,-18.95,1.35,.055,.12,new THREE.MeshBasicMaterial({color:0xfaf8ee})).userData.noDoorCut=true;
+  for(const x of [tx-postX,tx+postX]){
+    const column=new THREE.Mesh(new THREE.CylinderGeometry(.421,.438,canopyY-E.landingY,32),crimson);
+    column.position.set(x,(canopyY+E.landingY)/2,postZ);column.name='高三楼入口红色圆柱';column.userData.entrySupport={baseY:E.landingY,roofY:canopyY};group.add(column);
+    const capRing=new THREE.Mesh(new THREE.CylinderGeometry(.53,.45,.24,24),baseStone);
+    capRing.position.set(x,canopyY-.18,postZ);capRing.name='入口红柱深色柱头';group.add(capRing);
     const couplet=x>tx?'砺志成才':'立德树人';
     const coupletTex=makeTex(256,1024,(g,w,h)=>{
       g.fillStyle='#b21833';g.fillRect(0,0,w,h);
@@ -281,10 +291,12 @@ function buildSeniorPhotoEntrance(group,white,gray) {
       Array.from(couplet).forEach((char,i)=>g.fillText(char,w/2,h*(.16+i*.21)));
       for(let k=0;k<6;k++){g.fillStyle='rgba(242,202,98,0.48)';g.beginPath();g.arc(40+k*36,h-48+(k%2)*10,16,0,Math.PI*2);g.fill();}
     });
-    const coupletPanel=new THREE.Mesh(new THREE.PlaneGeometry(.56,2.32),new THREE.MeshLambertMaterial({map:coupletTex,emissive:0x28080c,emissiveIntensity:.35}));
-    coupletPanel.rotation.y=Math.PI;coupletPanel.position.set(x,3.58,-18.43);coupletPanel.name='入口红柱金字·'+couplet;group.add(coupletPanel);
+    // 沿圆柱曲面展开柱联，侧面也可见边角。
+    const labelGeo=new THREE.CylinderGeometry(.434,.449,2.57,18,1,true,Math.PI-.86,1.72);
+    const coupletPanel=new THREE.Mesh(labelGeo,filmSurface(x>tx?'pillarL':'pillarR',coupletTex));
+    coupletPanel.position.set(x,3.725,postZ);coupletPanel.name='入口红柱金字·'+couplet;group.add(coupletPanel);
     for(const [y,h,r] of [[.10,.20,.56],[.25,.11,.50],[.35,.09,.45]]){
-      const foot=new THREE.Mesh(new THREE.CylinderGeometry(r,r+.02,h,20),baseStone);foot.position.set(x,E.landingY+y,-18);foot.name='入口红柱深色叠层柱础';group.add(foot);
+      const foot=new THREE.Mesh(new THREE.CylinderGeometry(r,r+.02,h,20),baseStone);foot.position.set(x,E.landingY+y,postZ);foot.name='入口红柱深色叠层柱础';group.add(foot);
     }
   }
   // Notice boards, palace lanterns, and right-side "守正" plaque stand (photo 33).
@@ -293,7 +305,7 @@ function buildSeniorPhotoEntrance(group,white,gray) {
     g.fillStyle='#ecd292';g.font='bold 30px "Microsoft YaHei"';g.textAlign='center';g.fillText('潮阳实验学校高中部宣传栏',w/2,44);
     g.fillStyle='#dfa982';for(let row=0;row<10;row++){g.fillRect(35,74+row*20,250-(row%3)*24,3);g.fillRect(340,74+row*20,265-(row%4)*18,3);}
   });
-  const noticeMat=new THREE.MeshLambertMaterial({map:noticeTex});
+  const notices=[filmSurface('noticeR',noticeTex),filmSurface('noticeL',noticeTex.clone())];
   const gold=new THREE.MeshLambertMaterial({color:0xdab248});
   const lanternTex=makeTex(256,128,(g,w,h)=>{
     g.fillStyle='#c4192d';g.fillRect(0,0,w,h);
@@ -302,14 +314,24 @@ function buildSeniorPhotoEntrance(group,white,gray) {
   });
   const lanternMat=new THREE.MeshLambertMaterial({map:lanternTex,emissive:0x2c070a,emissiveIntensity:.38});
   for(const side of [-1,1]){
-    const x=tx+side*7.3;
-    const frame=campusBox(group,'入口侧边公告栏边框',x,E.landingY+1.1,-13.25,4.7,1.75,.20,paleMetal);frame.userData.noDoorCut=true;
-    const board=new THREE.Mesh(new THREE.PlaneGeometry(4.45,1.52),noticeMat);board.position.set(x,E.landingY+1.1,-13.36);board.rotation.y=Math.PI;board.name='入口红色公告栏';board.userData.noDoorCut=true;group.add(board);
-    for(const dx of [-1.7,1.7]){const leg=campusBox(group,'公告栏落地支脚',x+dx,E.landingY+.30,-13.25,.08,.6,.12,paleMetal);leg.userData.noDoorCut=true;}
-    const lx=tx+side*2.85;
-    const lantern=new THREE.Mesh(new THREE.SphereGeometry(.54,20,14),lanternMat);lantern.scale.set(1.12,.68,1.12);lantern.position.set(lx,4.42,-18.35);lantern.name='入口檐下红灯笼';group.add(lantern);
-    for(const y of [4.05,4.79]){const cap=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.08,12),gold);cap.position.set(lx,y,-18.35);group.add(cap);}
-    campusBox(group,'红灯笼金色垂穗',lx,3.85,-18.35,.065,.34,.065,gold);
+    const x=tx+side*7.68;
+    const frame=campusBox(group,'入口侧边公告栏边框',x,E.landingY+1.1,-13.1,4.95,1.75,.20,paleMetal);frame.userData.noDoorCut=true;
+    const board=new THREE.Mesh(new THREE.PlaneGeometry(4.71,1.52),notices[side<0?0:1]);board.position.set(x,E.landingY+1.1,-13.21);board.rotation.y=Math.PI;board.name='入口红色公告栏';board.userData.noDoorCut=true;group.add(board);
+    for(const dx of [-2.15,2.15])campusBox(group,'公告栏落地支脚',x+dx,E.landingY+.30,-13.1,.08,.6,.12,paleMetal).userData.noDoorCut=true;
+    const lx=tx+side*2.92;
+    const lantern=new THREE.Mesh(new THREE.SphereGeometry(.54,24,14),lanternMat);lantern.scale.set(1.18,.72,1.1);lantern.position.set(lx,4.84,-19.33);lantern.name='入口檐下红灯笼';group.add(lantern);
+    for(const y of [4.45,5.23]){const cap=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.11,12),gold);cap.position.set(lx,y,-19.33);group.add(cap);}
+    campusBox(group,'红灯笼金色垂穗',lx,4.28,-19.33,.065,.28,.065,gold);
+    for(const d of [.98,6.19,6.99,7.68,8.48]){
+      const z=-canopyZ-canopyDepth*Math.sqrt(1-(d/canopyRX)**2)+.33;
+      const x=tx+side*d;
+      campusBox(group,'门檐小灯笼吊线',x,5.046,z,.027,.61,.028,gold);
+      for(let k=0;k<2;k++){
+        const bulb=new THREE.Mesh(new THREE.SphereGeometry(.155,9,6),lanternMat);
+        bulb.scale.set(1.08,.70,1.06);bulb.position.set(x,5.175-k*.214,z);bulb.name='弧檐下双联小灯笼';group.add(bulb);
+      }
+      campusBox(group,'门檐小灯笼流苏',x,4.806,z,.043,.15,.044,crimson);
+    }
   }
   const mottoStandTex=makeTex(256,320,(g,w,h)=>{
     g.fillStyle='#9b1b26';g.fillRect(0,0,w,h);g.strokeStyle='#c8cfd0';g.lineWidth=14;g.strokeRect(8,8,w-16,h-16);
@@ -333,7 +355,7 @@ function buildSeniorPhotoEntrance(group,white,gray) {
 
   // AC units + black refrigerant hose loop (photos 32 & 33)
   const hoseMat=new THREE.MeshLambertMaterial({color:0x2b3032});
-  for(const [ax,ay,az] of [[tx-13,7.7,-9.30],[tx-13,14.9,-9.30],[tx+7.4,8.05,-9.35],[tx+13,14.9,-9.30]]){
+  for(const [ax,ay,az] of [[tx-7.79,10.63,-9.30],[tx-18.75,10.62,-9.30],[tx+12.19,14.9,-9.3]]){
     campusBox(group,'高三楼立面空调外机',ax,ay,az,1.18,.76,.48,white);
     const fanTex=makeTex(128,128,(g,w,h)=>{g.fillStyle='#d2d6ce';g.fillRect(0,0,w,h);g.fillStyle='#3d4642';g.beginPath();g.arc(w/2,h/2,48,0,Math.PI*2);g.fill();g.strokeStyle='#9ea69e';g.lineWidth=2;for(let r=12;r<=46;r+=7){g.beginPath();g.arc(w/2,h/2,r,0,Math.PI*2);g.stroke();}});
     const fan=new THREE.Mesh(new THREE.PlaneGeometry(.62,.62),new THREE.MeshLambertMaterial({map:fanTex}));fan.position.set(ax-.18,ay,az-.245);fan.rotation.y=Math.PI;fan.name='空调外机风扇格栅';group.add(fan);
@@ -341,20 +363,38 @@ function buildSeniorPhotoEntrance(group,white,gray) {
   }
   const planting=new THREE.Group();planting.name='高三楼正门两侧绿化池';group.add(planting);
   const green=new THREE.MeshLambertMaterial({color:0x365b2b,flatShading:true}),trunkMat=new THREE.MeshLambertMaterial({color:0x5e4d3b});
-  // 天井右梯顶口与花池之间需要留步行带，西花池外缘沿弧阶收回。
-  for(const x of [tx-13.64,tx+17.7]){
-    campusBox(planting,'入口侧边白色花池',x,.96,-15.3,2.4,1.77,7,white);
-    campusBox(planting,'入口侧边绿地',x,1.89,-15.3,2.2,.15,6.8,green);
-    for(const dx of [-1.15,1.15])campusBox(planting,'花池浅色压顶',x+dx,1.98,-15.3,.16,.16,7.1,white);
-    for(const z of [-17.3,-13.3]){
-      const shrub=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),green);shrub.scale.set(.95,.55,1.2);shrub.position.set(x,2.35,z);shrub.name='正门两侧修剪绿篱';planting.add(shrub);
+  // 两侧低花池的石边沿弧阶向外张开。临天井一侧缩短，给右梯留通道。
+  const lawn=new THREE.MeshLambertMaterial({color:0x536130});
+  const darkBand=new THREE.MeshLambertMaterial({color:0x5e4441});
+  for(const side of [-1,1]){
+    const bed=new THREE.Group();bed.name='门阶两侧花圃';planting.add(bed);
+    const outside=side<0?14.84:17.35;
+    const plan=[...E.cheek,[outside,side<0?-20.55:-21.5],[outside,-10.83],[10.97,-10.83],[10.97,-15.61]];
+    const shape=new THREE.Shape(plan.map(([x,z])=>new THREE.Vector2(tx+side*x,-z)));
+    const block=(name,y,h,mat)=>{
+      const geo=new THREE.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false});geo.rotateX(-Math.PI/2);
+      const m=new THREE.Mesh(geo,mat);m.position.y=y;m.name=name;bed.add(m);
+    };
+    block('入口侧边白色花池',.075,1.82,edgeMat);
+    block('花池褐色石材腰线',1.895,.13,darkBand);
+    block('入口侧边绿地',2.025,.08,lawn);
+    for(let i=0;i<plan.length;i++){
+      const [x,z]=plan[i],[u,v]=plan[(i+1)%plan.length];
+      campusBeam(bed,'花池浅色压顶',[tx+side*x,2.17,z],[tx+side*u,2.17,v],.169,white);
     }
-    // Tiered cloud-pruned podocarpus landscape tree (造型罗汉松, visible on far left of photo 32)
-    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.11,.17,2.4,7),trunkMat);trunk.position.set(x,3.05,-16.1);trunk.name='正门圆冠树树干';planting.add(trunk);
-    for(const [dx,dy,dz,sx,sy] of [[0,2.75,-16.1,1.35,.38],[-.35,3.35,-15.9,1.15,.34],[.30,3.85,-16.2,1.05,.32],[0,4.35,-16.0,.88,.30]]){
+    const x=tx+side*(side<0?13.63:15.03);
+    const treeZ=side<0?-13.66:-14.21;
+    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.091,.14,2.23,9),trunkMat);trunk.position.set(x,3.14,treeZ);trunk.name='正门圆冠树树干';bed.add(trunk);
+    for(const [dx,y,dz,w,h] of [[-.35,2.61,-.18,1.08,.28],[.4,3.08,.22,1.10,.28],[-.2,3.53,-.25,1.21,.26],[0,4.18,.04,1.33,.63]]){
       const pad=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),green);
-      pad.scale.set(sx,sy,sx*.92);pad.position.set(x+dx,dy,dz);pad.name='正门圆冠绿树';planting.add(pad);
+      pad.scale.set(w,h,w*.92);pad.position.set(x+side*dx,y,treeZ+dz);pad.name='正门圆冠绿树';bed.add(pad);
+      if(dx)campusBeam(bed,'造型树枝',[x,y-.46,treeZ],[x+side*dx*1.53,y,treeZ+dz],.071,trunkMat);
     }
+    for(let i=0;i<6;i++){
+      const shrub=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),green);shrub.scale.set(.55,.32,.59);
+      shrub.position.set(tx+side*(11.66+.33*i),2.31,-15.21-.69*i);shrub.name='正门两侧修剪绿篱';bed.add(shrub);
+    }
+    batchStaticBoxes(bed);
   }
   batchStaticBoxes(planting);
   return {stone};

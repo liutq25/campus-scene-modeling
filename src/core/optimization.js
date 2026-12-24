@@ -54,7 +54,9 @@ function optimizeStaticScene() {
     const info={key:parts.join('|'),geometry:g,scale};geometryKeys.set(geometry,info);return info;
   }
   let beforeCalls=0;
+  const classroomBatches=[];
   scene.traverse(o=>{
+    if(o.userData.classroomBounds)classroomBatches.push(o);
     if(o.isInstancedMesh&&o.count===0)return;
     if(o.isMesh||o.isLine||o.isSprite)beforeCalls+=Array.isArray(o.material)?o.geometry.groups.length:1;
     if(!o.isMesh||!o.visible||!allowed.has(o.geometry.type)||o.morphTargetInfluences||o.userData.noBatch)return;
@@ -92,9 +94,21 @@ function optimizeStaticScene() {
   }
   let replacedCalls=0;
   for(const record of eligible){record.object.layers.set(1);record.object.userData.batchedSource=true;replacedCalls+=Array.isArray(record.object.material)?record.object.geometry.groups.length:1;}
+  // r147 复用同一材质的实例化程序时不会重新检查 instanceColor。
+  // 若合批后的带色网格先画，未带色的同材质楼梯塔会被乘以黑色。
+  const colored=new Set(),uncolored=[];
+  scene.traverse(o=>{
+    if(!o.isInstancedMesh||o.userData.batchedSource)return;
+    if(o.instanceColor)for(const m of [].concat(o.material))colored.add(m);
+    else uncolored.push(o);
+  });
+  for(const o of uncolored){
+    if(![].concat(o.material).some(m=>colored.has(m)))continue;
+    o.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(o.count*3).fill(1),3);
+  }
   const batchCalls=batches.reduce((sum,b)=>sum+(Array.isArray(b.material)?b.geometry.groups.length:1),0);
   scene.updateMatrixWorld(true);
-  // No scene animation exists yet; camera matrices still update on every interaction.
+  // 静态建筑无需逐帧更新，水下游鱼等活动网格单独刷新自己的子树。
   scene.matrixWorldAutoUpdate=false;
   const frustum=new THREE.Frustum(),projection=new THREE.Matrix4();
   const stats={beforeCalls,afterCalls:beforeCalls-replacedCalls+batchCalls,replacedObjects:eligible.size,batches:batches.length,visibleBatches:batches.length};
@@ -104,6 +118,12 @@ function optimizeStaticScene() {
     for(const batch of batches){
       // The first shadow pass needs off-screen casters. Later frames reuse its cached shadow map.
       batch.visible=renderer.shadowMap.needsUpdate||frustum.intersectsBox(batch.userData.worldBounds);if(batch.visible)visible++;
+    }
+    for(const desks of classroomBatches){
+      const bounds=desks.userData.classroomBounds;
+      desks.visible=renderer.shadowMap.needsUpdate||frustum.intersectsBox(bounds);
+      const near=bounds.distanceToPoint(camera.position)<48;
+      desks.geometry=desks.userData.deskDetail[near?0:1];
     }
     stats.visibleBatches=visible;
   }

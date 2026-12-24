@@ -9,31 +9,56 @@ const EAST_STAND = {
 {
   const group = new THREE.Group();
   group.name = '礼台两侧彩色看台与通行楼梯';
-  scene.add(group);
-  const cyan = new THREE.MeshLambertMaterial({ color: 0x48bdce });
-  const cyanRiser = new THREE.MeshLambertMaterial({ color: 0x2e9daf });
+  standSite.add(group);
+  const cyan = new THREE.MeshLambertMaterial({ color: 0x229ecd });
+  const cyanRiser = new THREE.MeshLambertMaterial({ color: 0x2788ad });
   const yellow = new THREE.MeshLambertMaterial({ color: 0xe9b529 });
   const yellowRiser = new THREE.MeshLambertMaterial({ color: 0xca8f19 });
   const red = new THREE.MeshLambertMaterial({ color: 0xb93b32 });
   const concrete = new THREE.MeshLambertMaterial({ color: 0xd8d3c6 });
   const tread = new THREE.MeshLambertMaterial({ color: 0xe8e3d6 });
   const wall = new THREE.MeshLambertMaterial({ color: 0xeee9dc });
+  const shade = new THREE.MeshLambertMaterial({ color: 0x837b72 });
+  const stoneNose = new THREE.MeshLambertMaterial({ color: 0xc1b8ac });
   const metal = new THREE.MeshLambertMaterial({ color: 0xafbdb9 });
   const S = EAST_STAND;
-  // 新照片中红色塑胶一直铺到看台和礼台脚下；内沿顺接原跑道弧线。
+  // 外梯和黄色看台不动。1 号片 29.53、30.73 秒及 7 号片 42 秒，
+  // 红色分界约占外梯右侧至黄区间距的 1/9。前沿色带宽度由跑道线间距推估。
+  const blueStart=20.8, yellowStart=36.8, blueEnd=yellowStart-.98;
+  const bandX=S.front-1.70/CAMPUS_PLAN.stand.sx;
+  // 在原铺面上留出两片蓝区前方的浅色通道，保留原红色跑道曲线和通道标高。
   const apronPoints = [];
-  for (let z = -43; z <= 57; z += 2) {
+  for (let z = -69; z <= 57; z += 2) {
     const dz = Math.max(0, Math.abs(z) - TRACK.L / 2);
     const edgeX = Math.sqrt(Math.max(0, TRACK.RO * TRACK.RO - dz * dz));
-    apronPoints.push(new THREE.Vector2(edgeX - 0.16, -z));
+    const localX=(edgeX-.04-CAMPUS_PLAN.stand.anchor[0])/CAMPUS_PLAN.stand.sx+S.front;
+    apronPoints.push(new THREE.Vector2(localX, -z));
   }
-  apronPoints.push(new THREE.Vector2(S.front, -57), new THREE.Vector2(S.front, 43));
+  for(const [x,z] of [[S.front,57],[S.front,blueEnd],[bandX,blueEnd],
+    [bandX,blueStart],[S.front,blueStart],[S.front,-69]]){
+    apronPoints.push(new THREE.Vector2(x,-z));
+  }
   const apronGeo = new THREE.ShapeGeometry(new THREE.Shape(apronPoints));
   apronGeo.rotateX(-Math.PI / 2);
   const apron = new THREE.Mesh(apronGeo, new THREE.MeshLambertMaterial({ map: trackTex }));
   apron.name = '礼台看台前红色塑胶衔接区';
   apron.position.y = 0.146;
   group.add(apron);
+  // 1 号片 32.00 秒两侧均能看清明暗交界。只表达色调，铺装材料与构造未确认。
+  const bandShape=new THREE.Shape([
+    new THREE.Vector2(bandX,-blueStart),new THREE.Vector2(bandX,-blueEnd),
+    new THREE.Vector2(S.front,-blueEnd),new THREE.Vector2(S.front,-blueStart)
+  ]);
+  const bandTex=makeTex(256,256,(g,w,h)=>{
+    g.drawImage(trackTex.image,0,0,w,h);
+    g.fillStyle='rgba(222,158,146,.58)';
+    g.fillRect(0,0,w,h);
+  },trackTex.repeat.toArray());
+  const band=new THREE.Mesh(new THREE.ShapeGeometry(bandShape).rotateX(-Math.PI/2),
+    new THREE.MeshLambertMaterial({map:bandTex}));
+  band.name='南侧蓝色看台前沿平接通道';
+  band.position.y=apron.position.y;
+  group.add(band);
   function box(name, x, y, z, w, h, d, mat) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     m.name = name;
@@ -50,7 +75,7 @@ const EAST_STAND = {
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta.normalize());
     group.add(m);
   }
-  function buildStand(name, z0, z1, seatMat, riserMat) {
+  function buildStand(name, z0, z1, seatMat, riserMat, section=group) {
     const len = z1 - z0, zc = (z0 + z1) / 2;
     for (let i = 0; i < S.rows; i++) {
       const top = S.base + (i + 1) * S.rowRise;
@@ -58,7 +83,8 @@ const EAST_STAND = {
       const step = box(`${name}第${i + 1}级`, x + S.rowDepth / 2, top / 2, zc,
         S.rowDepth, top, len, riserMat);
       step.userData = { kind: 'stand', row: i + 1, top };
-      box('', x + S.rowDepth / 2, top - 0.025, zc, S.rowDepth, 0.05, len, seatMat);
+      const seat=box('', x + S.rowDepth / 2, top - 0.025, zc, S.rowDepth, 0.05, len, seatMat);
+      if(section!==group)section.add(step,seat);
     }
   }
   function landing(name, z0, z1) {
@@ -67,59 +93,79 @@ const EAST_STAND = {
     box('', (S.back + S.landingEnd) / 2, S.height - 0.025, (z0 + z1) / 2,
       S.landingEnd - S.back, 0.05, z1 - z0, tread);
   }
-  function stairs(name, z0, z1, withRails = true) {
+  function stairs(name, z0, z1, openBack = false) {
     const steps = 24, run = (S.back - S.front) / steps;
     const rise = (S.height - S.base) / steps, zc = (z0 + z1) / 2;
     for (let i = 0; i < steps; i++) {
       const top = S.base + (i + 1) * rise;
       const step = box(`${name}第${i + 1}级`, S.front + (i + 0.5) * run,
-        top / 2, zc, run, top, z1 - z0, concrete);
+        top / 2, zc, run, top, z1 - z0, openBack?shade:concrete);
       step.userData = { kind: 'stair', row: i + 1, top, rise, run };
       // 浅色防滑踏面和前缘，通行楼梯与宽看台踏步清楚区分。
-      box('', S.front + (i + 0.5) * run, top - 0.018, zc, run, 0.036, z1 - z0, tread);
+      box('', S.front + (i + 0.5) * run, top - 0.018, zc, run, 0.036, z1 - z0, openBack?stoneNose:tread);
       box('', S.front + i * run + 0.055, top + 0.004, zc,
         0.035, 0.008, z1 - z0 - 0.10, concrete);
     }
-    const profile = new THREE.Shape();
-    profile.moveTo(S.front, S.base);
-    profile.lineTo(S.landingEnd, S.base);
-    profile.lineTo(S.landingEnd, S.height + 0.12);
-    profile.lineTo(S.back, S.height + 0.12);
-    profile.lineTo(S.front, S.base + rise + 0.12);
-    profile.closePath();
-    const cheekGeo = new THREE.ExtrudeGeometry(profile, { depth: 0.12, bevelEnabled: false });
-    [z0 - 0.12, z1].forEach(z => {
+    for (const z of [z0 - 0.12, z1]) {
+      // 靠登顶梯的这一侧退到台阶末端，原有后平台可从上段梯底通往转角。
+      const end=openBack&&z===z1?S.back:S.landingEnd;
+      const profile=new THREE.Shape();
+      profile.moveTo(S.front,S.base);
+      profile.lineTo(end,S.base);
+      profile.lineTo(end,S.height+.12);
+      if(end>S.back)profile.lineTo(S.back,S.height+.12);
+      profile.lineTo(S.front,S.base+rise+.12);
+      profile.closePath();
+      const cheekGeo=new THREE.ExtrudeGeometry(profile,{depth:.12,bevelEnabled:false});
       const cheek = new THREE.Mesh(cheekGeo, wall);
       cheek.position.z = z;
       group.add(cheek);
-    });
-    if (withRails) [z0 - 0.06, z1 + 0.06].forEach(z => {
+    }
+    [z0 - 0.06, z1 + 0.06].forEach((z,iSide) => {
       rail([S.front, S.base + rise + 0.88, z], [S.back, S.height + 0.88, z]);
-      rail([S.back, S.height + 0.88, z], [S.landingEnd, S.height + 0.88, z]);
+      if(!openBack||!iSide){
+        rail([S.back, S.height + 0.88, z], [S.landingEnd, S.height + 0.88, z]);
+        rail([S.landingEnd, S.height, z], [S.landingEnd, S.height + 0.88, z], 0.024);
+      }
       for (let i = 0; i <= 6; i++) {
         const x = S.front + (S.back - S.front) * i / 6;
         const y = S.base + rise + (S.height - S.base - rise) * i / 6;
         rail([x, y, z], [x, y + 0.88, z], 0.024);
       }
-      rail([S.landingEnd, S.height, z], [S.landingEnd, S.height + 0.88, z], 0.024);
     });
   }
 
-  buildStand('北侧青蓝看台', -42, -20.8, cyan, cyanRiser);
+  buildStand('北侧黄色看台',-67.6,-37.4,yellow,yellowRiser);
+  buildStand('北侧蓝黄分界踏步',-37.4,-36.6,red,red);
+  buildStand('北侧青蓝看台',-36.6,-20.8,cyan,cyanRiser);
   stairs('礼台北侧楼梯', -20.8, -18.4);
-  landing('北侧看台后平台', -42, -18.4);
-  stairs('礼台南侧楼梯', 18.4, 20.8);
-  buildStand('南侧近礼台青蓝看台', 20.8, 26.8, cyan, cyanRiser);
-  stairs('南侧看台中间通道', 26.8, 29.2);
-  buildStand('南侧中段青蓝看台', 29.2, 36.2, cyan, cyanRiser);
-  buildStand('蓝黄分界红色踏步', 36.2, 36.8, red, red);
-  buildStand('南侧黄色看台', 36.8, 53, yellow, yellowRiser);
+  landing('北侧看台后平台',-67.6,-18.4);
+  stairs('礼台南侧楼梯', 18.4, 20.8, true);
+  const entrance=standAccess.layout;
+  buildStand('南侧近礼台青蓝看台', blueStart, entrance.zLow, cyan, cyanRiser);
+  const outerBay=new THREE.Group();
+  outerBay.name='南侧外梯至黄区的连续座阶';
+  group.add(outerBay);
+  buildStand('南侧中段青蓝看台', entrance.zHigh, blueEnd, cyan, cyanRiser, outerBay);
+  buildStand('蓝黄分界红色踏步', blueEnd, yellowStart, red, red, outerBay);
+  batchStaticBoxes(outerBay);
+  // 红色分界与蓝区同高。每一排由一个完整的碰撞体承载，去掉颜色交界处的内部碰撞面。
+  // 合批后的单位盒以蓝色构件为中心，只向黄区方向延长，外梯一侧边线不变。
+  const extra=(yellowStart-blueEnd)/(blueEnd-entrance.zHigh);
+  for(const mesh of outerBay.children){
+    if(mesh.material===cyanRiser){
+      mesh.userData.collisionGeometry=new THREE.BoxGeometry(1,1,1+extra).translate(0,0,extra/2);
+    }else{
+      mesh.userData.noCollision=true; // 红色部分和贴面均在上面整排的实体范围内。
+    }
+  }
+  buildStand('南侧黄色看台', yellowStart, 53, yellow, yellowRiser);
   buildStand('黄看台端部红色踏步', 53, 53.6, red, red);
   stairs('教学楼转角出入口楼梯', 53.6, 56.4);
   landing('南侧看台后平台', 18.4, 56.4);
 
   // 上平台后缘的矮墙：楼梯端部留口，避免封住教学楼通道。
-  [[-42, -18.4], [18.4, 53.6]].forEach(([z0, z1]) => {
+  [[-67.6, -18.4], [18.4, 53.6]].forEach(([z0, z1]) => {
     box('看台后沿矮墙', 67.03, S.height + 0.47, (z0 + z1) / 2,
       0.42, 0.94, z1 - z0, wall);
     box('', 67.03, S.height + 0.97, (z0 + z1) / 2, 0.5, 0.06, z1 - z0, tread);
@@ -127,26 +173,24 @@ const EAST_STAND = {
   // 北端侧墙随踏步升高，不用整块高墙遮住蓝色看台。
   for (let i = 0; i < S.rows; i++) {
     const top = S.base + (i + 1) * S.rowRise;
-    box('', S.front + (i + 0.5) * S.rowDepth, top / 2, -42.12,
+    box('', S.front + (i + 0.5) * S.rowDepth, top / 2, -67.72,
       S.rowDepth, top, 0.24, wall);
   }
-  const slogan = makeTex(2048, 128, (g, w, h) => {
-    g.fillStyle = '#b62223'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#ffe499'; g.font = 'bold 58px "Microsoft YaHei",sans-serif';
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('团结进取  奋力拼搏    阳光体育  健康成长', w / 2, h / 2);
-  });
-  const banner = new THREE.Mesh(new THREE.PlaneGeometry(32.5, 0.88),
-    new THREE.MeshLambertMaterial({ map: slogan }));
-  banner.name = '南侧看台后沿红色标语';
-  banner.rotation.y = -Math.PI / 2;
-  banner.position.set(66.805, S.height + 0.48, 36);
-  group.add(banner);
+  // 1.mp4 第 922 帧能看到两块不同的红色横幅。
+  for(const [key,zc,span] of [['northStand',-40.04,23.6],['southStand',39.87,23.8]]){
+    const bg=makeTex(128,8,(g,w,h)=>{g.fillStyle='#af2632';g.fillRect(0,0,w,h);});
+    const banner=new THREE.Mesh(new THREE.PlaneGeometry(span,1.42),filmSurface(key,bg));
+    banner.name=zc<0?'北侧看台后沿红色标语':'南侧看台后沿红色标语';
+    banner.rotation.y=-Math.PI/2;banner.position.set(66.785,S.height+1.47,zc);group.add(banner);
+    box('看台横幅背板',67.1,S.height+1.47,zc,.29,1.48,span+.05,red);
+    for(const dz of [-.47,-.15,.15,.47])box('看台横幅支撑柱',67.1,S.height+.92,zc+span*dz,.15,1.95,.14,metal);
+  }
 
+  standAccess.build(standSite,S);
   // 主席台长桌与椅子。
-  const cloth = new THREE.MeshLambertMaterial({ color: 0xbba383 });
+  const cloth = new THREE.MeshLambertMaterial({ color: 0xb5322b });
   const wood = new THREE.MeshLambertMaterial({ color: 0x604637 });
-  box('主席台长桌', 59, 1.28, 0, 0.9, 0.75, 12.5, cloth);
+  box('主席台长桌', 59, 1.307, 0, 0.9, 0.75, 12.5, cloth);
   box('', 59, 1.69, 0, 1, 0.08, 12.7, wood);
   [-4.5, -1.5, 1.5, 4.5].forEach(z => box('', 60.1, 1.15, z, 0.55, 0.5, 0.55, wood));
 
@@ -161,15 +205,16 @@ const EAST_STAND = {
   batchStaticBoxes(group);
 }
 
-/* 高二楼：两栋独立教学楼，中间为湖；后部由窄架空连廊联系。 */
+/* 高二楼：临主席台北翼五层，南翼长楼六层，内湖位于两楼之间；后部由窄架空连廊联系。 */
 const EAST_SCHOOL = {
-  west: 69.4, towerWest:69.85, towerNorth:31.60, southWest:59.4, southTopEnd:103.4, southFloors:6, joinX: 105, centerZ: 60, outerRX: 16.8, outerRZ: 26.8,
+  // west 为入口平台边线。南楼临操场的山墙比北楼端墙更靠前，不能共用该边线。
+  west: 69.4, towerWest:69.85, southWest:59.4, southTopEnd:103.4, southFloors:6, towerNorth:31.60, joinX: 105, centerZ: 60, outerRX: 16.8, outerRZ: 26.8,
   innerRX: 8, innerRZ: 14.8, floors: 5, floorH: 3.6, height: 18,
   baseY: EAST_STAND.height, courtyardY: EAST_STAND.height
 };
 const EAST_SCHOOL_PHOTO={
-  entrance:{startX:57.4,endX:69.4,z:61,width:5.4,steps:24,baseY:.02,topY:3.62},
-  trees:[[59.6,57.1,3.2,6.3],[55.85,68.38,4.85,9.0]],
+  entrance:{startX:57.4,endX:69.4,z:61,width:5.4,steps:20,baseY:.02,topY:3.62},
+  trees:[[60.5,56.99,4.30,8.85],[55.85,68.38,6.72,11.48]],
   openJoinX:96.2
 };
 {
@@ -177,12 +222,12 @@ const EAST_SCHOOL_PHOTO={
   const group = new THREE.Group();
   group.name = '礼台后侧围合教学楼';
   group.userData.layout = { ...B, opening: 'west', courtyard: [76, 45.2, 105, 74.8], courtyardType: 'lake', firstFloorY:B.baseY, foundationType:'solid-raised-ground' };
-  scene.add(group);
+  eastSite.add(group);
   const white = new THREE.MeshLambertMaterial({ color: 0xebe6dc });
   white.userData.campusSurfaceHint = 'tile';
   const slab = new THREE.MeshLambertMaterial({ color: 0x9ea29a });
   const roof = new THREE.MeshLambertMaterial({ color: 0x8f948e });
-  const blue = new THREE.MeshLambertMaterial({ color: 0x3172a3 });
+  const blue = new THREE.MeshLambertMaterial({ color: 0x5a90a5 });
   const roofBlue = new THREE.MeshLambertMaterial({ color: 0x2c5e86 });
   const metal = new THREE.MeshLambertMaterial({ color: 0x98a29e });
   const dark = new THREE.MeshLambertMaterial({ color: 0x2e4249 });
@@ -191,50 +236,6 @@ const EAST_SCHOOL_PHOTO={
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     m.name = name; m.position.set(x, y, z); group.add(m); return m;
   }
-  const facadeTex = makeTex(2048, 1024, (g, w, h) => {
-    g.fillStyle = '#eae5db'; g.fillRect(0, 0, w, h);
-    // Fine ceramic tile grid
-    g.strokeStyle = 'rgba(135,132,124,0.28)'; g.lineWidth = 1;
-    for (let x = 0; x <= w; x += 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
-    for (let y = 0; y <= h; y += 10) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
-    for (let f = 0; f < B.floors; f++) {
-      const fh = h / B.floors, y = f * fh;
-      // Cobalt-blue floor band
-      g.fillStyle = '#3172a3'; g.fillRect(0, y + fh - 11, w, 11);
-      g.fillStyle = 'rgba(0,0,0,0.14)'; g.fillRect(0, y, w, 6);
-      for (let c = 0; c < 8; c++) {
-        const cw = w / 8, x = (c + 0.12) * cw, ww = cw * 0.74, wy = y + fh * 0.22, wh = fh * 0.50;
-        // Window recess shadow
-        g.fillStyle = '#bab7ad'; g.fillRect(x - 4, wy - 4, ww + 8, wh + 8);
-        const grd = g.createLinearGradient(0, wy, 0, wy + wh);
-        grd.addColorStop(0, (f + c) % 3 === 0 ? '#374d54' : '#263940');
-        grd.addColorStop(0.55, '#1d2d33');
-        grd.addColorStop(1, '#31454b');
-        g.fillStyle = grd; g.fillRect(x, wy, ww, wh);
-        // Subtle indoor curtain on side panes
-        if ((f + c) % 2 === 0) {
-          g.fillStyle = 'rgba(188,194,184,0.42)';
-          g.fillRect(x + 3, wy + wh * 0.24, ww * 0.24, wh * 0.74);
-        }
-        // Transom & 3-pane aluminum frame
-        g.strokeStyle = '#cfd6d2'; g.lineWidth = 3.5;
-        g.strokeRect(x, wy, ww, wh);
-        g.beginPath();
-        g.moveTo(x, wy + wh * 0.24); g.lineTo(x + ww, wy + wh * 0.24);
-        g.moveTo(x + ww / 3, wy); g.lineTo(x + ww / 3, wy + wh);
-        g.moveTo(x + ww * 2 / 3, wy); g.lineTo(x + ww * 2 / 3, wy + wh);
-        g.stroke();
-        // AC outdoor unit beside alternate windows
-        if (c % 2 === 1 && f < B.floors - 1) {
-          const ax = x + ww + 8, ay = wy + wh * 0.42;
-          g.fillStyle = '#dad8ce'; g.fillRect(ax, ay, 22, 18);
-          g.fillStyle = '#586260'; g.beginPath(); g.arc(ax + 9, ay + 9, 6, 0, Math.PI * 2); g.fill();
-        }
-      }
-    }
-  });
-  facadeTex.wrapS = THREE.RepeatWrapping;
-  const facade = new THREE.MeshLambertMaterial({ map: facadeTex });
   // 内湖实拍 14、16。长楼从桥面再往上有三道外廊和屋檐。到东端降一层。
   function wing(name, x0, x1, z0, z1, northWing) {
     const floors=northWing?B.floors:B.southFloors,height=floors*B.floorH;
@@ -244,20 +245,13 @@ const EAST_SCHOOL_PHOTO={
     const bodyZ1 = northWing ? z1 - corridorD : z1;
     const classroomEnd=EAST_SCHOOL_PHOTO.openJoinX,bodyStart=northWing?x0:B.west+2.4;
     box('高二抬高地势实体地基',xc,B.baseY/2,(z0+z1)/2,len,B.baseY,z1-z0,earth);
-    // 两列梯井位于南翼两端，保持首层穿楼门洞。
-    const side=(a,b,lo,hi=height)=>{
-      const block=box(name,(a+b)/2,B.baseY+(hi+lo)*.5,(bodyZ0+bodyZ1)/2,b-a,hi-lo,bodyZ1-bodyZ0,
-        [white,white,roof,white,facade,facade]);
-      block.userData.wing={floors,height,west:x0,roofEnd};
-      return block;
-    };
-    if(northWing)side(bodyStart,classroomEnd,B.floorH);
-    else{
-      side(eastMarked.head.west,69.26,B.floorH);
-      side(69.26,71.80,B.floorH);
-      side(71.80,eastMarked.head.bend,B.floorH);
-      side(eastMarked.head.beyond,eastMarked.head.classEnd,B.floorH);
-    }
+    const body=classroomPlates(group,name,classroomRect(bodyStart,northWing?classroomEnd:eastMarked.head.bend,bodyZ0,bodyZ1),
+      B.baseY,B.floorH,floors,{east:true,offset:.02,firstSkin:.02,thickness:.24});
+    if(!northWing)classroomPlates(group,'南翼折角梯与东跨结构顶板',
+      classroomRect(eastMarked.head.bend,B.southTopEnd,bodyZ0,bodyZ1),H,B.floorH,0,
+      {east:true,firstSkin:.24});
+    body.userData.wing={floors,height,west:x0,roofEnd};
+    body.userData.openGalleryClassrooms={frontFaceRemoved:true,frontZ:northWing?bodyZ1:bodyZ0};
     const corridorZ=northWing?z1-corridorD/2:z0+corridorD/2;
     const railZ=northWing?z1:z0;
     for(let f=0;f<floors;f++){
@@ -308,9 +302,10 @@ const EAST_SCHOOL_PHOTO={
   wing('临礼台横向楼翼',73.1,B.joinX,33.2,45.2,true);
   wing('南侧横向楼翼',B.southWest,110.4,74.8,86.8,false);
 
-  const fieldBannerTex=makeTex(1536,128,(g,w,h)=>{g.fillStyle='#bd2830';g.fillRect(0,0,w,h);g.fillStyle='#ffe49a';g.textAlign='center';g.textBaseline='middle';g.font='bold 67px Microsoft YaHei';g.fillText('志存高远  脚踏实地  凝心聚力  奋力拼搏',w/2,h/2,w-36);});
-  const fieldBanner=new THREE.Mesh(new THREE.PlaneGeometry(23.5,.85),new THREE.MeshLambertMaterial({map:fieldBannerTex}));
-  fieldBanner.rotation.y=Math.PI;fieldBanner.position.set(87.5,11.35,74.67);fieldBanner.name='高二右楼面向操场红色横幅';group.add(fieldBanner);
+  // 从实拍 14 单独采样整条红布，沿南翼的实际折线展开。
+  const fieldBannerTex=makeTex(64,8,(g,w,h)=>{g.fillStyle='#bd2830';g.fillRect(0,0,w,h);});
+  const fieldBanner=new THREE.Mesh(new THREE.PlaneGeometry(23.55,1.12,38,1),filmSurface('eastSlogan',fieldBannerTex));
+  fieldBanner.rotation.y=Math.PI;fieldBanner.position.set(82.02,15.04,74.464);fieldBanner.name='高二右楼面向操场红色横幅';group.add(fieldBanner);
 
   // 折线仅保留为湖岸边界；此处不再生成环绕湖面的教室或连续屋顶。
   const segments = 6;
@@ -325,17 +320,27 @@ const EAST_SCHOOL_PHOTO={
     return [B.joinX+radius*(Math.cos(a0)*(1-f)+Math.cos(a1)*f),
       B.centerZ+rz*(Math.sin(a0)*(1-f)+Math.sin(a1)*f)];
   }
-  buildEastInnerCourt(group,white,slab,blue,metal,facade);
+  buildEastInnerCourt(group,white,slab,blue,metal);
 
+  // 通风孔端墙有真孔洞和窗洞深度，北侧低附楼贴到端墙侧边。
   buildEastVentedCore(group,white,slab,blue,metal);
+
   // 航拍可见高二楼围合的是湖：岸上标高接看台，水面低于外廊，基座真实挖空。
   const lakePath = new THREE.Shape();
-  lakePath.moveTo(78, -51);
-  lakePath.quadraticCurveTo(78, -48.7, 81, -48.7);
-  lakePath.lineTo(99.5, -48.7);
-  lakePath.bezierCurveTo(104.6, -48.7, 104.6, -71.3, 99.5, -71.3);
-  lakePath.lineTo(81, -71.3);
-  lakePath.quadraticCurveTo(78, -71.3, 78, -68.8);
+  // 7、14、22、23 号照片：北岸是贴着长窗的窄墙基。西北角与办公室下
+  // 矮墙方接，南岸才是带顶步道。到东端梯口前在原梯井外折回。
+  const lip=45.90,westEdge=77.72;
+  lakePath.moveTo(westEdge,-lip);
+  for(let j=1;j<=21;j++)lakePath.lineTo(westEdge+(96.8-westEdge)*j/21,-lip);
+  lakePath.bezierCurveTo(99.20,-lip,98.95,-48.70,99.5,-48.7);
+  // 20、21、23 号照片的长窗房一直伸到水边。东端包含梯前小湾，沿
+  // 窗台和露台下沿斜接南侧转弯步道。拐角处不留一整片矩形空地。
+  lakePath.bezierCurveTo(104.25,-48.7,104.32,-53.1,101.55,-55.55);
+  for(let j=1;j<=16;j++)lakePath.lineTo(101.55-4.43*j/16,-55.55-12.62*j/16);
+  lakePath.quadraticCurveTo(96.4,-71.3,95.7,-71.3);
+  for(let j=1;j<=21;j++)lakePath.lineTo(95.7-14.7*j/21,-71.3);
+  lakePath.lineTo(westEdge,-63.55);
+  for(let i=1;i<=11;i++)lakePath.lineTo(westEdge,-63.55+(63.55-lip)*i/12);
   lakePath.closePath();
   const lakePoints = lakePath.getPoints(32);
   if (lakePoints[0].distanceTo(lakePoints[lakePoints.length - 1]) < 0.001) lakePoints.pop();
@@ -380,8 +385,8 @@ const EAST_SCHOOL_PHOTO={
   const basin = new THREE.Mesh(basinGeo, dark); basin.position.y = basinY; basin.name = '高二楼内湖池底'; group.add(basin);
   const lakeWallTex = makeTex(256, 256, (g, w, h) => {
     const grd = g.createLinearGradient(0, 0, 0, h);
-    grd.addColorStop(0, '#3a6670');
-    grd.addColorStop(0.14, '#2f565f');
+    grd.addColorStop(0, '#60a8af');
+    grd.addColorStop(0.14, '#3e8586');
     grd.addColorStop(0.22, '#1f362c');
     grd.addColorStop(1, '#162820');
     g.fillStyle = grd; g.fillRect(0, 0, w, h);
@@ -389,7 +394,7 @@ const EAST_SCHOOL_PHOTO={
     for (let x = 0; x <= w; x += 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h * 0.3); g.stroke(); }
     speckle(g, w, h, 900, 0.08, false);
   }, [2, 1]);
-  const lakeBlue = new THREE.MeshLambertMaterial({ map: lakeWallTex });
+  const lakeBlue = new THREE.MeshLambertMaterial({ map: lakeWallTex,emissive:0x112725 });
   const capMat = new THREE.MeshLambertMaterial({ color: 0xbec2ba });
   lakePoints.forEach((p, i) => {
     const q = lakePoints[(i + 1) % lakePoints.length], len = p.distanceTo(q);
@@ -397,24 +402,27 @@ const EAST_SCHOOL_PHOTO={
     const x = (p.x + q.x) / 2, z = -(p.y + q.y) / 2, yaw = Math.atan2(q.x - p.x, p.y - q.y);
     const wall = box('湖内侧蓝色驳岸', x, (B.courtyardY + basinY) / 2, z, 0.22, B.courtyardY - basinY, len + 0.03, lakeBlue);
     wall.rotation.y = yaw;
-    const cap = box('湖岸浅色压顶', x, B.courtyardY + 0.09, z, 0.38, 0.18, len + 0.03, capMat);
+    const sill=z<46.05;
+    const cap=box('湖岸浅色压顶',x,B.courtyardY+(sill?.178:.09),z,.38,sill?.356:.18,len+.03,capMat);
     cap.rotation.y = yaw;
   });
   // 细栏杆沿岸设置；水中央不放树池，也不铺跨湖地坪。
-  const railPoints=[];
-  lakePoints.forEach((p,i)=>{const q=lakePoints[(i+1)%lakePoints.length];
-    for(const pair of lakeRailSegments([p.x,-p.y],[q.x,-q.y],water.userData.lake.railOpenings))
-      pair.forEach(([x,z])=>railPoints.push(new THREE.Vector3(x,B.courtyardY+1.05,z)));
+  // 南岸球头栏杆及西侧桥下护栏各自单独建模。北翼按照片保留可见的压顶与长窗。
+  // 东南转角的小段金属栏杆接到南岸。湖洞防跌落几何与分段的水线一致。
+  const turning=new THREE.Group();turning.name='高二东南弯岸护栏';group.add(turning);
+  let lastPost=-1;
+  lakePoints.forEach((p,i)=>{
+    const q=lakePoints[(i+1)%lakePoints.length],mz=-(p.y+q.y)/2;
+    if((p.x+q.x)*.5<95.699||mz<67.4)return;
+    for(const y of [3.81,4.15,4.64])
+      campusBeam(turning,'弯岸短横杆',[p.x,y,-p.y],[q.x,y,-q.y],.047,metal);
+    if(lastPost<0||p.distanceTo(lakePoints[lastPost])>.71||q.x<=95.71){
+      campusBox(turning,'弯岸立柱',p.x,4.14,-p.y,.049,1.05,.049,metal);
+      lastPost=i;
+    }
   });
-  group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(railPoints), new THREE.LineBasicMaterial({ color: 0xd5dfdb })));
-  let railDistance = 0;
-  lakePoints.forEach((p, i) => {
-    const q = lakePoints[(i + 1) % lakePoints.length]; railDistance += p.distanceTo(q);
-    if(water.userData.lake.railOpenings.some(g=>p.x>=g.x0&&p.x<=g.x1&&-p.y>=g.z0&&-p.y<=g.z1))return;
-    if (railDistance < 1.8) return; railDistance = 0;
-    box('湖岸栏杆立柱', p.x, B.courtyardY + 0.53, -p.y, 0.045, 1.06, 0.045, metal);
-  });
-  box('看台至湖岸连接平台', 71.4, B.courtyardY - 0.12, 50.8, 9.2, 0.24, 11.2, slab);
+  batchStaticBoxes(turning);
+  box('看台至湖岸连接平台', 72.52, B.courtyardY - 0.12, 50.8, 6.96, 0.24, 11.2, slab);
   // 靠操场一侧为高地挡土基座，顶面接湖岸步道，二三层天桥在其上方架空。
   box('高二西侧高地实体挡土基座', 72.3, B.baseY/2, 66.1, 4.3, B.baseY, 17.4, earth);
   box('湖前高地步道铺面', 72.3, B.courtyardY - 0.12, 66.1, 4.7, 0.24, 17.4, slab);
@@ -429,6 +437,11 @@ const EAST_SCHOOL_PHOTO={
   buildEastPhotoEntrance(group,white,slab,blue,metal);
   buildEastEntryBridge(group,white,slab,blue,metal);
   buildEastFieldSideAnnex(group,white,slab,blue,metal);
+  // 屋顶蓝色檐带对应照片中可辨认的高二楼轮廓。
+  const southH=B.baseY+B.southFloors*B.floorH;
+  for(const [a,b,z0,z1,top] of [[73.1,B.joinX,33.2,45.2,H],[B.southWest,B.southTopEnd,74.8,86.8,southH]]){
+    for(const z of [z0,z1])box('高二横翼屋顶蓝色檐带',(a+b)/2,top+.42,z,b-a,.40,.2,blue);
+  }
   buildEastPhotoRoof(group,roofBlue);
   applyEastCourtPlan(group);
   buildEastAlignedStairs(group,white,slab,blue);
@@ -436,104 +449,28 @@ const EAST_SCHOOL_PHOTO={
   batchStaticBoxes(group);
 }
 
-/* 东侧武术馆（依山） */
-{
-  // 原占位武术馆侵入卫星确定的平台东梯，移到平台以东的林缘。
-  const x = 111, z = -82, w = 26, d = 16, h = 11;
-  addBuilding(x, z, w, d, h, lowTex, 0xbfc2ba);
-  const shape = new THREE.Shape();
-  shape.moveTo(-d / 2 - 1, 0);
-  shape.lineTo(d / 2 + 1, 0);
-  shape.lineTo(0, 2.8);
-  shape.closePath();
-  const roofGeo = new THREE.ExtrudeGeometry(shape, { depth: w + 2, bevelEnabled: false });
-  roofGeo.rotateY(Math.PI / 2);
-  roofGeo.translate(-(w + 2) / 2, h + 0.4, 0);
-  const roof = new THREE.Mesh(roofGeo, new THREE.MeshLambertMaterial({ color: 0x5c6362 }));
-  roof.position.set(x, 0, z);
-  scene.add(roof);
-}
-
-/* ==========================================================
-   西侧 / 西南建筑
-   ========================================================== */
-// 原体量北端越过跑道弯道。保留南部及其原有的远端界线。
-addBuilding(-146, 31.9, 18, 124.2, 30, balconyTex, 0xc7c2b6);
-// 体育馆前的入口和右侧门厅用 west-campus.js 内的定位体量，避免临时楼块挡住支路。
-addBuilding(-170, 78, 30, 18, 12, lowTex, 0xccc7ba);
-// 左路尽头为实拍可见的笼式球场入口。
-
-/* 在建楼 + 塔吊（照片1左后方绿色围网） */
-{
-  const bx = -190, bz = -108, bw = 26, bd = 22, bh = 30;
-  const core = new THREE.Mesh(
-    new THREE.BoxGeometry(bw - 2, bh, bd - 2),
-    new THREE.MeshLambertMaterial({ color: 0xb6b3a9 })
-  );
-  core.position.set(bx, bh / 2, bz);
-  scene.add(core);
-  const net = new THREE.Mesh(
-    new THREE.BoxGeometry(bw, bh + 2, bd),
-    new THREE.MeshLambertMaterial({ map: netTex, transparent: true, opacity: 0.95 })
-  );
-  net.position.set(bx, bh / 2 + 1, bz);
-  scene.add(net);
-  const top = new THREE.Mesh(new THREE.BoxGeometry(bw + 1, 0.6, bd + 1), roofMat);
-  top.position.set(bx, bh + 2, bz);
-  scene.add(top);
-  const yMat = new THREE.MeshLambertMaterial({ color: 0xd6b53e });
-  const gMat = new THREE.MeshLambertMaterial({ color: 0x8f958f });
-  const cn = new THREE.Group();
-  const mast = new THREE.Mesh(new THREE.BoxGeometry(1.4, 38, 1.4), yMat);
-  mast.position.y = 19;
-  cn.add(mast);
-  const jib = new THREE.Mesh(new THREE.BoxGeometry(34, 0.5, 0.5), yMat);
-  jib.position.set(12, 38.6, 0);
-  cn.add(jib);
-  const cjib = new THREE.Mesh(new THREE.BoxGeometry(11, 0.5, 0.5), yMat);
-  cjib.position.set(-10, 38.6, 0);
-  cn.add(cjib);
-  const cable = new THREE.Mesh(new THREE.BoxGeometry(0.06, 13, 0.06), gMat);
-  cable.position.set(26, 31.8, 0);
-  cn.add(cable);
-  cn.position.set(-216, 0, -140);
-  cn.rotation.y = 0.5;
-  scene.add(cn);
-}
+/* 林缘地名不等于屋面轮廓。西侧校舍另由 west-campus.js 按俯视图布置。 */
 
 /* ==========================================================
    南侧城市（照片2背景）
    ========================================================== */
+// 城市作为远景。保留照片南偏西的住宅群，校舍前后间隔由校区道路留出。
 const cityData = [
-  [-100, 176, 26, 24, 56, accentTex],
-  [-80, 202, 24, 22, 82, cityTexB],
-  [-4, 222, 30, 24, 84, cityTexC],
-  [46, 234, 26, 24, 66, glassTex],
-  [142, 244, 22, 22, 48, cityTexD],
-  [142, 206, 26, 26, 62, cityTexB],
-  [-140, 168, 24, 22, 46, accentTex],
-  [-176, 120, 26, 24, 58, cityTexD],
-  [-196, 54, 30, 26, 40, cityTexB],
-  [-210, -10, 26, 24, 52, cityTexA],
-  [-226, 82, 22, 20, 34, cityTexC],
-  [95, 210, 28, 24, 44, cityTexB],
-  [72, 262, 32, 28, 92, glassTex],
-  [12, 292, 26, 24, 76, cityTexD],
-  [-70, 282, 30, 24, 60, accentTex],
-  [-150, 250, 26, 24, 70, cityTexC],
-  [100, 292, 30, 28, 82, cityTexA],
-  [-220, 220, 24, 22, 52, glassTex]
+  [-150,357,34,25,69,accentTex],[-113,360,29,26,73,cityTexB],
+  [-45,311,42,28,72,cityTexC],[-47,361,42,31,68,glassTex],
+  [-132,299,27,31,69,accentTex],[-176,296,41,30,56,cityTexC],
+  [-195,341,38,21,58,cityTexA],[-233,329,32,24,55,cityTexD],
+  [-301,258,28,29,36,cityTexB],[-337,170,31,26,42,cityTexA],
+  [-357,45,38,22,40,cityTexC],[-230,286,32,27,37,cityTexB],
+  [-100,410,43,27,43,glassTex],[13,430,45,24,34,cityTexD],
+  [-163,427,36,24,72,cityTexA],[-240,430,38,25,54,cityTexC],
+  [-293,348,36,28,56,cityTexA],[-347,318,33,22,40,glassTex]
 ];
-// 更远的一排城市体量，增加天际线层次
 const farCity = [
-  [-90, 350, 30, 26, 72, cityTexB],
-  [-20, 382, 26, 24, 96, glassTex],
-  [50, 360, 34, 28, 82, cityTexC],
-  [130, 350, 28, 26, 66, accentTex],
-  [-160, 330, 26, 24, 58, cityTexA],
-  [190, 330, 30, 28, 90, cityTexD],
-  [270, 340, 26, 24, 74, cityTexB],
-  [-240, 330, 26, 24, 50, cityTexC]
+  [-97,448,58,26,80,cityTexB],[-21,468,26,24,86,glassTex],
+  [65,475,48,28,32,cityTexC],[120,460,46,26,30,accentTex],
+  [-194,475,26,24,56,cityTexA],[-305,210,32,28,34,cityTexD],
+  [-293,428,26,24,46,cityTexB],[-361,392,26,24,48,cityTexC]
 ];
 cityData.push(...farCity);
 cityData.forEach(c => {
@@ -552,4 +489,3 @@ cityData.forEach(c => {
     scene.add(box);
   });
 }
-

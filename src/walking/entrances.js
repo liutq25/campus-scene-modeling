@@ -42,9 +42,9 @@ function prepareWalkingEntrance() {
     if(source!==geometry)source.dispose();return g;
   }
   const tasks=[];
-  root.traverse(o=>{if(o.isMesh&&!o.parent.name.includes('十四级弧形入口台阶'))tasks.push([o,[front,throat,rear]]);});
-  scene.getObjectByName('高三楼露天银杏内院').traverse(o=>{
-    if(o.name==='银杏内院教室窗门后墙'&&o.position.z<10)tasks.push([o,[rear]]);
+  root.traverse(o=>{
+    if(!o.isMesh||o.parent.name.includes('弧形入口台阶'))return;
+    tasks.push([o,[front,throat,rear]]);
   });
   const im=new THREE.Matrix4();
   for(const [o,cuts] of tasks) {
@@ -77,8 +77,8 @@ function prepareWalkingEntrance() {
   // 高三首层与银杏内院全程平齐联通（同为 landingY = 2.035m），取消封闭下沉隧道与下行台阶
   campusBox(hall,'门厅入口平台',-18,2.035-0.10,-6.45,5.6,0.20,4.9,floor);
   campusBox(hall,'门厅内院联通垫层',-18,2.035-0.10,1.25,5.8,0.20,10.6,floor);
-  campusBox(hall,'入口宽门廊灰石铺装',-18,1.935,-12.3,16.8,0.20,6.8,floor);
+  // 弧形平台本身一直铺到 z=-8.9，省去贴在平台同一标高的重复地面。
   hall.userData.clearWidth=5.6;
-  hall.userData.walkingRoute='十四级入口台阶—首层全联通柱廊—银杏内院—二排一楼柱廊—两端楼梯';
+  hall.userData.walkingRoute='十一级入口台阶—首层全联通柱廊—银杏内院—二排一楼柱廊—两端楼梯';
 }
 prepareWalkingEntrance();

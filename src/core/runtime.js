@@ -4,19 +4,21 @@
    方位：上北(-Z) 下南(+Z) 左西(-X) 右东(+X)
    布局参照俯视图：南北向 400m 跑道，篮球场位于内场，
    绿色球场位于跑道西侧，南侧为架空连廊，城市在南/西南，
-   东侧为山林与武术馆，北侧为高层与长教学楼。
+   东侧为山林与内湖，北侧为高层与长教学楼。
    ========================================================== */
 'use strict';
 
 /* ---------- 渲染器 ---------- */
+const _campusPerfParam = (/(?:\?|&)perf=(fast|balanced|high)(?:&|$)/.exec(location.search || '') || [])[1] || '';
+const _campusOriginalMode = /(?:\?|&)appearance=original(?:&|$)/.test(location.search || '');
 const renderer = new THREE.WebGLRenderer({
-  antialias: !/(?:\?|&)appearance=original(?:&|$)/.test(location.search||''),
+  antialias: !_campusOriginalMode && _campusPerfParam !== 'fast',
   alpha: false,
   stencil: false,
   depth: true,
   powerPreference: 'high-performance'
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, _campusPerfParam === 'fast' ? 1 : 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.setClearColor(0xcfe1ee, 1);
@@ -33,22 +35,33 @@ document.getElementById('app').appendChild(renderer.domElement);
 (function detectGpu() {
   const gl = typeof renderer.getContext === 'function' ? renderer.getContext() : null;
   const dbg = gl && typeof gl.getExtension === 'function' ? gl.getExtension('WEBGL_debug_renderer_info') : null;
-  const raw = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : '';
+  const unmasked = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : '';
+  const fallbackRenderer = gl ? String(gl.getParameter(gl.RENDERER) || '') : '';
+  const raw = unmasked || fallbackRenderer;
   const name = raw.replace(/^ANGLE\s*\([^,]*,\s*/i, '').replace(/\s*(Direct3D11|OpenGL|Vulkan).*$/i, '').replace(/\s*\(0x[0-9a-f]+\)\s*/gi, '').trim() || 'WebGL GPU';
-  const discrete = /nvidia|rtx|gtx|geforce|radeon\s*rx|quadro/i.test(name) && !/intel|uhd|iris|swiftshader|llvmpipe|microsoft basic/i.test(name);
-  window.__campusGpu = { raw, name, discrete };
-  console.info('[Campus GPU]', name, discrete ? '(dGPU)' : '(iGPU/Software)');
+  const software = /swiftshader|llvmpipe|softpipe|microsoft basic|warp/i.test(name);
+  const discrete = !software && /nvidia|rtx|gtx|geforce|quadro|titan|radeon\s*(?:rx|pro|vega|vii)|intel.*arc/i.test(name) && !/uhd|iris|hd graphics|radeon\(tm\)\s*graphics/i.test(name);
+  const tier = _campusPerfParam || (software ? 'fast' : (discrete ? 'high' : 'balanced'));
+  window.__campusGpu = { raw, name, discrete, software };
+  window.__campusPerfTier = tier;
+  if (tier === 'fast') {
+    renderer.setPixelRatio(1);
+    if (software) renderer.shadowMap.enabled = false;
+  } else if (tier === 'balanced') {
+    renderer.setPixelRatio(1);
+  }
+  console.info('[Campus GPU]', name, discrete ? '(dGPU)' : (software ? '(Software)' : '(iGPU)'), 'tier=' + tier);
   const hint = document.getElementById('hint');
-  if (hint && raw) {
+  if (hint) {
     const span = document.createElement('span');
     span.id = 'gpuBadge';
-    span.textContent = discrete ? ` · 独显: ${name}` : ` · 当前: ${name}（核显，建议用“启动校园.cmd”并重启浏览器启用独显）`;
+    span.title = raw || name;
+    span.textContent = ' · ' + name + (software ? '（软件渲染·请双击“启动校园.cmd”）' : (tier === 'balanced' ? '（流畅档）' : ''));
     hint.appendChild(span);
   }
 })();
 
 const scene = new THREE.Scene();
-const _campusOriginalMode = /(?:\?|&)appearance=original(?:&|$)/.test(location.search || '');
 scene.fog = _campusOriginalMode ? new THREE.Fog(0xd7e5f0, 300, 900) : new THREE.Fog(0xd5e3ee, 360, 1120);
 
 let firstPerson = null;
@@ -59,7 +72,7 @@ const view = {
   target: new THREE.Vector3(-18, 4, -78),
   radius: 135,
   theta: 1.10,
-  phi: 1.46
+  phi: 1.46,roll:0
 };
 function applyCamera() {
   const sp = Math.sin(view.phi);
@@ -68,15 +81,23 @@ function applyCamera() {
     view.target.y + view.radius * Math.cos(view.phi),
     view.target.z + view.radius * sp * Math.sin(view.theta)
   );
-  if (camera.position.y < 1.25) {
-    camera.position.y = 1.25;
-    view.phi = Math.acos(Math.max(-1, Math.min(1, (1.25 - view.target.y) / view.radius)));
+  const minEye=typeof belowSportsDeck==='function'&&window.campusTerrainReady&&belowSportsDeck(camera.position.x,camera.position.z)
+    ? CAMPUS_PLAN.street.y+1.25 : 1.25;
+  if (camera.position.y < minEye) {
+    camera.position.y = minEye;
+    view.phi = Math.acos(Math.max(-1, Math.min(1, (minEye - view.target.y) / view.radius)));
   }
+  // 俯视全校时镜头高出楼顶很多，扩大近裁剪距离以分开仅相差数厘米的场线和面层。
+  // 靠近廊道时仍使用短近裁剪距离，第一人称由控制器单独设定。
+  const near=Math.min(6,Math.max(.16,(camera.position.y-58)*.04));
+  if(Math.abs(camera.near-near)>1e-6){camera.near=near;camera.updateProjectionMatrix();}
   camera.lookAt(view.target);
+  if(view.roll)camera.rotateZ(THREE.MathUtils.degToRad(view.roll));
 }
 
 let dirty = true;
-function setView(px, py, pz, tx, ty, tz) {
+function setView(px, py, pz, tx, ty, tz, roll=0) {
+  view.roll=roll;
   if(firstPerson && firstPerson.active) firstPerson.leave(false);
   view.target.set(tx, ty, tz);
   const dx = px - tx, dy = py - ty, dz = pz - tz;
@@ -86,10 +107,23 @@ function setView(px, py, pz, tx, ty, tz) {
   applyCamera();
   dirty = true;
 }
-setView(42, 18, 42, -18, 4, -78);
+setView(-258,224,-85,0,0,14);
 
 const el = renderer.domElement;
 let dragMode = 0, lastX = 0, lastY = 0;
+const orbitTouches=new Map();
+function twoFingerPose(fingers){
+  if(fingers.size!==2)return null;
+  const [a,b]=fingers.values();
+  return {clientX:(a.x+b.x)/2,clientY:(a.y+b.y)/2,distance:Math.max(5,Math.hypot(b.x-a.x,b.y-a.y))};
+}
+function shiftOrbit(dx,dy){
+  const s=view.radius*.0016;
+  camera.matrixWorld.extractBasis(_right,_up,_back);
+  _fwd.set(-Math.cos(view.theta),0,-Math.sin(view.theta));
+  view.target.addScaledVector(_right,-dx*s);view.target.addScaledVector(_fwd,dy*s);
+  view.target.y=Math.max(CAMPUS_PLAN.street.y,Math.min(36,view.target.y));
+}
 const _right = new THREE.Vector3();
 const _up = new THREE.Vector3();
 const _back = new THREE.Vector3();
@@ -99,6 +133,10 @@ el.addEventListener('contextmenu', e => e.preventDefault());
 el.addEventListener('pointerdown', e => {
   if(firstPerson && firstPerson.active)return;
   if (e.button === 0 || e.button === 2) {
+    if(e.pointerType==='touch'){
+      if(orbitTouches.size>=2)return;
+      orbitTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    }
     dragMode = e.button === 0 ? 1 : 2;
     lastX = e.clientX;
     lastY = e.clientY;
@@ -108,6 +146,17 @@ el.addEventListener('pointerdown', e => {
 el.addEventListener('pointermove', e => {
   if(firstPerson && firstPerson.active)return;
   if (!dragMode) return;
+  if(e.pointerType==='touch'){
+    if(!orbitTouches.has(e.pointerId))return;
+    const before=twoFingerPose(orbitTouches);
+    orbitTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const after=twoFingerPose(orbitTouches);
+    if(before&&after){
+      view.radius=THREE.MathUtils.clamp(view.radius*before.distance/after.distance,.75,940);
+      shiftOrbit(after.clientX-before.clientX,after.clientY-before.clientY);
+      applyCamera();dirty=true;return;
+    }
+  }
   const dx = e.clientX - lastX;
   const dy = e.clientY - lastY;
   lastX = e.clientX;
@@ -116,12 +165,7 @@ el.addEventListener('pointermove', e => {
     view.theta -= dx * 0.005;
     view.phi = Math.max(0.10, Math.min(1.82, view.phi - dy * 0.005));
   } else {
-    const s = view.radius * 0.0016;
-    camera.matrixWorld.extractBasis(_right, _up, _back);
-    _fwd.set(-Math.cos(view.theta), 0, -Math.sin(view.theta));
-    view.target.addScaledVector(_right, -dx * s);
-    view.target.addScaledVector(_fwd, dy * s);
-    view.target.y = Math.max(0, Math.min(18, view.target.y));
+    shiftOrbit(dx,dy);
   }
   applyCamera();
   dirty = true;
@@ -130,6 +174,11 @@ function endDrag(e) {
   if (dragMode && e && e.pointerId !== undefined) {
     try { el.releasePointerCapture(e.pointerId); } catch (err) {}
   }
+  if(e?.pointerType==='touch'){
+    orbitTouches.delete(e.pointerId);
+    const touch=orbitTouches.values().next().value;
+    if(touch){lastX=touch.x;lastY=touch.y;return;}
+  }else orbitTouches.clear();
   dragMode = 0;
 }
 el.addEventListener('pointerup', endDrag);
@@ -137,7 +186,7 @@ el.addEventListener('pointercancel', endDrag);
 el.addEventListener('wheel', e => {
   e.preventDefault();
   if(firstPerson && firstPerson.active)return;
-  view.radius = Math.max(28, Math.min(460, view.radius * Math.exp(e.deltaY * 0.0011)));
+  view.radius = Math.max(.75, Math.min(940, view.radius * Math.exp(e.deltaY * 0.0011)));
   applyCamera();
   dirty = true;
 }, { passive: false });
@@ -173,7 +222,7 @@ scene.add(fill);
 /* ---------- 天空 ---------- */
 {
   const skyGeo = new THREE.SphereGeometry(1200, 32, 18);
-  const skyMat = _campusOriginalMode ? new THREE.ShaderMaterial({
+  const skyMat = (_campusOriginalMode || window.__campusPerfTier === 'fast') ? new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
     uniforms: {

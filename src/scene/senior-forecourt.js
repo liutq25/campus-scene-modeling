@@ -7,17 +7,17 @@ const SENIOR_FORECOURT_FEATURES = {
 };
 function forecourtFeaturePoint(x,z){
   const F=SENIOR_FORECOURT_FEATURES,c=Math.cos(F.yaw),s=Math.sin(F.yaw);
-  return [F.originX+x*c+z*s,F.originZ-x*s+z*c];
+  return [F.originX+(x*c+z*s)/CAMPUS_PLAN.senior.sx,F.originZ+(-x*s+z*c)/CAMPUS_PLAN.senior.sz];
 }
 const SENIOR_FORECOURT = {
   plaza: [[-32,-18.5],[6,-18.5],[6,-42],[-8,-42],[-22,-47],[-32,-44]],
-  garden: new THREE.CatmullRomCurve3([[9,-18],[20,-18.3],[38,-18.1],[48,-17],[50,-26],[43,-36],[32,-41],[15,-41],[9,-36],[8.2,-28],[8.2,-20]]
+  garden: new THREE.CatmullRomCurve3([[9,-18],[20,-18.3],[38,-18.1],[48,-17],[50,-26],[43,-39.5],[32,-46.4],[15,-44.2],[9,-38],[8.2,-28],[8.2,-20]]
     .map(([x,z]) => new THREE.Vector3(x,0,z)), true, 'centripetal').getPoints(80).slice(0,-1).map(p => [p.x,p.z]),
   landingLevel: SENIOR_ENTRY.landingY
 };
 {
   const group = new THREE.Group(); group.name = '高三楼前棋盘广场与树池';
-  group.position.set(SENIOR_SCHOOL.x, 0, SENIOR_SCHOOL.z); group.rotation.y = SENIOR_SCHOOL.angle; group.scale.x=.90; scene.add(group);
+  placeOnSite(group,CAMPUS_PLAN.senior); scene.add(group);
   const white = new THREE.MeshLambertMaterial({ color: 0xe1e0d4 });
   const gardenTurfTex = makeTex(512, 512, (g, w, h) => {
     g.fillStyle = '#5c753a'; g.fillRect(0, 0, w, h);
@@ -61,11 +61,11 @@ const SENIOR_FORECOURT = {
   // 楼前与操场之间的步行联系，用斜向铺装收拢成清楚的入口方向。
   patch('操场至高三楼入口铺装', [[-32,-43],[-17,-43],[-9,-42],[-26,-49],[-39,-52],[-41,-43]], 0.065, paving);
   campusBox(group, '入口广场靠楼坐凳', 2, 0.30, -17.3, 8, 0.60, 0.65, white);
-  // 首层旧树池与天井侧阶重叠，树干回到实景可见的上口北侧。
-  const trees = [[11,-36.5,3.1],[17,-34.8,2.8],[22,-32.2,2.5],[39.7,-20.2,2.6],
-    [45,-21,3.0],[46,-27,3.1],[43,-33.5,3.3],[37,-36.7,3.7],[30,-37,3.4],
-    [22,-35.5,3.6],[16,-33,3.0],[11.8,-33.2,3.5],[-41.8,-43.3,4.1]];
-  group.userData.planting={broadleaf:trees.map(t=>t.slice()),palms:[[38.8,-24.2],[39.6,-28],[27,-35.5]],
+  // 分别对应楼前树带、跑道弧边树簇和采光井前独立大树，园路中心留空。
+  const trees = [[10.8,-39.5,4.6],[16,-40.1,4.06],[22,-33.7,2.76],[39.7,-20.2,3.1],
+    [45,-21,3.2],[46,-27,3.7],[43,-33.5,4.6],[37,-38.5,4.36],[30,-41,4.74],
+    [22,-41.7,4.51],[16,-33,4.1],[11.8,-33.2,4.0],[-41.8,-43.3,4.1]];
+  group.userData.planting={broadleaf:trees.map(t=>t.slice()),palms:[[20.1,-29.46],[22.37,-26.82],[27,-35.5]],
     basis:'aerial-clusters-and-museum-garden-photo',hiddenTreesEstimated:true};
   const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.25, 3.8, 6),
     new THREE.MeshLambertMaterial({ color: 0x6b5540 }), trees.length);
@@ -73,18 +73,33 @@ const SENIOR_FORECOURT = {
     new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), trees.length * 3);
   trunks.name = '高三楼前庭树干'; crowns.name = '高三楼前庭密集树冠';
   const dummy = new THREE.Object3D(), color = new THREE.Color();
-  const palette = [0x476536, 0x577342, 0x3d5d31, 0x6a8150];
+  const palette = [0x7f9742,0x8da951,0x425d3e,0x85973f];
   trees.forEach(([x, z, r], i) => {
     dummy.position.set(x, 2.1, z); dummy.scale.set(1, 1, 1); dummy.rotation.set(0, i * 1.27, 0); dummy.updateMatrix();
     trunks.setMatrixAt(i, dummy.matrix);
     [[0, 5.1, 0, 1.0], [-0.45, 4.6, 0.22, 0.76], [0.42, 5.4, -0.2, 0.73]].forEach(([dx, y, dz, s], k) => {
-      dummy.position.set(x + dx * r, y, z + dz * r); dummy.scale.set(r * s, r * s * 0.72, r * s);
+      dummy.position.set(x+dx*r,y+.33*Math.cos(i)+(i>5&&i<9?1.32:.25),z+dz*r);dummy.scale.set(r*s,r*s*.88,r*s);
       dummy.rotation.set(0, i + k, 0); dummy.updateMatrix(); crowns.setMatrixAt(i * 3 + k, dummy.matrix);
       color.setHex(palette[(i + k) % palette.length]); crowns.setColorAt(i * 3 + k, color);
     });
   });
   trunks.instanceMatrix.needsUpdate = true; crowns.instanceMatrix.needsUpdate = true; crowns.instanceColor.needsUpdate = true;
   group.add(trunks, crowns);
+  // 2 号片 00:27–31，白楼架空层脚下有一条暗绿树带，避开门廊和校史馆园路。
+  const edging=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),
+    new THREE.MeshLambertMaterial({color:0xffffff}),27);
+  const leafColors=[0x476334,0x5a7841,0x47693b,0x3d6c31];
+  let hedgeCount=0;
+  for(let j=0;j<27;j++){
+    const x=1.35+j*1.46,t=(x+4)/54,z=-11.17-6.8*Math.pow(Math.sin(Math.PI*t),1.35);
+    if(x>9.6&&x<19.8)continue; // 让出通往校史馆的弯曲园路
+    const h=1.51+.32*Math.sin(j*4.12);
+    dummy.position.set(x,1.13+h*.59,z);dummy.rotation.set(.1,j*3.53,.08);
+    dummy.scale.set(1.45,h*1.42,1.06);dummy.updateMatrix();edging.setMatrixAt(hedgeCount,dummy.matrix);
+    edging.setColorAt(hedgeCount++,color.setHex(leafColors[j%4]));
+    campusBox(group,'弧墙树带矮干',x,.50,z,.11,.98,.12,dark);
+  }
+  edging.count=hedgeCount;edging.name='弧墙下连续常绿灌木';group.add(edging);
   // 用户近景确认此处为校史馆，替换原来的简化占位楼。
   buildHistoryMuseum(group);
   buildHistoryMuseumGarden(group);
@@ -111,7 +126,7 @@ const SENIOR_FORECOURT = {
   }
   const pathMat = new THREE.MeshLambertMaterial({ color: 0xd8d5c5, side: THREE.DoubleSide });
   gardenPath('广场至前庭小楼弯曲步道', [[-1,-18.3],[5,-18],[9,-23],[10,-28],[10,-32.5]], 1.5,pathMat,.245,false);
-  gardenPath('前庭绕楼园路', [[10,-29],[14,-27],[18,-25.5],[20.8,-22.2],[23,-17.2],[38,-17.2],[40,-23],[38,-31.5],[29,-32],[25,-30.7]], 1.15,pathMat,.245,false);
+  gardenPath('前庭绕楼园路', [[10,-29],[14,-27],[18,-25.5],[20.8,-22.2],[23,-17.2],[38,-17.2],[40,-23],[39,-32.7],[36,-34.8],[28,-34.9],[24.5,-34.2],[24,-30.7]], 1.15,pathMat,.245,false);
   gardenPath('通往高二楼连接处的小径', [[42,-26],[47,-24],[50,-19],[52,-14]], 1.55,pathMat);
   // 绿篱沿花坛曲线围合，中心保留园路和小楼入口。
   const hedgeMat = new THREE.MeshLambertMaterial({ color: 0x4d683e });
@@ -124,7 +139,13 @@ const SENIOR_FORECOURT = {
 
   // 大屏幕与孔子石像按卫星图正面朝西，屏幕长边沿地图南北方向。
   const F=SENIOR_FORECOURT_FEATURES;
-  const features=new THREE.Group();features.name='高三楼门前大屏幕与孔子石像';features.position.set(F.originX,0,F.originZ);features.rotation.y=F.yaw;group.add(features);
+  const features=new THREE.Group();features.name='高三楼门前大屏幕与孔子石像';
+  // 楼群校准了面宽，独立雕塑、显示屏仍保持自身的原始比例与正西朝向。
+  features.matrixAutoUpdate=false;
+  features.matrix.makeTranslation(F.originX,0,F.originZ)
+    .multiply(new THREE.Matrix4().makeScale(1/CAMPUS_PLAN.senior.sx,1,1/CAMPUS_PLAN.senior.sz))
+    .multiply(new THREE.Matrix4().makeRotationY(F.yaw));
+  group.add(features);
   features.userData.layout={screen:F.screen,statue:F.statue,worldScreenNormal:[-1,0,0],mapExitDirection:[0,0,-1],facing:'west'};
   patch('大屏幕前连续棋盘铺装',F.apron.map(([x,z])=>forecourtFeaturePoint(x,z)),0.076,paving);
   patch('主入口至西向屏幕连接铺装',[[-12,-36],[3,-38],[5,-18],[-10,-22]],0.077,paving);
@@ -156,7 +177,7 @@ const SENIOR_FORECOURT = {
   });
   const display=new THREE.Mesh(new THREE.PlaneGeometry(10.6,2.96),new THREE.MeshPhongMaterial({map:displayTex,color:0xffffff,shininess:45,emissive:0x111717}));
   display.position.set(0,base+2.70,-D/2-0.071);display.rotation.y=Math.PI;
-  display.name='门前大屏幕朝西显示面';screen.add(display);
+  display.name='门前大屏幕朝西显示面';display.userData.noBatch=true;screen.add(display);
 
   // 石像位于屏幕侧边草地，正面与大屏幕一致，保留长袍、拱手与长须轮廓。
   const statue=new THREE.Group();statue.name='高三楼前孔子石像';statue.position.set(F.statue.x,F.statue.baseY,F.statue.z);statue.scale.set(F.statue.scaleX,F.statue.scaleY,F.statue.scaleZ);features.add(statue);
@@ -228,79 +249,313 @@ const SENIOR_FORECOURT = {
   batchStaticBoxes(features);
 
 
-  // 小片棕榈和低绿篱补出照片里层次较低的绿化。
-  const palmLeaf=new THREE.MeshLambertMaterial({color:0x52743d,side:THREE.DoubleSide});
-  group.userData.planting.palms.forEach(([x,z],i)=>{
-    const h=7.2+i*.45;
-    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.15,.26,h,8),new THREE.MeshLambertMaterial({color:0x867157}));
-    trunk.name='前庭棕榈树干';trunk.position.set(x,h/2,z);group.add(trunk);
-    for(let k=0;k<10;k++){
-      const a=k*Math.PI/5+i*.4,points=[];
-      for(let j=0;j<=8;j++){const t=j/8,r=3.1*t;
-        const y=h+1.25*Math.sin(Math.PI*t)-1.0*t,w=.42*Math.sin(Math.PI*t);
-        points.push(x+Math.cos(a)*r-Math.sin(a)*w,y,z+Math.sin(a)*r+Math.cos(a)*w,
-          x+Math.cos(a)*r+Math.sin(a)*w,y,z+Math.sin(a)*r-Math.cos(a)*w);}
-      const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
-      const ids=[];for(let j=0;j<8;j++){const n=j*2;ids.push(n,n+1,n+2,n+1,n+3,n+2);}geo.setIndex(ids);geo.computeVertexNormals();
-      const leaf=new THREE.Mesh(geo,palmLeaf);leaf.name='前庭棕榈下垂羽叶';group.add(leaf);
+  // 2 号片 00:27–31。三棵棕榈的叶轴向上弯起，细羽片沿叶轴向两侧自然下垂。
+  const leafMatPalm=new THREE.MeshLambertMaterial({side:THREE.DoubleSide,vertexColors:true});
+  leafMatPalm.userData.campusSurfaceHint='vegetation';
+  const barkTex=makeTex(128,512,(c,w,h)=>{
+    c.fillStyle='#96836a';c.fillRect(0,0,w,h);
+    for(let j=0;j<35;j++){
+      const y=j*h/35;
+      c.fillStyle=j%2?'#b6a18a':'#aa9783';c.fillRect(0,y,w,2+j%3);
+      c.fillStyle='#665746';c.fillRect(0,y+3,w,1.8);
     }
+    speckle(c,w,h,1800,.22,false);
+  });
+  const barkPalm=new THREE.MeshLambertMaterial({map:barkTex});
+  group.userData.planting.palms.forEach(([x,z],i)=>{
+    const h=8.35+i*.72;
+    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.157,.255,h,12),barkPalm);
+    trunk.name='前庭棕榈树干';trunk.position.set(x,h/2,z);group.add(trunk);
+    const pts=[],cols=[],indices=[];
+    const add=(p,rgb,s)=>{pts.push(...p);cols.push(rgb.r*s,rgb.g*s,rgb.b*s);};
+    // 每叶使用细分的中央叶轴和一对一对窄长的羽片，树冠共享同一个材质。
+    const panel=(p0,p1,p2,p3,c,l)=>{
+      const n=pts.length/3;
+      add(p0,c,l*.75);add(p1,c,l);add(p2,c,l*.84);add(p3,c,l*1.15);
+      indices.push(n,n+1,n+2,n+1,n+3,n+2);
+    };
+    for(let k=0;k<21;k++){
+      const a=k*2.399+i*.4,ca=Math.cos(a),sa=Math.sin(a),rise=(k%4)/3;
+      const length=3.08-.89*rise+.25*Math.sin(k*4.21);
+      const hue=new THREE.Color([0x748c38,0x86a540,0x9fb236,0x91ae49][k%4]).convertSRGBToLinear();
+      const at=(t,w=0,d=0)=>{
+        const r=length*t,side=w+.25*Math.sin(t*3.62+k)*t;
+        const y=h+(1.23+.62*rise)*Math.sin(Math.PI*t*.9)-(2.22-3.57*rise)*t-d;
+        return [x+ca*r-sa*side,y,z+sa*r+ca*side];
+      };
+      for(let j=0;j<30;j++){
+        const t=j/30,b=(j+1)/30;
+        panel(at(t,-.026),at(t,.026),at(b,-.026),at(b,.026),hue,1.16);
+        if(j<3)continue;
+        for(const dir of [-1,1]){
+          const w=dir*(.12+.55*Math.sin(Math.PI*t))*(1+.13*Math.sin(j*2.23+k*9.2));
+          const q=.055+.083*t,drop=.51*Math.abs(w)+.04*Math.cos(k+j*.91),l=.8+.35*Math.sin(j*5.11+k*1.27+dir);
+          const p=at(t+q,w*.62,drop*.31),m=at(t+q+.034,w*.62,drop*.31+.018);
+          panel(at(t),at(t+.036),p,m,hue,l);
+          panel(p,m,at(t+q*1.78,w,drop),at(t+q*1.78+.008,w,drop+.02),hue,l);
+        }
+      }
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
+    geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
+    geo.setIndex(indices);geo.computeVertexNormals();geo.computeBoundingSphere();
+    const plant=new THREE.Mesh(geo,leafMatPalm);plant.userData.noCollision=true;
+    plant.name='前庭棕榈下垂羽叶';group.add(plant);
   });
   batchStaticBoxes(group);
 }
 
-/* 高二—高三连接楼：顺两栋楼的转角折向，三层较低楼廊带连续平屋顶。 */
+/* 竞赛楼。2 号片 30.20/51.30/58.47 秒。下层步行折线与上部天面分开定位。
+ * 17.30 m 来自同帧高三端框比值，误差约 ±1.2 m。绝对层高、柱距、房间和背坡端均非实测。
+ * 高二端的低顶保留原 10.82 m。上部浅色平顶沿一处主折角转向，贴高三端墙收平。
+ */
 const EAST_SENIOR_LINK = {
-  points: [new THREE.Vector3(73.5, 0, 86.8), new THREE.Vector3(72, 0, 93.5),
-    new THREE.Vector3(61, 0, 102), seniorWorldPoint(54, 0, -4)],
-  width: 7.4, floors: 3, floorH: 3.6, firstFloor: 3.62, height: 10.8
+  points: [eastWorldPoint(73.5,0,eastLocalCourtPoint(73.5,86.8)[1]),new THREE.Vector3(61,0,91.5),
+    new THREE.Vector3(44.8,0,115),seniorWorldPoint(54,0,-7.8)],
+  firstFloor:3.62,walkwayOffset:-2.28,entrySteps:10,route:[],
+  floors:3,floorH:3.60,lowBase:.02,base:6.50,slab:.24,parapet:.83,rail:.65,
+  // 由卫星屋顶轮廓取两条长边。末端裁到现有高三东墙，不移动相邻楼及其梯厅。
+  front:[[56.84,90.20],[40.95,112.95]].map(([x,z])=>new THREE.Vector3(x,0,z)),
+  rear:[[67.1,93.92],[51.85,116.24]].map(([x,z])=>new THREE.Vector3(x,0,z))
 };
 {
   const C = EAST_SENIOR_LINK, group = new THREE.Group(); group.name = '高二高三之间折线连接楼'; scene.add(group);
   group.userData.route = C.points.map(p => p.toArray());
-  const white = new THREE.MeshLambertMaterial({ color: 0xe9e7dc });
-  const gray = new THREE.MeshLambertMaterial({ color: 0xa4a99f });
-  const metal = new THREE.MeshLambertMaterial({ color: 0xbec8bf });
-  for (let seg = 0; seg < C.points.length - 1; seg++) {
-    const a = C.points[seg], b = C.points[seg + 1], delta = b.clone().sub(a);
-    const len = delta.length(), mid = a.clone().add(b).multiplyScalar(0.5), yaw = Math.atan2(delta.x, delta.z);
-    const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-    const wallMat = new THREE.MeshLambertMaterial({ map: campusWindows(3, Math.max(2, Math.round(len / 3))) });
-    const p = mid.clone().addScaledVector(right, 1.4);
-    const body = campusBox(group, '连接楼教室体量', p.x, C.height / 2, p.z, 4.6, C.height, len + 0.35, wallMat);
-    body.rotation.y = yaw;
-    for (let f = 0; f <= C.floors; f++) {
-      const y = f * C.floorH;
-      const slab = campusBox(group, f === C.floors ? '连接楼连续平屋顶' : '连接楼连续楼板', mid.x,
-        y - 0.10, mid.z, C.width, 0.24, len + 0.35, f === C.floors ? gray : white);
-      slab.rotation.y = yaw;
-      if (f > 0 && f < C.floors) {
-        const ra = a.clone().addScaledVector(right, -C.width / 2), rb = b.clone().addScaledVector(right, -C.width / 2);
-        campusBeam(group, '连接楼外廊浅色栏板', [ra.x, y + 0.42, ra.z], [rb.x, y + 0.42, rb.z], 0.55, white);
-        campusBeam(group, '连接楼外廊扶手', [ra.x, y + 1.02, ra.z], [rb.x, y + 1.02, rb.z], 0.055, metal);
+  const white = new THREE.MeshLambertMaterial({color:0xeeeae1}),gray=new THREE.MeshLambertMaterial({color:0xa4a99f});
+  const metal=new THREE.MeshLambertMaterial({color:0x888e8b}),trim=new THREE.MeshLambertMaterial({color:0xceccc3});
+  const paint=new THREE.MeshLambertMaterial({color:0xdddcd4}),shade=new THREE.MeshPhongMaterial({color:0x46545b,opacity:.57,transparent:true,depthWrite:false});
+  white.userData.campusSurfaceHint='tile';paint.userData.campusSurfaceHint='paint';
+  const B=C.points.length-1;
+  const normals=C.points.slice(1).map((p,i)=>{
+    const d=p.clone().sub(C.points[i]).normalize();return new THREE.Vector3(d.z,0,-d.x);
+  });
+  for(let i=0;i<=B;i++){
+    const incoming=normals[Math.max(0,i-1)],outgoing=normals[Math.min(B-1,i)];
+    const side=incoming.clone().add(outgoing).normalize();
+    C.route.push(C.points[i].clone().addScaledVector(side,C.walkwayOffset/side.dot(incoming)));
+  }
+  const eastEnd=(x,z)=>seniorWorldPoint(x,0,z);
+  const F=C.front,R=C.rear;
+  F.push(eastEnd(50.19,-9.59),eastEnd(50.19,-.44));
+  R.push(eastEnd(61.47,-9.59),eastEnd(61.47,-.44));
+  // 贴东墙的一截仍属同一屋面。高三已有过渡块在下两排内部，板边依其占位退让。
+  const lowP=C.points[0],LF=C.lowFront=[lowP.clone().setX(lowP.x-3.72),F[0].clone().lerp(R[0],.044)];
+  const LR=C.lowRear=[lowP.clone().setX(lowP.x+3.72),F[0].clone().lerp(R[0],.729)];
+  const roof=C.height=C.base+C.floors*C.floorH,lowRoof=C.lowBase+C.floors*C.floorH;
+  const outline=C.outline=[...F,...R.slice().reverse()];
+  group.userData.competition={outline: outline.map(p=>[p.x,p.z]),windowRows:C.floors,
+    floorLevels:[0,1,2,3].map(f=>C.base+f*C.floorH),lowRoof,estimated:true};
+  const lerp=(a,b,t)=>a.clone().lerp(b,t);
+  function plate(name,path,y,thickness,material=white){
+    const shape=new THREE.Shape(path.map(p=>new THREE.Vector2(p.x,-p.z)));
+    shape.closePath();
+    const g=new THREE.ExtrudeGeometry(shape,{depth:thickness,bevelEnabled:false});
+    g.rotateX(-Math.PI/2);
+    const m=new THREE.Mesh(g,material);m.name=name;m.position.y=y-thickness;group.add(m);return m;
+  }
+  function edge(name,a,b,lo,hi,width,mat=white){
+    const p=lerp(a,b,.5),d=b.clone().sub(a);
+    const m=campusBox(group,name,p.x,(lo+hi)/2,p.z,width,hi-lo,d.length()+.012,mat);
+    m.rotation.y=Math.atan2(d.x,d.z);return m;
+  }
+  function postAt(name,p,lo,hi,size,mat=white){
+    return campusBox(group,name,p.x,(lo+hi)/2,p.z,size,hi-lo,size,mat);
+  }
+  function border(name,a,b,y,high){
+    const h=high?C.parapet:.55;
+    edge(name+'女儿墙',a,b,y-.04,y+h-.052,.17);
+    edge(name+'压顶',a,b,y+h-.052,y+h,.204,trim);
+    if(!high)return;
+    // 高二楼正面全景右缘可辨浅色栏板上方的细竖杆。分格、粗细按照片估算。
+    const top=y+h+C.rail,count=Math.ceil(a.distanceTo(b)/.178);
+    for(const v of [y+h+.082,top-.106,top-.018])
+      edge('竞赛楼屋面金属横杆',a,b,v-.018,v+.018,.04,metal);
+    for(let i=0;i<count;i++)
+      postAt('竞赛楼屋面细栏杆',lerp(a,b,i/count),y+h,top-.022,i%9?.024:.044,metal);
+  }
+  function band(a,b,y){
+    edge('竞赛楼凹廊外沿白梁',a,b,y-.65,y,.205);
+    edge('竞赛楼白色廊栏板',a,b,y,y+.996,.155);
+    edge('竞赛楼廊栏压顶',a,b,y+.996,y+1.05,.185,trim);
+  }
+  // 对角拼接处共用边界。室内门窗和背墙使用同一组端点。
+  C.cross=(j,t,d)=>{
+    const front=j<0?LF:F,rear=j<0?LR:R,i=Math.max(0,j);
+    return lerp(lerp(front[i],rear[i],d),lerp(front[i+1],rear[i+1],d),t);
+  };
+  C.gallery=[.373,.254,.256,.256];
+  function joists(j,y,count){
+    const frac=C.gallery[j+1];
+    for(let i=0;i<count;i++){
+      const t=(i+.5)/count,a=C.cross(j,t,.015),b=C.cross(j,t,frac);
+      edge('竞赛楼廊内横梁',a,b,y-.46,y-.23,.18,paint);
+      const p=C.cross(j,t-.082,frac*.5),q=C.cross(j,t-.043,frac*.5);
+      edge('连楼廊下灯座',p,q,y-.317,y-.235,.21,trim);
+      edge('连楼廊下灯管',p,q,y-.34,y-.317,.142,white);
+    }
+  }
+  // 低段的台基、旧入口与 3.62 m 通道沿用原标高。靠高二蓝檐处的屋面不随主体抬升。
+  const lowPath=[LF[0],LF[1],LR[1],LR[0]];
+  for(let f=0;f<=C.floors;f++){
+    const y=C.lowBase+C.floorH*f;
+    plate(f===C.floors?'竞赛楼高二端低平屋面':'竞赛楼低段楼板',lowPath,y,C.slab,f===C.floors?campusRoofFinish('mid'):white);
+    if(f===C.floors)break;
+    if(f)band(...LF,y);
+    joists(-1,y+C.floorH,2);
+    if(f!==1){
+      edge('竞赛楼低段高二封边',LF[0],C.cross(-1,0,C.gallery[0]),y,y+3.36,.155);
+      edge('竞赛楼低段廊端封边',LF[1],C.cross(-1,1,C.gallery[0]),y,y+3.36,.155);
+    }
+  }
+  for(let i=0;i<=3;i++)postAt('竞赛楼低段外廊柱',lerp(...LF,i/3),.02,lowRoof,.24);
+  for(const e of [LF,LR])border('竞赛楼低段',...e,lowRoof,false);
+  edge('竞赛楼低段边梁',...LF,lowRoof-.51,lowRoof,.20);
+  // 有窗主体。最下排廊板下面仍有独立可走的高二至高三换层路线。
+  const core=[eastEnd(50.19,-7.92),eastEnd(54.29,-7.92),eastEnd(54.29,-.44)];
+  for(let f=0;f<=C.floors;f++){
+    const y=C.base+f*C.floorH,top=f===C.floors;
+    const path=f<2?[F[0],F[1],F[2],...core,R[3],R[2],R[1],R[0]]:outline;
+    plate(top?'竞赛楼折角平屋面':'竞赛楼分层楼板',path,y,C.slab,top?campusRoofFinish('pale'):white);
+    for(let j=0;j<2;j++){
+      const a=F[j],b=F[j+1];
+      if(top){
+        edge('竞赛楼屋檐下挂梁',a,b,y-.67,y,.214);
+        border('竞赛楼前檐',a,b,y,true);
+      }else{
+        band(a,b,y);
+        joists(j,y+C.floorH,j?2:4);
       }
     }
-    const count = Math.max(2, Math.ceil(len / 3.5));
-    for (let i = 0; i <= count; i++) {
-      const p = a.clone().lerp(b, i / count).addScaledVector(right, -C.width / 2 + 0.1);
-      campusBox(group, '连接楼外廊白柱', p.x, C.height / 2, p.z, 0.25, C.height, 0.25, white);
+    if(top)break;
+    edge('竞赛楼高二端廊侧封边',F[0],C.cross(0,0,C.gallery[1]),y,y+3.36,.162);
+    // 画面只确认靠高三端的延伸轮廓和山侧横向分带。原有末端小室以外只留采光过渡区。
+    for(let j=f===2?2:1;j<=2;j++){
+      const a=R[j],b=R[j+1];
+      edge('竞赛楼山侧窗槛',a,b,y,y+.96,.164);
+      edge('竞赛楼山侧上梁',a,b,y+2.65,y+3.36,.164);
+      edge('竞赛楼山侧深色窗带',a,b,y+.96,y+2.65,.04,shade);
+      const n=Math.ceil(a.distanceTo(b)/1.43);
+      for(let k=0;k<=n;k++)postAt('竞赛楼山侧窗梃',lerp(a,b,k/n),y+.94,y+2.67,.092,trim);
     }
-    [-1, 1].forEach(side => {
-      const ra = a.clone().addScaledVector(right, side * (C.width / 2 - 0.1));
-      const rb = b.clone().addScaledVector(right, side * (C.width / 2 - 0.1));
-      campusBeam(group, '连接楼屋顶女儿墙', [ra.x, C.height + 0.30, ra.z], [rb.x, C.height + 0.30, rb.z], 0.48, white);
-    });
+    const v=f<2?core[2]:F[3];
+    edge('竞赛楼高三端山墙',v,R[3],y,y+3.36,.18);
+    edge('竞赛楼高三接缝墙',F[2],f<2?core[0]:F[3],y,y+3.36,.16);
+    if(f<2){
+      edge('竞赛楼贴原过渡块前墙',core[0],core[1],y,y+3.36,.128);
+      edge('竞赛楼贴原过渡块侧墙',core[1],core[2],y,y+3.36,.128);
+    }
   }
-  C.points.slice(1, -1).forEach(p => {
-    for (let f = 0; f <= C.floors; f++) {
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(3.7, 3.7, 0.24, 24), f === C.floors ? gray : white);
-      cap.position.set(p.x, f * C.floorH - 0.10, p.z); cap.name = '连接楼转角圆弧平台'; group.add(cap);
+  for(const [a,b] of [[F[3],R[3]],[R[3],R[2]],[R[2],R[1]],[R[1],R[0]],[R[0],F[0]]])
+    border('竞赛楼背坡',a,b,roof,true);
+  // 屋面近似为水平，不添未获证实的楼梯间。直边分仓线止在女儿墙内侧。
+  for(const [j,n] of [[0,4],[1,2],[2,2]])for(let k=1;k<n;k++)
+    edge('竞赛楼天面分仓缝',C.cross(j,k/n,.015),C.cross(j,k/n,.985),roof,roof+.008,.038,gray);
+  for(const p of [F[0],F[2]])postAt('竞赛楼凹廊端部细柱',p,C.base-.17,roof,.206);
+  for(let j=0;j<3;j++){
+    const n=[4,2,2][j];
+    for(let i=0;i<n;i++){
+      const t=i/n,p=C.cross(j,t,.978);
+      postAt('竞赛楼山侧架空柱',p,0,C.base-C.slab,.37);
+      if(j<2){
+        const q=C.cross(j,t,.008);
+        postAt('竞赛楼外沿架空白柱',q,0,C.base-.54,.284);
+        edge('竞赛楼架空层托梁',q,p,C.base-.50,C.base-C.slab,.29);
+      }
+    }
+  }
+  postAt('竞赛楼山侧端柱',C.cross(2,1,.978),0,C.base-C.slab,.37);
+  // 卫星图 (265,294) 到 (301,273) 的白边斜接高三。2 号片 30.20 和 51.30 秒
+  // 可见下部两排洞口及上部透空收边。沿用高三的结构层线，梁厚和遮挡区构造为推估。
+  const frameStart=F[1],wallX=38.30;
+  const wallZ=x=>-9-6.8*Math.pow(Math.sin(Math.PI*(x+4)/54),1.35);
+  const frameEnd=eastEnd(wallX,wallZ(wallX)-.11);
+  const frame=Array.from({length:4},(_,i)=>lerp(frameStart,frameEnd,i/3));
+  const ties=frame.map((p,i)=>i===0?F[2]:eastEnd(wallX+(3-i)*3.90,wallZ(wallX+(3-i)*3.90)));
+  const sRoof=SENIOR_SCHOOL.height,sBase=sRoof-5*SENIOR_SCHOOL.floorH,top=sRoof+2.235;
+  const topBeam=sRoof+.53,frameYaw=Math.atan2(frameEnd.x-frameStart.x,frameEnd.z-frameStart.z);
+  group.userData.competition.frame=frame.map(p=>[p.x,p.z]);
+  frame.forEach((p,i)=>{
+    if(i<3)postAt('竞赛楼接缝架空柱',p,0,sBase-.12,.33);
+    const high=i===3?sRoof+.86:top;
+    const m=campusBox(group,'高三弧墙端部格栅竖框',p.x,(high+sBase)/2,p.z,.44,high-sBase,.46,white);
+    m.rotation.y=frameYaw;
+    if(i<3){
+      edge('端部透空回梁',p,ties[i],i===1?top-.35:topBeam,top,.33);
+      postAt('端头天面透空柱',ties[i],sRoof,top,.36);
     }
   });
-  const doorMat = new THREE.MeshLambertMaterial({ color: 0x506870 });
-  const eastDoor = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), doorMat);
-  eastDoor.position.set(73.5, C.firstFloor + 1.1, 86.818); eastDoor.name = '连接楼高二端入口'; group.add(eastDoor);
-  const seniorDoor = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), doorMat);
-  seniorDoor.position.copy(seniorWorldPoint(54.018, C.firstFloor + 1.1, -4));
-  seniorDoor.rotation.y = SENIOR_SCHOOL.angle + Math.PI / 2; seniorDoor.name = '连接楼高三端入口'; group.add(seniorDoor);
+  // 只做画面可辨的框、梁和斜边。上部留空，不延伸教室、不建立假楼梯。
+  for(let j=0;j<3;j++){
+    const a=frame[j],b=frame[j+1];
+    for(let k=0;k<3;k++){
+      const y=sBase+k*SENIOR_SCHOOL.floorH;
+      edge('走廊端头灰白横梁',a,b,y-.36,y,.44);
+      edge('走廊端头白栏板',a,b,y,k===2?C.base+2*C.floorH+.67:y+1.02,.24);
+      if(k<2)edge('端框内侧挑檐',a,b,y-.24,y,.93,paint);
+    }
+    edge('竞赛楼接缝透空层横梁',a,b,roof-.39,roof+.51,.29);
+    if(j===0)edge('端框中竖板',lerp(a,b,.65),lerp(a,b,1.34),roof-.75,roof+2.85,.40);
+    if(j===2){
+      edge('竞赛楼接高三端梁',a,b,roof+.51,sRoof+.86,.32);
+    }else edge('端头透空白檐梁',a,b,topBeam,top,.39);
+  }
+  for(let j=0;j<3;j++){
+    for(const y of [sBase+2*SENIOR_SCHOOL.floorH,roof])
+      edge('端框侧向拉梁',frame[j],ties[j],y-.36,y+.08,.31);
+  }
+  // 换层口只改与斜板搭接的上平台边线。保留原入口、下口、10 级踏步及两侧扶手的坐标。
+  const a=C.points[B-1],b=C.points[B],axis=b.clone().sub(a),len=axis.length(),endY=SENIOR_ENTRY.landingY;
+  axis.normalize();
+  const yaw=Math.atan2(axis.x,axis.z),side=normals[B-1];
+  const edgeOfWalk=(x,u=0)=>a.clone().addScaledVector(side,x).addScaledVector(axis,u);
+  const offset=C.route[2].clone().sub(a).divideScalar(C.walkwayOffset);
+  const banks=[[LF[1],a.clone().addScaledVector(offset,-3.655),edgeOfWalk(-3.655,.12)],
+    [C.cross(-1,1,C.gallery[0]),a.clone().addScaledVector(offset,-.865),edgeOfWalk(-.865,.12)]];
+  banks.forEach(bank=>{
+    edge('竞赛楼通行层承边梁',bank[0],bank[1],C.firstFloor-.47,C.firstFloor-.14,.244,gray);
+    for(let j=0;j<2;j++){
+      const p=bank[j],q=bank[j+1];
+      edge('竞赛楼通行层实栏板',p,q,C.firstFloor-.21,C.firstFloor+.91,.154);
+      edge('竞赛楼通行层扶手',p,q,C.firstFloor+.91,C.firstFloor+1.035,.176,metal);
+    }
+    for(const t of [.2,.4,.6,.8,1])
+      postAt('竞赛楼通行层桥下柱',lerp(bank[0],bank[1],t),0,C.firstFloor-.22,.32,gray);
+  });
+  plate('竞赛楼通行层折角平台',[...banks[0],...banks[1].slice().reverse()],C.firstFloor,.24,gray);
+  function along(name,u0,u1,x,w,y0,y1,m){
+    const p=a.clone().addScaledVector(axis,(u0+u1)/2).addScaledVector(side,x);
+    const part=campusBox(group,name,p.x,(y0+y1)/2,p.z,w,y1-y0,u1-u0,m);
+    part.rotation.y=yaw;return part;
+  }
+  const head=3.9,run=.315,tail=head+run*C.entrySteps;
+  along('连楼下行梯上平台',.12,head,-2.26,2.87,0,C.firstFloor,gray);
+  along('高三连楼东端下平台',tail,len+.16,-2.26,2.87,0,endY,gray);
+  const post=(u,h,dx)=>a.clone().addScaledVector(axis,u).addScaledVector(side,dx).setY(h).toArray();
+  schoolStairs.flight(group,{id:'link',floor:1,space:'world',name:'折线连楼换层踏步',
+    start:post(tail,endY,-2.26),end:post(head,C.firstFloor,-2.26),width:2.87,
+    count:C.entrySteps,solidBase:0,outer:[-1,1]});
+  for(const x of [-3.655,-.865]){
+    schoolStairs.rail(group,'连楼换层上平台',post(.12,C.firstFloor,x),post(head,C.firstFloor,x));
+    schoolStairs.rail(group,'连楼换层下平台',post(tail,endY,x),post(len,endY,x));
+    for(const [u,y,d] of [[head,C.firstFloor,-1],[tail,endY,1]]){
+      along('连楼换层梯挡板平收',Math.min(u,u+.32*d),Math.max(u,u+.32*d),x,.116,y-.024,y+.232,white);
+      campusBeam(group,'连楼换层斜扶手落头',post(u,y+1.016+(C.firstFloor-endY)/C.entrySteps/2,x),
+        post(u+.32*d,y+1.035,x),.059,schoolStairs.cap).userData.noSupport=true;
+    }
+  }
+  for(let i=0;i<C.route.length;i++)C.route[i].y=i<B?C.firstFloor:endY;
+  group.userData.walkway=C.route.map(p=>p.toArray());
+  const inset=new THREE.MeshLambertMaterial({color:0x62757b});
+  for(const [i,label] of [[0,'高二'],[B,'高三']]){
+    const p=C.route[i],dir=normals[i===0?0:B-1];
+    const angle=Math.atan2(-dir.z,dir.x);
+    for(const s of [-1,1]){
+      const m=campusBox(group,'连接楼'+label+'端入口门框',p.x+dir.x*s*1.01,p.y+1.25,p.z+dir.z*s*1.01,.12,2.5,.19,white);
+      m.rotation.y=angle;
+    }
+    const lintel=campusBox(group,'连接楼'+label+'端入口',p.x,p.y+2.56,p.z,2.15,.18,.21,inset);
+    lintel.rotation.y=angle;
+  }
   batchStaticBoxes(group);
 }
