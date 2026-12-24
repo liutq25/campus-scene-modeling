@@ -62,6 +62,7 @@
   "ui/photo-poses.js",
   "ui/site-review.js",
   "core/optimization.js",
+  "core/handheld.js",
   "core/start.js"
  ]
 }

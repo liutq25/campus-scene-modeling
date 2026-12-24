@@ -11,6 +11,10 @@
    ========================================================== */
 'use strict';
 
+/* 触屏手机、平板。混合设备仍可用真实鼠标操作桌面版。 */
+const campusTouchDevice=typeof window.matchMedia==='function'&&
+  (window.matchMedia('(pointer: coarse)').matches||
+    (typeof navigator!=='undefined'&&navigator.maxTouchPoints>0&&/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)));
 /* ---------- 渲染器 ---------- */
 const _campusPerfParam = (/(?:\?|&)perf=(fast|balanced|high)(?:&|$)/.exec(location.search || '') || [])[1] || '';
 const _campusOriginalMode = /(?:\?|&)appearance=original(?:&|$)/.test(location.search || '');
@@ -21,7 +25,8 @@ const renderer = new THREE.WebGLRenderer({
   depth: true,
   powerPreference: 'high-performance'
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, _campusPerfParam === 'fast' ? 1 : 1.5));
+// 触屏设备常有 2–4 倍 CSS 像素。自动档只申请一次最终尺寸的帧缓冲。
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,_campusPerfParam==='fast'||(campusTouchDevice&&!_campusPerfParam)?1:1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.setClearColor(0xcfe1ee, 1);
@@ -44,8 +49,12 @@ document.getElementById('app').appendChild(renderer.domElement);
   const name = raw.replace(/^ANGLE\s*\([^,]*,\s*/i, '').replace(/\s*(Direct3D11|OpenGL|Vulkan).*$/i, '').replace(/\s*\(0x[0-9a-f]+\)\s*/gi, '').trim() || 'WebGL GPU';
   const software = /swiftshader|llvmpipe|softpipe|microsoft basic|warp/i.test(name);
   const discrete = !software && /nvidia|rtx|gtx|geforce|quadro|titan|radeon\s*(?:rx|pro|vega|vii)|intel.*arc/i.test(name) && !/uhd|iris|hd graphics|radeon\(tm\)\s*graphics/i.test(name);
-  const tier = _campusPerfParam || (software ? 'fast' : (discrete ? 'high' : 'balanced'));
+  const tier = _campusPerfParam || (software ? 'fast' : (discrete&&!campusTouchDevice ? 'high' : 'balanced'));
   window.__campusGpu = { raw, name, discrete, software };
+  if(campusTouchDevice&&renderer.capabilities.maxTextureSize<4096){
+    window.campusDisplayError?.('此设备支持的纹理尺寸小于场景需要的 4096 像素。请使用支持更大纹理的设备。');
+    throw Error('WebGL texture size below 4096');
+  }
   window.__campusPerfTier = tier;
   if (tier === 'fast') {
     renderer.setPixelRatio(1);
@@ -100,7 +109,7 @@ function applyCamera() {
 
 let dirty = true;
 function setView(px, py, pz, tx, ty, tz, roll=0) {
-  view.roll=roll;
+  view.roll=roll;view.home=false;
   if(firstPerson && firstPerson.active) firstPerson.leave(false);
   view.target.set(tx, ty, tz);
   const dx = px - tx, dy = py - ty, dz = pz - tz;
@@ -113,6 +122,12 @@ function setView(px, py, pz, tx, ty, tz, roll=0) {
 setView(-258,224,-85,0,0,14);
 
 const el = renderer.domElement;
+if(campusTouchDevice)document.body.classList.add('phone');
+el.addEventListener('webglcontextlost',event=>{
+  event.preventDefault();
+  if(firstPerson?.active)firstPerson.leave();
+  if(window.campusDisplayError)window.campusDisplayError('图形上下文中断。请关闭其他大型页面，再点下方按钮重新载入校园。');
+});
 let dragMode = 0, lastX = 0, lastY = 0;
 const orbitTouches=new Map();
 function twoFingerPose(fingers){
@@ -149,6 +164,7 @@ el.addEventListener('pointerdown', e => {
 el.addEventListener('pointermove', e => {
   if(firstPerson && firstPerson.active)return;
   if (!dragMode) return;
+  view.home=false;
   if(e.pointerType==='touch'){
     if(!orbitTouches.has(e.pointerId))return;
     const before=twoFingerPose(orbitTouches);
@@ -186,18 +202,27 @@ function endDrag(e) {
 }
 el.addEventListener('pointerup', endDrag);
 el.addEventListener('pointercancel', endDrag);
+el.addEventListener('lostpointercapture', e=>{
+  if(orbitTouches.has(e.pointerId))endDrag(e);
+});
+window.addEventListener('blur',()=>endDrag());
+window.addEventListener('pagehide',()=>endDrag());
 el.addEventListener('wheel', e => {
   e.preventDefault();
   if(firstPerson && firstPerson.active)return;
+  view.home=false;
   view.radius = Math.max(.75, Math.min(940, view.radius * Math.exp(e.deltaY * 0.0011)));
   applyCamera();
   dirty = true;
 }, { passive: false });
 
 window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+  endDrag();
+  if(!window.innerWidth||!window.innerHeight)return;
+  camera.aspect=window.innerWidth/window.innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(window.innerWidth,window.innerHeight);
+  if(campusTouchDevice&&view.home&&!firstPerson?.active&&typeof campusHome==='function')campusHome();
   dirty = true;
 });
 
@@ -12471,6 +12496,8 @@ function schoolStairViews(){
   add('g3e','高三 · 东侧折返梯二楼',G,[42.15,5.05,12.57],[36.02,5.05,12.57],.065);
   add('g3w','高三 · 临街二楼平廊',G,[-50.75,5.05,6.04],[-50.75,5.05,18.11],-.096);
   add('court','高三 · 东侧弧台',G,[29.64,2.035,4.21],[32.57,2.035,11.44],.36);
+  // 固定对照镜头保留。步行从花坛外的实铺廊面出发，避免出生在灌木碰撞体内。
+  starts['stair-court'][0]=G(29.64,2.035,.46);
   for(const [key,y,label] of [['3',8.41,'三楼前排挑台'],['4',11.77,'四楼前排挑台'],['5',15.13,'五楼通天台']]){
     add('deck'+key,'高三 · '+label,G,[-37.98,y,.34],[-47.62,y,1.21],-.098);
     add('back'+key,'高三 · '+label.replace('前排','后排')+'回望',G,[-38.42,y,21.24],[-48.33,y,20.59],-.098);
@@ -17010,23 +17037,51 @@ prepareWalkingEntrance();
 
 // ---------- src/walking/collision.js ----------
 /* ---------- 静态碰撞世界：网格三角形 + XZ 空间索引 ---------- */
-function createWalkingWorld() {
+function createWalkingWorld(local=campusTouchDevice) {
   scene.updateMatrixWorld(true);
   const cellSize=6,cells=new Map(),triangles=[];
   const v=new THREE.Vector3(),im=new THREE.Matrix4(),bounds=new THREE.Box3();
   const unitBox=new THREE.BoxGeometry(1,1,1);
+  // 手机保存构件索引，人物走近才按原顺序展开该区的真实面。每个区包含整栋楼高度。
+  // 查询半径最大 0.295 m。跨缝时多保留 1.25 m，来回探测脚掌无需反复重建。
+  const border=1.25,blocks=new Map(),box=new THREE.Box3();
+  const stats={mode:local?'nearby':'campus',triangles:0,cells:0,objects:0,loads:0,peak:0};
+  let indexing=local,west=Infinity,east=-Infinity,north=Infinity,south=-Infinity;
+  function register(item,b){
+    stats.objects++;
+    const minX=Math.floor((b.min.x-border)/cellSize),maxX=Math.floor((b.max.x+border)/cellSize);
+    const minZ=Math.floor((b.min.z-border)/cellSize),maxZ=Math.floor((b.max.z+border)/cellSize);
+    for(let ix=minX;ix<=maxX;ix++)for(let iz=minZ;iz<=maxZ;iz++){
+      const key=ix+','+iz;let list=blocks.get(key);
+      if(!list)blocks.set(key,list=[]);
+      list.push(item);
+    }
+  }
   function addTriangle(a,b,c,name,noSupport=false,tread=false) {
+    // 内湖和池沿的独立三角形也按其原始遍历次序加入空间索引。
+    if(indexing){register({a,b,c,name,noSupport,tread},box.makeEmpty().expandByPoint(a).expandByPoint(b).expandByPoint(c));return;}
+    if(local&&(Math.max(a.x,b.x,c.x)<west||Math.min(a.x,b.x,c.x)>east||
+        Math.max(a.z,b.z,c.z)<north||Math.min(a.z,b.z,c.z)>south))return;
     const n=new THREE.Vector3().subVectors(b,a).cross(new THREE.Vector3().subVectors(c,a));
     if(n.lengthSq()<1e-14)return;n.normalize();
     const t={a,b,c,n,name,noSupport,tread,minX:Math.min(a.x,b.x,c.x),maxX:Math.max(a.x,b.x,c.x),
       minZ:Math.min(a.z,b.z,c.z),maxZ:Math.max(a.z,b.z,c.z),minY:Math.min(a.y,b.y,c.y),maxY:Math.max(a.y,b.y,c.y)};
     const id=triangles.length;triangles.push(t);
-    for(let x=Math.floor(t.minX/cellSize);x<=Math.floor(t.maxX/cellSize);x++)
-      for(let z=Math.floor(t.minZ/cellSize);z<=Math.floor(t.maxZ/cellSize);z++){
+    // 大地坪跨越许多区，局部索引仅写当前可访问的格子。
+    const x0=local?Math.max(t.minX,west):t.minX,x1=local?Math.min(t.maxX,east):t.maxX;
+    const z0=local?Math.max(t.minZ,north):t.minZ,z1=local?Math.min(t.maxZ,south):t.maxZ;
+    for(let x=Math.floor(x0/cellSize);x<=Math.floor(x1/cellSize);x++)
+      for(let z=Math.floor(z0/cellSize);z<=Math.floor(z1/cellSize);z++){
         const key=x+','+z;let bucket=cells.get(key);if(!bucket)cells.set(key,bucket=[]);bucket.push(id);
       }
   }
   function addGeometry(geometry,matrix,name,part) {
+    if(indexing){
+      if(!geometry.boundingBox)geometry.computeBoundingBox();
+      // matrix 是生成时的独立快照。树冠代理、直线护栏和桌椅各自保留原碰撞几何。
+      register({geometry,matrix,name,part},box.copy(geometry.boundingBox).applyMatrix4(matrix));
+      return;
+    }
     const p=geometry.attributes.position;if(!p)return;
     const points=Array.from({length:p.count},(_,i)=>new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(matrix));
     // 沿原压顶的内侧面向上封至护栏下横杆。只影响碰撞，踏步、渲染和导出保持原样。
@@ -17092,9 +17147,26 @@ function createWalkingWorld() {
       addGeometry(unitBox,matrix,o.name);
     }
   });
-  unitBox.dispose();
-  const stamps=new Uint32Array(triangles.length);let stamp=0;
+  indexing=false;
+  if(!local)unitBox.dispose();
+  let stamps=new Uint32Array(triangles.length),stamp=0;
+  stats.triangles=stats.peak=triangles.length;stats.cells=cells.size;
+  function focus(x,z,r){
+    if(x-r>=west&&x+r<=east&&z-r>=north&&z+r<=south)return;
+    const ix=Math.floor(x/cellSize),iz=Math.floor(z/cellSize);
+    west=ix*cellSize-border;east=(ix+1)*cellSize+border;
+    north=iz*cellSize-border;south=(iz+1)*cellSize+border;
+    cells.clear();triangles.length=0;
+    for(const o of blocks.get(ix+','+iz)||[]){
+      if(o.geometry)addGeometry(o.geometry,o.matrix,o.name,o.part);
+      else addTriangle(o.a,o.b,o.c,o.name,o.noSupport,o.tread);
+    }
+    stamps=new Uint32Array(triangles.length);stamp=0;
+    stats.loads++;stats.triangles=triangles.length;stats.cells=cells.size;
+    stats.peak=Math.max(stats.peak,triangles.length);
+  }
   function query(x,z,r,minY,maxY) {
+    if(local)focus(x,z,r);
     const found=[];stamp=(stamp+1)>>>0;if(!stamp){stamps.fill(0);stamp=1;}
     for(let cx=Math.floor((x-r)/cellSize);cx<=Math.floor((x+r)/cellSize);cx++)
       for(let cz=Math.floor((z-r)/cellSize);cz<=Math.floor((z+r)/cellSize);cz++){
@@ -17204,7 +17276,7 @@ function createWalkingWorld() {
       if(!Number.isFinite(p.y)||p.y< -10){p.copy(old);body.velocityY=0;}
     }
   }
-  return {createBody,move,support,resolve,radius,height,stepHeight,stats:{triangles:triangles.length,cells:cells.size}};
+  return {createBody,move,support,resolve,radius,height,stepHeight,stats};
 }
 
 // ---------- src/walking/controls.js ----------
@@ -17231,7 +17303,22 @@ function createFirstPersonController() {
   const keys=new Set();let world=null,body=null,active=false,locked=false,saved=null,yaw=Math.PI,pitch=0,lastTime=null;
   const pad=document.getElementById('walkPad');
   let padId=null,look=null,touchWalking=false,axisX=0,axisY=0;
-  let touchButton=false;
+  let touchButton=false,fast=false,helpTimer=0;
+  const fastButton=document.getElementById('walkFast');
+  const idleLabel=campusTouchDevice?'开始漫游':'进入第一人称';
+  if(campusTouchDevice)button.textContent=idleLabel;
+  function speedMode(value){
+    fast=value;
+    if(fastButton?.setAttribute){
+      fastButton.setAttribute('aria-pressed',String(fast));
+      fastButton.textContent=fast?'慢走':'快走';
+      fastButton.setAttribute('aria-label',fast?'恢复步行':'切换为快走');
+    }
+  }
+  fastButton?.addEventListener('click',()=>{if(touchWalking)speedMode(!fast);});
+  document.getElementById('levelLook')?.addEventListener('click',()=>{
+    if(active&&touchWalking){pitch=0;syncCamera();}
+  });
   function neutralPad(){
     axisX=axisY=0;padId=null;look=null;
     if(pad.firstElementChild)pad.firstElementChild.style.transform='translate(0,0)';
@@ -17241,14 +17328,16 @@ function createFirstPersonController() {
   function clearKeys(){keys.clear();lastTime=null;neutralPad();}
   function leave(restore=true) {
     if(!active)return;active=false;locked=false;clearKeys();dragMode=0;
-    document.body.classList.remove('walking');document.body.classList.remove('touch-walk');touchWalking=false;button.textContent='进入第一人称';status.textContent='';
+    document.body.classList.remove('walking');document.body.classList.remove('touch-walk');touchWalking=false;button.textContent=idleLabel;status.textContent='';
+    speedMode(false);status.classList.remove('quiet');if(helpTimer)clearTimeout(helpTimer);
     if(document.pointerLockElement===el)document.exitPointerLock();
     camera.near=restore&&saved?saved.near:.16;camera.fov=restore&&saved?saved.fov:54;camera.updateProjectionMatrix();
     if(restore&&saved){view.target.copy(saved.target);view.radius=saved.radius;view.theta=saved.theta;view.phi=saved.phi;applyCamera();camera.position.copy(saved.position);camera.quaternion.copy(saved.quaternion);}
+    if(restore&&saved?.home&&campusTouchDevice&&Math.abs(camera.aspect-saved.aspect)>.001)campusHome();
     dirty=true;
   }
   function lockMouse() {
-    if(!active)return;
+    if(!active||touchWalking||campusTouchDevice)return;
     try {const result=el.requestPointerLock();if(result&&result.catch)result.catch(()=>{if(active)status.textContent='鼠标锁定未成功，请点击场景重试；Esc 退出';});}
     catch(error){status.textContent='浏览器未锁定鼠标，请点击场景重试；Esc 退出';}
   }
@@ -17296,25 +17385,44 @@ function createFirstPersonController() {
       pitch=campusUpdateStops[walkStart.value]?.[1]??stair?.pitch??stair?.walkPitch??(walkStart.value.startsWith('class-')?-.103:0);
     }else if(!body){body=world.createBody(V(16,.14,20));body.position.y=world.support(16,20,1);}
     if(walkStart?.options){walkStart.options[0].textContent='继续上次位置';walkStart.value='resume';}
-    saved={near:camera.near,fov:camera.fov,target:view.target.clone(),radius:view.radius,theta:view.theta,phi:view.phi,position:camera.position.clone(),quaternion:camera.quaternion.clone()};
+    saved={home:view.home,aspect:camera.aspect,near:camera.near,fov:camera.fov,target:view.target.clone(),radius:view.radius,theta:view.theta,phi:view.phi,position:camera.position.clone(),quaternion:camera.quaternion.clone()};
     active=true;locked=false;clearKeys();endDrag();document.body.classList.add('walking');
-    touchWalking=touchButton||e?.pointerType==='touch'||(typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches);
-    if(touchWalking)document.body.classList.add('touch-walk');
+    touchWalking=campusTouchDevice||touchButton||e?.pointerType==='touch'||e?.pointerType==='pen';
+    if(touchWalking){
+      document.body.classList.add('touch-walk');
+      helpTimer=setTimeout(()=>status.classList.add('quiet'),4800);
+    }
     button.textContent=touchWalking?'退出行走':'退出第一人称（Esc）';
-    status.textContent=touchWalking?'左下圆盘行走 · 拖动画面转向':instruction;
+    status.textContent=touchWalking?'左手移动 · 右手滑动转向':instruction;
     camera.near=0.06;camera.fov=70;camera.updateProjectionMatrix();syncCamera();if(!touchWalking)lockMouse();
   }
   button.addEventListener('click',enter);
-  // 双指松开后移动浏览器可能省略兼容 click。明确结束的按钮点按只分发一次，
-  // 拖出按钮、系统取消、键盘和普通鼠标仍遵循各自的原生行为。
-  button.addEventListener('touchend',e=>{
-    if(!e.cancelable||e.changedTouches.length!==1)return;
-    e.preventDefault();
-    const p=e.changedTouches[0],r=button.getBoundingClientRect();
-    if(p.clientX<r.left||p.clientX>r.right||p.clientY<r.top||p.clientY>r.bottom)return;
-    touchButton=true;
-    try{button.click();}finally{touchButton=false;}
-  },{passive:false});
+  // 多点手势结束后，部分手机会省略下一次兼容 click。三个操作按钮都处理有效轻触，
+  // 仅对自己的指尖响应。拖出按钮、滚动取消和多指重复开始不会产生点击。
+  function walkTap(node){
+    if(!node)return;
+    let tap=null;
+    node.addEventListener('touchstart',e=>{
+      if(tap||e.changedTouches.length!==1){tap=null;return;}
+      const p=e.changedTouches[0];tap={id:p.identifier,x:p.clientX,y:p.clientY};
+    },{passive:true});
+    node.addEventListener('touchend',e=>{
+      // 滑离按钮会收到不可取消的 touchend，仍须先清理本次触点。
+      const saved=tap;tap=null;
+      if(!e.cancelable)return;
+      e.preventDefault();
+      if(!saved||e.changedTouches.length!==1)return;
+      const p=e.changedTouches[0],r=node.getBoundingClientRect();
+      if(p.identifier!==saved.id||Math.hypot(p.clientX-saved.x,p.clientY-saved.y)>15||
+         p.clientX<r.left||p.clientX>r.right||p.clientY<r.top||p.clientY>r.bottom)return;
+      touchButton=true;
+      try{node.click();}finally{touchButton=false;}
+    },{passive:false});
+    for(const event of ['touchcancel','pointercancel'])node.addEventListener(event,()=>{tap=null;},{passive:true});
+    window.addEventListener('blur',()=>{tap=null;});
+    window.addEventListener('resize',()=>{tap=null;});
+  }
+  for(const node of [button,fastButton,document.getElementById('levelLook')])walkTap(node);
   el.addEventListener('click',()=>{if(active&&!locked&&!touchWalking)lockMouse();});
   function movePad(e){
     if(e.pointerId!==padId)return;
@@ -17325,7 +17433,9 @@ function createFirstPersonController() {
   }
   pad.onpointerdown=e=>{
     if(!active||!touchWalking||padId!==null)return;
-    padId=e.pointerId;pad.setPointerCapture(padId);movePad(e);
+    padId=e.pointerId;
+    try{pad.setPointerCapture(padId);}catch{neutralPad();return;}
+    movePad(e);
   };
   pad.onpointermove=movePad;
   pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{
@@ -17334,7 +17444,8 @@ function createFirstPersonController() {
   };
   el.addEventListener('pointerdown',e=>{
     if(!active||!touchWalking||look)return;
-    look={id:e.pointerId,x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId);
+    try{el.setPointerCapture(e.pointerId);}catch{return;}
+    look={id:e.pointerId,x:e.clientX,y:e.clientY};
   });
   el.addEventListener('pointermove',e=>{
     if(!active||!look||look.id!==e.pointerId)return;
@@ -17347,7 +17458,7 @@ function createFirstPersonController() {
     locked=document.pointerLockElement===el;clearKeys();
     if(active&&!touchWalking){if(!locked)leave();else status.textContent=instruction;}
   });
-  document.addEventListener('pointerlockerror',()=>{if(active)status.textContent='请点击场景以启用鼠标转向；Esc 退出';});
+  document.addEventListener('pointerlockerror',()=>{if(active&&!touchWalking)status.textContent='请点击场景以启用鼠标转向；Esc 退出';});
   document.addEventListener('mousemove',e=>{if(!active||!locked)return;yaw-=e.movementX*0.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*0.0022,-1.48,1.48);syncCamera();});
   document.addEventListener('keydown',e=>{
     if(!active)return;if(e.code==='Escape'){e.preventDefault();leave();return;}
@@ -17355,6 +17466,12 @@ function createFirstPersonController() {
   });
   document.addEventListener('keyup',e=>keys.delete(e.code));
   window.addEventListener('blur',clearKeys);
+  window.addEventListener('pagehide',clearKeys);
+  function resetTouch(){if(touchWalking)clearKeys();}
+  window.addEventListener('resize',resetTouch);
+  window.addEventListener('orientationchange',resetTouch);
+  // 系统手势和切后台均可能中断两个触点中的一个。
+  window.addEventListener('touchcancel',resetTouch,{passive:true});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)clearKeys();});
   function tick(time) {
     if(!active||(!locked&&!touchWalking)){lastTime=null;return;}
@@ -17362,7 +17479,8 @@ function createFirstPersonController() {
     let forward=Number(keys.has('KeyW'))-Number(keys.has('KeyS')),right=Number(keys.has('KeyD'))-Number(keys.has('KeyA'));
     if(touchWalking){right+=axisX;forward-=axisY;}
     const magnitude=Math.hypot(forward,right);if(magnitude>1){forward/=magnitude;right/=magnitude;}
-    const speed=keys.has('ShiftLeft')||keys.has('ShiftRight')?7.0:4.0;
+    if(touchWalking&&!forward&&!right&&body.grounded)return;
+    const speed=(touchWalking&&fast)||keys.has('ShiftLeft')||keys.has('ShiftRight')?7.0:4.0;
     world.move(body,(-Math.sin(yaw)*forward+Math.cos(yaw)*right)*speed*dt,(-Math.cos(yaw)*forward-Math.sin(yaw)*right)*speed*dt,dt);syncCamera();
   }
   return {enter,leave,tick,starts,get active(){return active;},getWorld(){if(!world)world=createWalkingWorld();return world;},getBody(){return body;}};
@@ -17389,6 +17507,7 @@ function campusHome(){
     const s=Math.min(1.86,Math.max(1,1.51/aspect));
     campusPose([-273*s,264*s,-65*s],[-9,2,1],44);
   }
+  view.home=true;
 }
 {
   if(!location.hash || location.hash==='#home')campusHome();
@@ -17683,7 +17802,23 @@ if(typeof document.querySelector==='function'){
   const choose=id=>{
     for(const b of document.querySelectorAll('#views button,#quick button'))b.classList.toggle('selected',b.id===id);
   };
-  const setMenu=open=>{menu.hidden=!open;more.setAttribute('aria-expanded',String(open));};
+  const setMenu=open=>{
+    menu.hidden=!open;more.setAttribute('aria-expanded',String(open));
+    if(open){menu.scrollTop=0;}
+  };
+  if(campusTouchDevice){
+    const help=byId('touchHelp'),guide=byId('touchGuide'),compare=byId('phoneCompare');
+    help.hidden=false;
+    help.addEventListener('click',()=>{
+      setMenu(false);endDrag();guide.showModal();
+    });
+    guide.addEventListener('click',e=>{if(e.target===guide&&e.clientX<guide.getBoundingClientRect().left)guide.close();});
+    // 保留原按钮和事件，窄屏将对照操作放入可滚动菜单，腾出触控空间。
+    compare.hidden=false;compare.append(byId('comparePlan'));
+    if(document.body.hasAttribute('data-model-only'))compare.querySelector('b').textContent='导览';
+    else compare.append(byId('compareFilm'),byId('comparePhoto'));
+    more.textContent='更多';
+  }
   let prefersSplit=true,wipe=false,filmAspect=1016/576;
   const wipeControl=byId('wipeMode'),wipeTools=byId('wipeTools'),cut=byId('wipePosition');
   const placeCut=()=>document.body.style.setProperty('--cut',cut.value+'%');
@@ -17900,10 +18035,16 @@ if(typeof document.querySelector==='function'){
     video:{source:flight,raster:CAMPUS_PLAN.frame0,label:'航拍图'}
   };
   let layer=layers.sat,model=null,cx=0,cz=0,zoom=1,pan=null,points=[],hover=null;
-  byId('comparePlan').textContent='校园地图';
-  review.querySelector('h2').textContent='校园地图';
-  for(const e of document.querySelectorAll('.planLayers,.slideLabels,#satMix'))e.hidden=true;
-  mix.value=0;
+  if(document.body.hasAttribute('data-model-only')){
+    // 随身文件没有外置底图、原片及历史图册。平面图从同一份三维几何生成。
+    byId('comparePlan').textContent='校园地图';
+    for(const e of document.querySelectorAll('#compareFilm,#comparePhoto,#views button[onclick],.planLayers,.slideLabels,#satMix'))e.hidden=true;
+    review.setAttribute('aria-label','校园平面地图');
+    review.querySelector('h2').textContent='校园地图';
+    review.querySelector('.planTools>p').textContent='上方朝高一楼，右侧靠山。';
+    byId('planFoot').textContent='双指缩放，单指拖动，点两个位置测距。';
+    mix.value=0;
+  }
   function selectLayer(key){
     if(document.body.hasAttribute('data-model-only'))return;
     layer=layers[key];
@@ -18042,6 +18183,12 @@ if(typeof document.querySelector==='function'){
     pan=null;hover=null;redraw();
   };
   canvas.onpointercancel=e=>{fingers.delete(e.pointerId);pan=null;};
+  canvas.addEventListener('lostpointercapture',e=>{fingers.delete(e.pointerId);if(pan?.id===e.pointerId)pan=null;});
+  window.addEventListener('resize',()=>{fingers.clear();pan=null;hover=null;});
+  review.addEventListener('close',()=>{
+    fingers.clear();pan=null;hover=null;
+    if(campusTouchDevice&&model){model.canvas.width=model.canvas.height=1;model=null;canvas.width=canvas.height=1;}
+  });
   canvas.onpointerleave=()=>{hover=null;redraw();};
   canvas.onwheel=e=>{
     e.preventDefault();const before=pointOf(e);
@@ -18239,6 +18386,76 @@ function optimizeStaticScene() {
   return {stats,update};
 }
 
+// ---------- src/core/handheld.js ----------
+/* 触屏端采用既有材质和全尺寸贴图。只复用逐字节相同的只读属性。
+ * r147 不为 InstancedMesh 做逐组视锥判断。主相机绘制时按所有实例的世界包围盒剔除。
+ * 只在实际渲染期间临时屏蔽，反射、平面图、物理及导出仍可访问完整场景。
+ */
+function prepareHandheldScene(){
+  const stats={sharedAttributes:0,savedBytes:0,instanceGroups:0,outside:0,mainFrames:0};
+  const seen=new Set(),buffers=new Map();
+  function share(geo,key,attr){
+    if(!attr||attr.isInterleavedBufferAttribute||attr.usage!==THREE.StaticDrawUsage)return;
+    const a=attr.array;
+    if(!a||a.byteLength<1024||a.byteOffset%4||a.byteLength%4)return;
+    const bytes=new Uint32Array(a.buffer,a.byteOffset,a.byteLength/4);
+    // 快速筛选之后仍逐字比较，禁止以近似值、量化或散列冲突替换几何。
+    let h=0;
+    for(let j=0;j<bytes.length;j+=Math.ceil(bytes.length/29))h=Math.imul(h^bytes[j],16777619);
+    const id=[key,a.constructor.name,attr.itemSize,attr.normalized,bytes.length,h].join('/');
+    let variants=buffers.get(id);
+    if(!variants)buffers.set(id,variants=[]);
+    compare:for(const record of variants){
+      if(record.attr===attr)return;
+      for(let i=0;i<bytes.length;i++)if(record.bytes[i]!==bytes[i])continue compare;
+      if(key==='index')geo.setIndex(record.attr);
+      else geo.setAttribute(key,record.attr);
+      stats.sharedAttributes++;stats.savedBytes+=bytes.byteLength;return;
+    }
+    variants.push({attr,bytes});
+  }
+  const batch=[],matrix=new THREE.Matrix4(),temp=new THREE.Box3();
+  scene.traverse(o=>{
+    if(!o.isMesh)return;
+    for(const geo of [o.geometry,...(o.userData.deskDetail||[])]){
+      if(!geo||seen.has(geo))continue;
+      seen.add(geo);
+      if(geo.type!=='BufferGeometry'||geo.morphAttributes.position)continue;
+      share(geo,'index',geo.index);
+      for(const key of ['position','color','normal','uv'])share(geo,key,geo.attributes[key]);
+    }
+    if(!o.isInstancedMesh||o.count<1||o.userData.renderBatch||o.userData.batchedSource||
+       o.userData.classroomBounds||o.layers.mask!==1||o.children.length)return;
+    const g=o.geometry,bounds=new THREE.Box3();
+    if(!g.boundingBox)g.computeBoundingBox();
+    if(g.boundingBox.isEmpty())return;
+    for(let k=0;k<o.count;k++){
+      o.getMatrixAt(k,matrix);matrix.premultiply(o.matrixWorld);
+      bounds.union(temp.copy(g.boundingBox).applyMatrix4(matrix));
+    }
+    bounds.expandByScalar(.06);
+    batch.push({mesh:o,bounds,version:o.instanceMatrix.version,size:o.count});
+  });
+  buffers.clear();seen.clear();stats.instanceGroups=batch.length;
+  const skipped=[],pv=new THREE.Matrix4(),frustum=new THREE.Frustum();
+  function draw(){
+    stats.mainFrames++;
+    if(!renderer.shadowMap.needsUpdate&&!renderer.shadowMap.autoUpdate){
+      pv.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+      frustum.setFromProjectionMatrix(pv);
+      for(const item of batch){
+        const b=item.mesh;
+        if(b.layers.mask!==1||!b.visible||item.version!==b.instanceMatrix.version||item.size!==b.count)continue;
+        if(!frustum.intersectsBox(item.bounds)){skipped.push(b);b.layers.disable(0);}
+      }
+    }
+    stats.outside=skipped.length;
+    try{renderer.render(scene,camera);}
+    finally{for(const b of skipped)b.layers.enable(0);skipped.length=0;}
+  }
+  return {draw,stats};
+}
+
 // ---------- src/core/start.js ----------
 /* ---------- 阴影标记：静态场景只计算一次 ---------- */
 scene.traverse(o => {
@@ -18257,20 +18474,25 @@ scene.traverse(o => {
 });
 renderer.shadowMap.needsUpdate = true;
 const sceneOptimization=optimizeStaticScene();
+const campusHandheld=campusTouchDevice?prepareHandheldScene():null;
 window.campusPerformance=sceneOptimization.stats;
+if(campusHandheld)window.campusPerformance.handheld=campusHandheld.stats;
 
 /* ---------- 渲染循环：按需重绘 ---------- */
-let campusFirstFrame=true;
+let campusFirstFrame=true,lastWaterTick=-Infinity;
 function loop(time) {
+  if(campusHandheld&&document.hidden){requestAnimationFrame(loop);return;}
   if(firstPerson && firstPerson.active) firstPerson.tick(time);
-  const lakeLive=campusWaterReflection&&campusWaterReflection.animateNear(camera);
+  // 没有输入时，湖边水波不必独占手机的高刷新率。镜头移动仍按每帧更新。
+  const lakeLive=campusWaterReflection&&(!campusHandheld||dirty||time-lastWaterTick>=1000/30)&&campusWaterReflection.animateNear(camera);
+  if(lakeLive&&Number.isFinite(time))lastWaterTick=time;
   if(lakeLive){campusWaterReflection.tick(Number.isFinite(time)?time*0.001:0);}
   if (dirty||lakeLive) {
     const cameraChanged=dirty;
     dirty = false;
     sceneOptimization.update();
     if(campusWaterReflection)campusWaterReflection.update(camera,cameraChanged);
-    renderer.render(scene, camera);
+    if(campusHandheld)campusHandheld.draw();else renderer.render(scene, camera);
     if(campusFirstFrame){campusFirstFrame=false;if(typeof window.campusStartupDone==='function')window.campusStartupDone();}
   }
   requestAnimationFrame(loop);

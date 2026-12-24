@@ -218,3 +218,85 @@ body.film-wipe #filmReview .filmNav {
 @media(min-width:810px) and (max-height:640px) {
   body.film-small #filmReview .filmHeader { right:18px;left:auto;width:auto; }
 }
+
+/* 手机视口与手势控件。保留桌面版的菜单、快捷键和鼠标布局。 */
+#touchHelp,#walkTools,.startPin,#phoneCompare{display:none}
+:is(#touchHelp,#levelLook,.startPin) svg,svg.startPin{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+#touchGuide{width:min(370px,92vw);max-height:min(84vh,84dvh);background:#f5f9f4;color:#153731;border:none;border-radius:21px;padding:24px;overscroll-behavior:contain;box-shadow:0 12px 55px #00140e77}
+#touchGuide::backdrop{background:#09201ea3}
+#touchGuide b{color:#18654f;font-size:12px;letter-spacing:.16em}
+#touchGuide h2{margin:3px 0 17px;font-weight:650;font-size:22px}
+#touchGuide dt{font-weight:700;font-size:15px}#touchGuide dd{margin:3px 0 14px;color:#3b5d55;font-size:14px}
+#touchGuide button{border-radius:12px;background:#115c49;color:white;width:100%;min-height:45px}
+body.phone,body.touch-walk{
+ --top:calc(env(safe-area-inset-top,0px) + 10px);
+ --left:calc(env(safe-area-inset-left,0px) + 12px);
+ --right:calc(env(safe-area-inset-right,0px) + 12px);
+ --bottom:calc(env(safe-area-inset-bottom,0px) + 13px);
+ --glass:rgba(9,38,39,.94);
+ overscroll-behavior:none;-webkit-tap-highlight-color:transparent;
+ -webkit-touch-callout:none;user-select:none;-webkit-user-select:none
+}
+body.phone :is(button,select),body.touch-walk button{touch-action:manipulation}
+body.phone #hint{display:none}
+body.phone #title{left:var(--left);top:var(--top);min-height:44px;max-width:calc(100vw - var(--left) - var(--right) - 51px);font-size:14px;border-radius:14px;line-height:1.25;gap:7px;letter-spacing:.02em;padding:5px 12px 5px 9px;background:var(--glass)}
+body.phone #title small{font-size:10px;letter-spacing:.12em;margin-top:2px}
+body.phone .siteMark{width:27px;height:27px}
+body.phone:not(.walking):not(.film-split) #touchHelp{display:grid;position:fixed;top:var(--top);right:var(--right);padding:0;place-items:center;height:44px;width:44px;border-radius:50%;z-index:4;background:var(--glass);border:1px solid #edfff52b}
+body.phone #quick{left:var(--left);right:var(--right);top:calc(var(--top) + 53px);width:auto;max-width:484px;margin:auto;gap:2px;grid-template-columns:repeat(6,minmax(0,1fr));padding:4px;background:var(--glass);border-radius:15px}
+body.phone:not(.walking):not(.film-split) #quick{display:grid}
+body.phone #quick button{grid-column:auto;margin:0;padding:0;min-width:0;min-height:43px;line-height:1.2;font-size:14px;border-radius:11px}
+body.phone #quick #viewGate{font-size:0}
+body.phone #quick #viewGate::after{content:'校门';font-size:14px}
+body.phone #quick #moreViews{grid-column:auto;border-left:1px solid #ffffff22;font-weight:550}
+body.phone #quick #moreViews[aria-expanded=true],body.phone #quick button.selected{color:#102c31;background:#bceacf}
+body.phone #quick button:not(.selected):not([aria-expanded=true]):hover{background:transparent}
+body.phone #quick .sep,body.phone.film-split :is(#quick,#views,#title,#walkDock){display:none}
+body.phone #views{top:calc(var(--top) + 111px);left:var(--left);right:var(--right);margin:auto;width:auto;max-width:484px;max-height:calc(100vh - var(--top) - var(--bottom) - 178px);max-height:calc(100dvh - var(--top) - var(--bottom) - 178px);background:var(--glass);padding:9px 12px;overflow:auto;overscroll-behavior:contain;z-index:6}
+body.phone #views button{min-height:43px;padding:8px 10px;border-radius:10px;font-size:14px}
+body.phone #views b{font-size:13px;letter-spacing:.09em}
+body.phone #phoneCompare{display:flex;flex-wrap:wrap;gap:5px;flex-basis:100%}
+body.phone #phoneCompare button{flex:1;min-width:70px}
+body.phone #walkDock{background:var(--glass);border:1px solid #edfff52b;border-radius:17px;padding:5px;bottom:var(--bottom);right:var(--right)}
+body.phone:not(.walking) #walkDock{left:var(--left);margin:auto;max-width:458px;align-items:center}
+body.phone:not(.walking) #walkDock .startPin{display:block;width:18px;margin-left:6px;color:#a6d3bd;flex:none}
+body.phone #walkStart{flex:1;min-width:0;max-width:100%;width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;font-size:16px;height:45px;border-radius:9px;background:transparent;padding:0 2px;color:#f5fffa}
+body.phone #walkStart :is(option,optgroup){color:#effff7;background:#123535}
+body.phone #walkButton,body.touch-walk #walkButton{min-height:45px;min-width:84px;border-radius:12px;font-size:15px;padding:8px 15px;line-height:1.2;flex:none}
+body.touch-walk #walkDock{top:var(--top);bottom:auto;right:var(--right);left:auto;border:0;padding:0;background:transparent;z-index:6}
+body.touch-walk #walkStatus{top:var(--top);left:var(--left);min-height:44px;max-width:calc(100vw - var(--left) - var(--right) - 103px);display:flex;align-items:center;line-height:1.35;font-size:13px;letter-spacing:0;border-radius:13px;padding:6px 12px;background:#103634da;transition:opacity .28s}
+body.touch-walk #walkStatus.quiet{opacity:0}
+body.touch-walk #walkPad{
+ --pad:clamp(100px,31vmin,146px);left:calc(var(--left) + clamp(5px,3vw,30px));bottom:calc(var(--bottom) + clamp(8px,3vh,30px));width:var(--pad);height:var(--pad);background:#112e2db0;
+ border:1px solid #ecfff9aa;box-shadow:inset 0 0 0 4px #ffffff0e,inset 0 0 0 20px #d9ffe60e,0 6px 18px #001c163b}
+body.touch-walk #walkPad::before{content:'';position:absolute;inset:9%;pointer-events:none;border-radius:50%;background:conic-gradient(#e7fff9ae 3deg,transparent 3deg 87deg,#e7fff9ae 87deg 93deg,transparent 93deg 177deg,#e7fff9ae 177deg 183deg,transparent 183deg 267deg,#e7fff9ae 267deg 273deg,transparent 273deg 357deg,#e7fff9ae 357deg);mask:radial-gradient(circle closest-side,transparent 73%,black 74%);-webkit-mask:radial-gradient(circle closest-side,transparent 73%,black 74%)}
+body.touch-walk #walkPad span{position:relative;width:37%;height:37%;background:#c7f8dd;border:2px solid #f8fffb88}
+body.touch-walk #walkTools{position:fixed;display:grid;z-index:5;gap:12px;right:calc(var(--right) + 9px);bottom:calc(var(--bottom) + clamp(10px,4vh,42px))}
+#walkTools button{display:grid;place-items:center;width:53px;height:53px;background:#123333d9;border-radius:50%;box-shadow:0 3px 18px #00241240;border:1px solid #ffffff64;padding:0;font-size:13px;color:white;font-weight:600}
+#walkTools button[aria-pressed=true]{background:#c7f8dd;color:var(--ink)}
+body.touch-walk #crosshair{width:7px;height:7px;border-width:1.4px;box-shadow:0 1px 4px #092c27}
+body.phone #filmReview:not([hidden]) button{min-height:39px}
+body.phone #shotList{font-size:16px}
+body.phone:not(.film-split) #filmReview{top:auto;right:var(--right);bottom:var(--bottom);left:var(--left);width:auto;margin:auto;max-width:510px;max-height:calc(100dvh - var(--top) - var(--bottom) - 114px);overscroll-behavior:contain}
+body.phone:has(#filmReview:not([hidden])) #walkDock{display:none}
+body.phone #planReview{max-height:calc(100dvh - var(--top) - var(--bottom));max-width:calc(100vw - var(--left) - var(--right))}
+body.phone #closePlan{height:44px;width:44px}
+@media(max-width:360px){
+ body.phone #quick button,body.phone #quick #viewGate::after{font-size:13px}
+ body.phone #walkButton,body.touch-walk #walkButton{font-size:14px;padding:8px 10px}
+ body.phone #walkStart{font-size:16px}
+ body.touch-walk #walkStatus{font-size:12px;padding-inline:8px}
+}
+@media(orientation:landscape) and (max-height:610px){
+ body.phone #title{display:none}
+ body.phone #quick{left:var(--left);right:auto;top:var(--top);width:min(452px,calc(100vw - var(--left) - var(--right) - 53px))}
+ body.phone #views{left:var(--left);top:calc(var(--top) + 59px);max-height:calc(100vh - var(--top) - var(--bottom) - 65px);max-height:calc(100dvh - var(--top) - var(--bottom) - 65px);max-width:452px;right:auto;width:calc(100% - var(--left) - var(--right))}
+ body.phone:not(.walking) #walkDock{left:auto;width:min(410px,calc(100vw - var(--left) - var(--right)))}
+ body.phone:not(.film-split) #filmReview{left:auto;max-width:420px;max-height:calc(100dvh - var(--top) - var(--bottom) - 61px)}
+ body.phone #planReview[open]{grid-template-columns:minmax(0,1fr) min(40%,290px);grid-template-rows:1fr}
+ body.phone .planTools{max-height:none;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;overflow:auto;min-width:0;min-height:0}
+ body.phone .planTools>*{flex-shrink:0}
+ body.phone .planTools .planLayers{flex-wrap:wrap}
+ body.touch-walk #walkTools{gap:8px}
+}
+@media(prefers-reduced-motion:reduce){body.touch-walk #walkStatus{transition:none}}

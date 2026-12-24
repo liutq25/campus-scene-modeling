@@ -17,6 +17,7 @@ function campusHome(){
     const s=Math.min(1.86,Math.max(1,1.51/aspect));
     campusPose([-273*s,264*s,-65*s],[-9,2,1],44);
   }
+  view.home=true;
 }
 {
   if(!location.hash || location.hash==='#home')campusHome();

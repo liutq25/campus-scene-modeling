@@ -1,21 +1,49 @@
 /* ---------- 静态碰撞世界：网格三角形 + XZ 空间索引 ---------- */
-function createWalkingWorld() {
+function createWalkingWorld(local=campusTouchDevice) {
   scene.updateMatrixWorld(true);
   const cellSize=6,cells=new Map(),triangles=[];
   const v=new THREE.Vector3(),im=new THREE.Matrix4(),bounds=new THREE.Box3();
   const unitBox=new THREE.BoxGeometry(1,1,1);
+  // 手机保存构件索引，人物走近才按原顺序展开该区的真实面。每个区包含整栋楼高度。
+  // 查询半径最大 0.295 m。跨缝时多保留 1.25 m，来回探测脚掌无需反复重建。
+  const border=1.25,blocks=new Map(),box=new THREE.Box3();
+  const stats={mode:local?'nearby':'campus',triangles:0,cells:0,objects:0,loads:0,peak:0};
+  let indexing=local,west=Infinity,east=-Infinity,north=Infinity,south=-Infinity;
+  function register(item,b){
+    stats.objects++;
+    const minX=Math.floor((b.min.x-border)/cellSize),maxX=Math.floor((b.max.x+border)/cellSize);
+    const minZ=Math.floor((b.min.z-border)/cellSize),maxZ=Math.floor((b.max.z+border)/cellSize);
+    for(let ix=minX;ix<=maxX;ix++)for(let iz=minZ;iz<=maxZ;iz++){
+      const key=ix+','+iz;let list=blocks.get(key);
+      if(!list)blocks.set(key,list=[]);
+      list.push(item);
+    }
+  }
   function addTriangle(a,b,c,name,noSupport=false,tread=false) {
+    // 内湖和池沿的独立三角形也按其原始遍历次序加入空间索引。
+    if(indexing){register({a,b,c,name,noSupport,tread},box.makeEmpty().expandByPoint(a).expandByPoint(b).expandByPoint(c));return;}
+    if(local&&(Math.max(a.x,b.x,c.x)<west||Math.min(a.x,b.x,c.x)>east||
+        Math.max(a.z,b.z,c.z)<north||Math.min(a.z,b.z,c.z)>south))return;
     const n=new THREE.Vector3().subVectors(b,a).cross(new THREE.Vector3().subVectors(c,a));
     if(n.lengthSq()<1e-14)return;n.normalize();
     const t={a,b,c,n,name,noSupport,tread,minX:Math.min(a.x,b.x,c.x),maxX:Math.max(a.x,b.x,c.x),
       minZ:Math.min(a.z,b.z,c.z),maxZ:Math.max(a.z,b.z,c.z),minY:Math.min(a.y,b.y,c.y),maxY:Math.max(a.y,b.y,c.y)};
     const id=triangles.length;triangles.push(t);
-    for(let x=Math.floor(t.minX/cellSize);x<=Math.floor(t.maxX/cellSize);x++)
-      for(let z=Math.floor(t.minZ/cellSize);z<=Math.floor(t.maxZ/cellSize);z++){
+    // 大地坪跨越许多区，局部索引仅写当前可访问的格子。
+    const x0=local?Math.max(t.minX,west):t.minX,x1=local?Math.min(t.maxX,east):t.maxX;
+    const z0=local?Math.max(t.minZ,north):t.minZ,z1=local?Math.min(t.maxZ,south):t.maxZ;
+    for(let x=Math.floor(x0/cellSize);x<=Math.floor(x1/cellSize);x++)
+      for(let z=Math.floor(z0/cellSize);z<=Math.floor(z1/cellSize);z++){
         const key=x+','+z;let bucket=cells.get(key);if(!bucket)cells.set(key,bucket=[]);bucket.push(id);
       }
   }
   function addGeometry(geometry,matrix,name,part) {
+    if(indexing){
+      if(!geometry.boundingBox)geometry.computeBoundingBox();
+      // matrix 是生成时的独立快照。树冠代理、直线护栏和桌椅各自保留原碰撞几何。
+      register({geometry,matrix,name,part},box.copy(geometry.boundingBox).applyMatrix4(matrix));
+      return;
+    }
     const p=geometry.attributes.position;if(!p)return;
     const points=Array.from({length:p.count},(_,i)=>new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(matrix));
     // 沿原压顶的内侧面向上封至护栏下横杆。只影响碰撞，踏步、渲染和导出保持原样。
@@ -81,9 +109,26 @@ function createWalkingWorld() {
       addGeometry(unitBox,matrix,o.name);
     }
   });
-  unitBox.dispose();
-  const stamps=new Uint32Array(triangles.length);let stamp=0;
+  indexing=false;
+  if(!local)unitBox.dispose();
+  let stamps=new Uint32Array(triangles.length),stamp=0;
+  stats.triangles=stats.peak=triangles.length;stats.cells=cells.size;
+  function focus(x,z,r){
+    if(x-r>=west&&x+r<=east&&z-r>=north&&z+r<=south)return;
+    const ix=Math.floor(x/cellSize),iz=Math.floor(z/cellSize);
+    west=ix*cellSize-border;east=(ix+1)*cellSize+border;
+    north=iz*cellSize-border;south=(iz+1)*cellSize+border;
+    cells.clear();triangles.length=0;
+    for(const o of blocks.get(ix+','+iz)||[]){
+      if(o.geometry)addGeometry(o.geometry,o.matrix,o.name,o.part);
+      else addTriangle(o.a,o.b,o.c,o.name,o.noSupport,o.tread);
+    }
+    stamps=new Uint32Array(triangles.length);stamp=0;
+    stats.loads++;stats.triangles=triangles.length;stats.cells=cells.size;
+    stats.peak=Math.max(stats.peak,triangles.length);
+  }
   function query(x,z,r,minY,maxY) {
+    if(local)focus(x,z,r);
     const found=[];stamp=(stamp+1)>>>0;if(!stamp){stamps.fill(0);stamp=1;}
     for(let cx=Math.floor((x-r)/cellSize);cx<=Math.floor((x+r)/cellSize);cx++)
       for(let cz=Math.floor((z-r)/cellSize);cz<=Math.floor((z+r)/cellSize);cz++){
@@ -193,5 +238,5 @@ function createWalkingWorld() {
       if(!Number.isFinite(p.y)||p.y< -10){p.copy(old);body.velocityY=0;}
     }
   }
-  return {createBody,move,support,resolve,radius,height,stepHeight,stats:{triangles:triangles.length,cells:cells.size}};
+  return {createBody,move,support,resolve,radius,height,stepHeight,stats};
 }

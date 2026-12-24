@@ -95,7 +95,23 @@ if(typeof document.querySelector==='function'){
   const choose=id=>{
     for(const b of document.querySelectorAll('#views button,#quick button'))b.classList.toggle('selected',b.id===id);
   };
-  const setMenu=open=>{menu.hidden=!open;more.setAttribute('aria-expanded',String(open));};
+  const setMenu=open=>{
+    menu.hidden=!open;more.setAttribute('aria-expanded',String(open));
+    if(open){menu.scrollTop=0;}
+  };
+  if(campusTouchDevice){
+    const help=byId('touchHelp'),guide=byId('touchGuide'),compare=byId('phoneCompare');
+    help.hidden=false;
+    help.addEventListener('click',()=>{
+      setMenu(false);endDrag();guide.showModal();
+    });
+    guide.addEventListener('click',e=>{if(e.target===guide&&e.clientX<guide.getBoundingClientRect().left)guide.close();});
+    // 保留原按钮和事件，窄屏将对照操作放入可滚动菜单，腾出触控空间。
+    compare.hidden=false;compare.append(byId('comparePlan'));
+    if(document.body.hasAttribute('data-model-only'))compare.querySelector('b').textContent='导览';
+    else compare.append(byId('compareFilm'),byId('comparePhoto'));
+    more.textContent='更多';
+  }
   let prefersSplit=true,wipe=false,filmAspect=1016/576;
   const wipeControl=byId('wipeMode'),wipeTools=byId('wipeTools'),cut=byId('wipePosition');
   const placeCut=()=>document.body.style.setProperty('--cut',cut.value+'%');
@@ -312,10 +328,16 @@ if(typeof document.querySelector==='function'){
     video:{source:flight,raster:CAMPUS_PLAN.frame0,label:'航拍图'}
   };
   let layer=layers.sat,model=null,cx=0,cz=0,zoom=1,pan=null,points=[],hover=null;
-  byId('comparePlan').textContent='校园地图';
-  review.querySelector('h2').textContent='校园地图';
-  for(const e of document.querySelectorAll('.planLayers,.slideLabels,#satMix'))e.hidden=true;
-  mix.value=0;
+  if(document.body.hasAttribute('data-model-only')){
+    // 随身文件没有外置底图、原片及历史图册。平面图从同一份三维几何生成。
+    byId('comparePlan').textContent='校园地图';
+    for(const e of document.querySelectorAll('#compareFilm,#comparePhoto,#views button[onclick],.planLayers,.slideLabels,#satMix'))e.hidden=true;
+    review.setAttribute('aria-label','校园平面地图');
+    review.querySelector('h2').textContent='校园地图';
+    review.querySelector('.planTools>p').textContent='上方朝高一楼，右侧靠山。';
+    byId('planFoot').textContent='双指缩放，单指拖动，点两个位置测距。';
+    mix.value=0;
+  }
   function selectLayer(key){
     if(document.body.hasAttribute('data-model-only'))return;
     layer=layers[key];
@@ -454,6 +476,12 @@ if(typeof document.querySelector==='function'){
     pan=null;hover=null;redraw();
   };
   canvas.onpointercancel=e=>{fingers.delete(e.pointerId);pan=null;};
+  canvas.addEventListener('lostpointercapture',e=>{fingers.delete(e.pointerId);if(pan?.id===e.pointerId)pan=null;});
+  window.addEventListener('resize',()=>{fingers.clear();pan=null;hover=null;});
+  review.addEventListener('close',()=>{
+    fingers.clear();pan=null;hover=null;
+    if(campusTouchDevice&&model){model.canvas.width=model.canvas.height=1;model=null;canvas.width=canvas.height=1;}
+  });
   canvas.onpointerleave=()=>{hover=null;redraw();};
   canvas.onwheel=e=>{
     e.preventDefault();const before=pointOf(e);

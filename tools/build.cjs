@@ -20,6 +20,8 @@ function build(){
   const html=source('index.html');
   if(!html.includes('__SCENE_REV__'))throw Error('入口缺少场景版本号');
   writeChanged(path.join(root,manifest.entry),html.replace('__SCENE_REV__',rev.slice(0,16)));
+  const portable=path.join(__dirname,'build-portable.cjs');
+  if(fs.existsSync(portable))require(portable).portable();
   console.log(`Built ${manifest.scripts.length} source files; entry ${fs.statSync(path.join(root,manifest.entry)).size} bytes, app ${Buffer.byteLength(code)} bytes.`);
 }
 if(require.main===module){

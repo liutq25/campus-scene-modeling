@@ -21,7 +21,22 @@ function createFirstPersonController() {
   const keys=new Set();let world=null,body=null,active=false,locked=false,saved=null,yaw=Math.PI,pitch=0,lastTime=null;
   const pad=document.getElementById('walkPad');
   let padId=null,look=null,touchWalking=false,axisX=0,axisY=0;
-  let touchButton=false;
+  let touchButton=false,fast=false,helpTimer=0;
+  const fastButton=document.getElementById('walkFast');
+  const idleLabel=campusTouchDevice?'开始漫游':'进入第一人称';
+  if(campusTouchDevice)button.textContent=idleLabel;
+  function speedMode(value){
+    fast=value;
+    if(fastButton?.setAttribute){
+      fastButton.setAttribute('aria-pressed',String(fast));
+      fastButton.textContent=fast?'慢走':'快走';
+      fastButton.setAttribute('aria-label',fast?'恢复步行':'切换为快走');
+    }
+  }
+  fastButton?.addEventListener('click',()=>{if(touchWalking)speedMode(!fast);});
+  document.getElementById('levelLook')?.addEventListener('click',()=>{
+    if(active&&touchWalking){pitch=0;syncCamera();}
+  });
   function neutralPad(){
     axisX=axisY=0;padId=null;look=null;
     if(pad.firstElementChild)pad.firstElementChild.style.transform='translate(0,0)';
@@ -31,14 +46,16 @@ function createFirstPersonController() {
   function clearKeys(){keys.clear();lastTime=null;neutralPad();}
   function leave(restore=true) {
     if(!active)return;active=false;locked=false;clearKeys();dragMode=0;
-    document.body.classList.remove('walking');document.body.classList.remove('touch-walk');touchWalking=false;button.textContent='进入第一人称';status.textContent='';
+    document.body.classList.remove('walking');document.body.classList.remove('touch-walk');touchWalking=false;button.textContent=idleLabel;status.textContent='';
+    speedMode(false);status.classList.remove('quiet');if(helpTimer)clearTimeout(helpTimer);
     if(document.pointerLockElement===el)document.exitPointerLock();
     camera.near=restore&&saved?saved.near:.16;camera.fov=restore&&saved?saved.fov:54;camera.updateProjectionMatrix();
     if(restore&&saved){view.target.copy(saved.target);view.radius=saved.radius;view.theta=saved.theta;view.phi=saved.phi;applyCamera();camera.position.copy(saved.position);camera.quaternion.copy(saved.quaternion);}
+    if(restore&&saved?.home&&campusTouchDevice&&Math.abs(camera.aspect-saved.aspect)>.001)campusHome();
     dirty=true;
   }
   function lockMouse() {
-    if(!active)return;
+    if(!active||touchWalking||campusTouchDevice)return;
     try {const result=el.requestPointerLock();if(result&&result.catch)result.catch(()=>{if(active)status.textContent='鼠标锁定未成功，请点击场景重试；Esc 退出';});}
     catch(error){status.textContent='浏览器未锁定鼠标，请点击场景重试；Esc 退出';}
   }
@@ -86,25 +103,44 @@ function createFirstPersonController() {
       pitch=campusUpdateStops[walkStart.value]?.[1]??stair?.pitch??stair?.walkPitch??(walkStart.value.startsWith('class-')?-.103:0);
     }else if(!body){body=world.createBody(V(16,.14,20));body.position.y=world.support(16,20,1);}
     if(walkStart?.options){walkStart.options[0].textContent='继续上次位置';walkStart.value='resume';}
-    saved={near:camera.near,fov:camera.fov,target:view.target.clone(),radius:view.radius,theta:view.theta,phi:view.phi,position:camera.position.clone(),quaternion:camera.quaternion.clone()};
+    saved={home:view.home,aspect:camera.aspect,near:camera.near,fov:camera.fov,target:view.target.clone(),radius:view.radius,theta:view.theta,phi:view.phi,position:camera.position.clone(),quaternion:camera.quaternion.clone()};
     active=true;locked=false;clearKeys();endDrag();document.body.classList.add('walking');
-    touchWalking=touchButton||e?.pointerType==='touch'||(typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches);
-    if(touchWalking)document.body.classList.add('touch-walk');
+    touchWalking=campusTouchDevice||touchButton||e?.pointerType==='touch'||e?.pointerType==='pen';
+    if(touchWalking){
+      document.body.classList.add('touch-walk');
+      helpTimer=setTimeout(()=>status.classList.add('quiet'),4800);
+    }
     button.textContent=touchWalking?'退出行走':'退出第一人称（Esc）';
-    status.textContent=touchWalking?'左下圆盘行走 · 拖动画面转向':instruction;
+    status.textContent=touchWalking?'左手移动 · 右手滑动转向':instruction;
     camera.near=0.06;camera.fov=70;camera.updateProjectionMatrix();syncCamera();if(!touchWalking)lockMouse();
   }
   button.addEventListener('click',enter);
-  // 双指松开后移动浏览器可能省略兼容 click。明确结束的按钮点按只分发一次，
-  // 拖出按钮、系统取消、键盘和普通鼠标仍遵循各自的原生行为。
-  button.addEventListener('touchend',e=>{
-    if(!e.cancelable||e.changedTouches.length!==1)return;
-    e.preventDefault();
-    const p=e.changedTouches[0],r=button.getBoundingClientRect();
-    if(p.clientX<r.left||p.clientX>r.right||p.clientY<r.top||p.clientY>r.bottom)return;
-    touchButton=true;
-    try{button.click();}finally{touchButton=false;}
-  },{passive:false});
+  // 多点手势结束后，部分手机会省略下一次兼容 click。三个操作按钮都处理有效轻触，
+  // 仅对自己的指尖响应。拖出按钮、滚动取消和多指重复开始不会产生点击。
+  function walkTap(node){
+    if(!node)return;
+    let tap=null;
+    node.addEventListener('touchstart',e=>{
+      if(tap||e.changedTouches.length!==1){tap=null;return;}
+      const p=e.changedTouches[0];tap={id:p.identifier,x:p.clientX,y:p.clientY};
+    },{passive:true});
+    node.addEventListener('touchend',e=>{
+      // 滑离按钮会收到不可取消的 touchend，仍须先清理本次触点。
+      const saved=tap;tap=null;
+      if(!e.cancelable)return;
+      e.preventDefault();
+      if(!saved||e.changedTouches.length!==1)return;
+      const p=e.changedTouches[0],r=node.getBoundingClientRect();
+      if(p.identifier!==saved.id||Math.hypot(p.clientX-saved.x,p.clientY-saved.y)>15||
+         p.clientX<r.left||p.clientX>r.right||p.clientY<r.top||p.clientY>r.bottom)return;
+      touchButton=true;
+      try{node.click();}finally{touchButton=false;}
+    },{passive:false});
+    for(const event of ['touchcancel','pointercancel'])node.addEventListener(event,()=>{tap=null;},{passive:true});
+    window.addEventListener('blur',()=>{tap=null;});
+    window.addEventListener('resize',()=>{tap=null;});
+  }
+  for(const node of [button,fastButton,document.getElementById('levelLook')])walkTap(node);
   el.addEventListener('click',()=>{if(active&&!locked&&!touchWalking)lockMouse();});
   function movePad(e){
     if(e.pointerId!==padId)return;
@@ -115,7 +151,9 @@ function createFirstPersonController() {
   }
   pad.onpointerdown=e=>{
     if(!active||!touchWalking||padId!==null)return;
-    padId=e.pointerId;pad.setPointerCapture(padId);movePad(e);
+    padId=e.pointerId;
+    try{pad.setPointerCapture(padId);}catch{neutralPad();return;}
+    movePad(e);
   };
   pad.onpointermove=movePad;
   pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{
@@ -124,7 +162,8 @@ function createFirstPersonController() {
   };
   el.addEventListener('pointerdown',e=>{
     if(!active||!touchWalking||look)return;
-    look={id:e.pointerId,x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId);
+    try{el.setPointerCapture(e.pointerId);}catch{return;}
+    look={id:e.pointerId,x:e.clientX,y:e.clientY};
   });
   el.addEventListener('pointermove',e=>{
     if(!active||!look||look.id!==e.pointerId)return;
@@ -137,7 +176,7 @@ function createFirstPersonController() {
     locked=document.pointerLockElement===el;clearKeys();
     if(active&&!touchWalking){if(!locked)leave();else status.textContent=instruction;}
   });
-  document.addEventListener('pointerlockerror',()=>{if(active)status.textContent='请点击场景以启用鼠标转向；Esc 退出';});
+  document.addEventListener('pointerlockerror',()=>{if(active&&!touchWalking)status.textContent='请点击场景以启用鼠标转向；Esc 退出';});
   document.addEventListener('mousemove',e=>{if(!active||!locked)return;yaw-=e.movementX*0.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*0.0022,-1.48,1.48);syncCamera();});
   document.addEventListener('keydown',e=>{
     if(!active)return;if(e.code==='Escape'){e.preventDefault();leave();return;}
@@ -145,6 +184,12 @@ function createFirstPersonController() {
   });
   document.addEventListener('keyup',e=>keys.delete(e.code));
   window.addEventListener('blur',clearKeys);
+  window.addEventListener('pagehide',clearKeys);
+  function resetTouch(){if(touchWalking)clearKeys();}
+  window.addEventListener('resize',resetTouch);
+  window.addEventListener('orientationchange',resetTouch);
+  // 系统手势和切后台均可能中断两个触点中的一个。
+  window.addEventListener('touchcancel',resetTouch,{passive:true});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)clearKeys();});
   function tick(time) {
     if(!active||(!locked&&!touchWalking)){lastTime=null;return;}
@@ -152,7 +197,8 @@ function createFirstPersonController() {
     let forward=Number(keys.has('KeyW'))-Number(keys.has('KeyS')),right=Number(keys.has('KeyD'))-Number(keys.has('KeyA'));
     if(touchWalking){right+=axisX;forward-=axisY;}
     const magnitude=Math.hypot(forward,right);if(magnitude>1){forward/=magnitude;right/=magnitude;}
-    const speed=keys.has('ShiftLeft')||keys.has('ShiftRight')?7.0:4.0;
+    if(touchWalking&&!forward&&!right&&body.grounded)return;
+    const speed=(touchWalking&&fast)||keys.has('ShiftLeft')||keys.has('ShiftRight')?7.0:4.0;
     world.move(body,(-Math.sin(yaw)*forward+Math.cos(yaw)*right)*speed*dt,(-Math.cos(yaw)*forward-Math.sin(yaw)*right)*speed*dt,dt);syncCamera();
   }
   return {enter,leave,tick,starts,get active(){return active;},getWorld(){if(!world)world=createWalkingWorld();return world;},getBody(){return body;}};

@@ -15,20 +15,25 @@ scene.traverse(o => {
 });
 renderer.shadowMap.needsUpdate = true;
 const sceneOptimization=optimizeStaticScene();
+const campusHandheld=campusTouchDevice?prepareHandheldScene():null;
 window.campusPerformance=sceneOptimization.stats;
+if(campusHandheld)window.campusPerformance.handheld=campusHandheld.stats;
 
 /* ---------- 渲染循环：按需重绘 ---------- */
-let campusFirstFrame=true;
+let campusFirstFrame=true,lastWaterTick=-Infinity;
 function loop(time) {
+  if(campusHandheld&&document.hidden){requestAnimationFrame(loop);return;}
   if(firstPerson && firstPerson.active) firstPerson.tick(time);
-  const lakeLive=campusWaterReflection&&campusWaterReflection.animateNear(camera);
+  // 没有输入时，湖边水波不必独占手机的高刷新率。镜头移动仍按每帧更新。
+  const lakeLive=campusWaterReflection&&(!campusHandheld||dirty||time-lastWaterTick>=1000/30)&&campusWaterReflection.animateNear(camera);
+  if(lakeLive&&Number.isFinite(time))lastWaterTick=time;
   if(lakeLive){campusWaterReflection.tick(Number.isFinite(time)?time*0.001:0);}
   if (dirty||lakeLive) {
     const cameraChanged=dirty;
     dirty = false;
     sceneOptimization.update();
     if(campusWaterReflection)campusWaterReflection.update(camera,cameraChanged);
-    renderer.render(scene, camera);
+    if(campusHandheld)campusHandheld.draw();else renderer.render(scene, camera);
     if(campusFirstFrame){campusFirstFrame=false;if(typeof window.campusStartupDone==='function')window.campusStartupDone();}
   }
   requestAnimationFrame(loop);

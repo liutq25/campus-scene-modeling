@@ -8,6 +8,10 @@
    ========================================================== */
 'use strict';
 
+/* 触屏手机、平板。混合设备仍可用真实鼠标操作桌面版。 */
+const campusTouchDevice=typeof window.matchMedia==='function'&&
+  (window.matchMedia('(pointer: coarse)').matches||
+    (typeof navigator!=='undefined'&&navigator.maxTouchPoints>0&&/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)));
 /* ---------- 渲染器 ---------- */
 const _campusPerfParam = (/(?:\?|&)perf=(fast|balanced|high)(?:&|$)/.exec(location.search || '') || [])[1] || '';
 const _campusOriginalMode = /(?:\?|&)appearance=original(?:&|$)/.test(location.search || '');
@@ -18,7 +22,8 @@ const renderer = new THREE.WebGLRenderer({
   depth: true,
   powerPreference: 'high-performance'
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, _campusPerfParam === 'fast' ? 1 : 1.5));
+// 触屏设备常有 2–4 倍 CSS 像素。自动档只申请一次最终尺寸的帧缓冲。
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,_campusPerfParam==='fast'||(campusTouchDevice&&!_campusPerfParam)?1:1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.setClearColor(0xcfe1ee, 1);
@@ -41,8 +46,12 @@ document.getElementById('app').appendChild(renderer.domElement);
   const name = raw.replace(/^ANGLE\s*\([^,]*,\s*/i, '').replace(/\s*(Direct3D11|OpenGL|Vulkan).*$/i, '').replace(/\s*\(0x[0-9a-f]+\)\s*/gi, '').trim() || 'WebGL GPU';
   const software = /swiftshader|llvmpipe|softpipe|microsoft basic|warp/i.test(name);
   const discrete = !software && /nvidia|rtx|gtx|geforce|quadro|titan|radeon\s*(?:rx|pro|vega|vii)|intel.*arc/i.test(name) && !/uhd|iris|hd graphics|radeon\(tm\)\s*graphics/i.test(name);
-  const tier = _campusPerfParam || (software ? 'fast' : (discrete ? 'high' : 'balanced'));
+  const tier = _campusPerfParam || (software ? 'fast' : (discrete&&!campusTouchDevice ? 'high' : 'balanced'));
   window.__campusGpu = { raw, name, discrete, software };
+  if(campusTouchDevice&&renderer.capabilities.maxTextureSize<4096){
+    window.campusDisplayError?.('此设备支持的纹理尺寸小于场景需要的 4096 像素。请使用支持更大纹理的设备。');
+    throw Error('WebGL texture size below 4096');
+  }
   window.__campusPerfTier = tier;
   if (tier === 'fast') {
     renderer.setPixelRatio(1);
@@ -97,7 +106,7 @@ function applyCamera() {
 
 let dirty = true;
 function setView(px, py, pz, tx, ty, tz, roll=0) {
-  view.roll=roll;
+  view.roll=roll;view.home=false;
   if(firstPerson && firstPerson.active) firstPerson.leave(false);
   view.target.set(tx, ty, tz);
   const dx = px - tx, dy = py - ty, dz = pz - tz;
@@ -110,6 +119,12 @@ function setView(px, py, pz, tx, ty, tz, roll=0) {
 setView(-258,224,-85,0,0,14);
 
 const el = renderer.domElement;
+if(campusTouchDevice)document.body.classList.add('phone');
+el.addEventListener('webglcontextlost',event=>{
+  event.preventDefault();
+  if(firstPerson?.active)firstPerson.leave();
+  if(window.campusDisplayError)window.campusDisplayError('图形上下文中断。请关闭其他大型页面，再点下方按钮重新载入校园。');
+});
 let dragMode = 0, lastX = 0, lastY = 0;
 const orbitTouches=new Map();
 function twoFingerPose(fingers){
@@ -146,6 +161,7 @@ el.addEventListener('pointerdown', e => {
 el.addEventListener('pointermove', e => {
   if(firstPerson && firstPerson.active)return;
   if (!dragMode) return;
+  view.home=false;
   if(e.pointerType==='touch'){
     if(!orbitTouches.has(e.pointerId))return;
     const before=twoFingerPose(orbitTouches);
@@ -183,18 +199,27 @@ function endDrag(e) {
 }
 el.addEventListener('pointerup', endDrag);
 el.addEventListener('pointercancel', endDrag);
+el.addEventListener('lostpointercapture', e=>{
+  if(orbitTouches.has(e.pointerId))endDrag(e);
+});
+window.addEventListener('blur',()=>endDrag());
+window.addEventListener('pagehide',()=>endDrag());
 el.addEventListener('wheel', e => {
   e.preventDefault();
   if(firstPerson && firstPerson.active)return;
+  view.home=false;
   view.radius = Math.max(.75, Math.min(940, view.radius * Math.exp(e.deltaY * 0.0011)));
   applyCamera();
   dirty = true;
 }, { passive: false });
 
 window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+  endDrag();
+  if(!window.innerWidth||!window.innerHeight)return;
+  camera.aspect=window.innerWidth/window.innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(window.innerWidth,window.innerHeight);
+  if(campusTouchDevice&&view.home&&!firstPerson?.active&&typeof campusHome==='function')campusHome();
   dirty = true;
 });
 
