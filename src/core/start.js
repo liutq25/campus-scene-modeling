@@ -17,6 +17,7 @@ renderer.shadowMap.needsUpdate = true;
 const sceneOptimization=optimizeStaticScene();
 const campusDisplay=campusRenderCache?prepareDisplayCache():null;
 window.campusPerformance=sceneOptimization.stats;
+if(legacyMapSizes)window.campusPerformance.webgl1=prepareWebGL1Maps(scene);
 if(campusDisplay){
   window.campusPerformance.display=campusDisplay.stats;
   window.campusPerformance.procedural=proceduralMaps;

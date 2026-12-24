@@ -1,12 +1,12 @@
 {
-  "app": "14518b1db781c0fb070c00ec7321b99ede5c1be0f104f704c7a7cb148f7c34f6",
+  "app": "46668950ba04a785cdcaa942118ab411c5e5bd85c2f6a64a32d7461043531585",
   "files": [
     {
       "id": "engine",
       "title": "初始化三维画面",
       "file": "dist/parts/engine.js",
-      "sha256": "8b941c3551c62d06fa8aebbf564f53788a0b033a0b6477f8c2b9e2f1823e9621",
-      "bytes": 17200,
+      "sha256": "a40cf11c61a1e5a0d599d1c80e83980a23ea7b93d06bf00bc752d18806ea0bb8",
+      "bytes": 17460,
       "prefix": "",
       "modules": [
         "core/runtime.js"
@@ -209,8 +209,8 @@
       "id": "ui",
       "title": "整理视角与交互",
       "file": "dist/parts/ui.js",
-      "sha256": "57dab042c25f6cf07531e9296a05df8d46b6173746ed80bf05ff84006ab32269",
-      "bytes": 31886,
+      "sha256": "1a238cf4a681a6a032d4938735643d8084bc6f9c45d239e7270d55a4464e27ea",
+      "bytes": 34451,
       "prefix": "'use strict';\n",
       "modules": [
         "ui/site-review.js",
@@ -223,8 +223,8 @@
       "id": "draw",
       "title": "整理显示数据",
       "file": "dist/parts/draw.js",
-      "sha256": "5f72b679552d99e2bc4eac50d59ce141de8ffa10a4a6e132000b700c7a7bd546",
-      "bytes": 2393,
+      "sha256": "228a3729d43818eed4445c331b7380ca74ea64a08b986abab287e7129c63d48e",
+      "bytes": 2469,
       "prefix": "'use strict';\n",
       "modules": [
         "core/start.js"

@@ -304,6 +304,8 @@ const maxAniso = renderer.capabilities.getMaxAnisotropy();
 // 不把画布写成低分辨率占位图，亦不改三维导出器需要的同步图像。
 const campusRenderCache=typeof window.campusStartupStage==='function'&&!/[?&]cache=full(?:&|$)/.test(location.search);
 const proceduralMaps={recipes:0,pixels:0,draws:0,uploads:0,held:0,peak:0,sampleBytes:0};
+// 旧版 WebGL 需要提前选择采样方式，记录尺寸可避免为了查询宽高而绘制全部画布。
+const legacyMapSizes=renderer.capabilities.isWebGL2===false?new WeakMap():null;
 function textureCanvas(w,h,draw){
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;
   draw(cv.getContext('2d',{willReadFrequently:true}),w,h);
@@ -318,6 +320,7 @@ function makeRecipe(w,h,draw,repeat){
     if(current&&!custom){current=null;meta.held-=w*h;}
   };
   const source=tex.source;
+  if(legacyMapSizes)legacyMapSizes.set(source,{width:w,height:h});
   Object.defineProperty(source,'data',{
     configurable:true,enumerable:true,
     get(){
@@ -18679,6 +18682,68 @@ function prepareDisplayCache(){
   return {draw,stats};
 }
 
+// WebGL 1 的非二次幂纹理不能使用 mipmap 和硬件重复。r147 会在上传前向下缩图。
+// 在第一次渲染前选择合法的原尺寸采样，WebGL 2 沿用原有过滤与平铺。
+function prepareWebGL1Maps(root){
+  const seen=new Set(),tiles=new Map(),pending=new Set(campusFilmTextures);
+  const stats={linear:0,tiled:0,materials:0};
+  function prepare(map){
+    if(seen.has(map))return;
+    seen.add(map);
+    const size=legacyMapSizes.get(map.source)||map.image;
+    if(!size)return;
+    const {width:w,height:h}=size;
+    // 本地裁片可能要在首帧后才解码，不能仅根据临时底图的宽高判断。
+    if(!(w&(w-1))&&!(h&(h-1))&&!(pending.has(map)&&!map.userData.decoded))return;
+    if(map.wrapS===THREE.RepeatWrapping&&map.wrapT===THREE.RepeatWrapping){
+      tiles.set(map,new THREE.Vector2(w,h));
+      map.wrapS=map.wrapT=THREE.ClampToEdgeWrapping;
+      stats.tiled++;
+    }
+    map.generateMipmaps=false;
+    map.minFilter=THREE.LinearFilter;
+    stats.linear++;
+  }
+  // 保留原先的 UV 矩阵与材质着色。越过边界的半个纹素按原权重取相邻一份的颜色与透明度。
+  const sample=[
+    'uniform vec2 campusTileSize;',
+    'vec4 campusTile(sampler2D imageMap, vec2 uv){',
+    ' vec2 f=fract(uv);',
+    ' vec2 edge=max(vec2(0.5)-min(f,1.0-f)*campusTileSize,vec2(0.0));',
+    ' vec4 color=texture2D(imageMap,f);',
+    ' if(edge.x>0.0) color=mix(color,texture2D(imageMap,vec2(1.0-f.x,f.y)),edge.x);',
+    ' if(edge.y>0.0){',
+    '  vec4 other=texture2D(imageMap,vec2(f.x,1.0-f.y));',
+    '  if(edge.x>0.0) other=mix(other,texture2D(imageMap,1.0-f),edge.x);',
+    '  color=mix(color,other,edge.y);',
+    ' }',
+    ' return color;',
+    '}'
+  ].join('\n');
+  const chunk=THREE.ShaderChunk.map_fragment.replace('texture2D( map, vUv )','campusTile( map, vUv )');
+  const materials=new Set();
+  function apply(m){
+    if(!m?.map||materials.has(m))return;
+    materials.add(m);
+    prepare(m.map);
+    const size=tiles.get(m.map);
+    if(!size)return;
+    const compile=m.onBeforeCompile,cacheKey=m.customProgramCacheKey();
+    m.customProgramCacheKey=()=>cacheKey+'|campusTile';
+    m.onBeforeCompile=function(shader,renderer){
+      compile.call(this,shader,renderer);
+      shader.uniforms.campusTileSize={value:size};
+      shader.fragmentShader=sample+'\n'+shader.fragmentShader.replace('#include <map_fragment>',chunk);
+    };
+    stats.materials++;
+  }
+  root.traverse(o=>{
+    if(Array.isArray(o.material))o.material.forEach(apply);
+    else apply(o.material);
+  });
+  return stats;
+}
+
 // ---------- src/core/start.js ----------
 /* ---------- 阴影标记：静态场景只计算一次 ---------- */
 scene.traverse(o => {
@@ -18699,6 +18764,7 @@ renderer.shadowMap.needsUpdate = true;
 const sceneOptimization=optimizeStaticScene();
 const campusDisplay=campusRenderCache?prepareDisplayCache():null;
 window.campusPerformance=sceneOptimization.stats;
+if(legacyMapSizes)window.campusPerformance.webgl1=prepareWebGL1Maps(scene);
 if(campusDisplay){
   window.campusPerformance.display=campusDisplay.stats;
   window.campusPerformance.procedural=proceduralMaps;

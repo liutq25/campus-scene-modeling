@@ -4,10 +4,95 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {pathToFileURL}=require('node:url'),{createHash}=require('node:crypto');
 const {reviewModule,chromePath}=require('./review-dependencies.cjs'),{guard}=require('./walk-senior-main.cjs');
 const root=path.resolve(process.argv[2]||'.'),out=path.resolve(process.argv[3]||'.scene-review/junior-turn');
+const legacy=process.argv[4]==='webgl1';
 fs.mkdirSync(out,{recursive:true});
 const sha=f=>createHash('sha256').update(fs.readFileSync(path.join(root,f))).digest('hex');
 const pageName='手机漫游.html';
 const result={app:sha('dist/campus.js'),portable:sha(pageName),errors:[],complete:false};
+async function limitToWebGL1(page){
+  result.warnings=[];
+  page.on('console',m=>{
+    if(m.type()==='error')result.errors.push(m.text().slice(0,320));
+    if(m.type()==='warning')result.warnings.push(m.text().slice(0,180));
+  });
+  await page.addInitScript(()=>{
+    const context=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(kind,...args){
+      return kind==='webgl2'?null:context.call(this,kind,...args);
+    };
+    const api=WebGLRenderingContext.prototype,param=api.getParameter,upload=api.texImage2D;
+    api.getParameter=function(k){
+      const v=param.call(this,k);
+      return k===this.MAX_TEXTURE_SIZE?Math.min(4096,v):v;
+    };
+    window.sizesUploaded=[];
+    api.texImage2D=function(...args){
+      const src=args[args.length-1];
+      if(args[1]===0&&src?.width&&src?.height)window.sizesUploaded.push([src.width,src.height]);
+      return upload.apply(this,args);
+    };
+  });
+}
+function checkUploads(){
+  const gl=renderer.getContext(),maps=new Set(),dimensions=[],mismatched=[];
+  scene.traverse(o=>{for(const m of [].concat(o.material||[]))if(m?.map)maps.add(m.map);});
+  // 强制上传也覆盖楼梯视野外的贴图。比较实际 texImage2D 参数，不能只查原始画布。
+  for(const t of maps){
+    const {width:w,height:h}=legacyMapSizes.get(t.source)||t.image;
+    if(!(w&(w-1))&&!(h&(h-1)))continue;
+    const n=window.sizesUploaded.length;
+    t.needsUpdate=true;renderer.initTexture(t);
+    const pair=window.sizesUploaded[n];
+    if(!pair||pair[0]!==w||pair[1]!==h)mismatched.push({expected:[w,h],actual:pair});
+    dimensions.push([w,h]);
+  }
+  return {version:gl.getParameter(gl.VERSION),webgl2:renderer.capabilities.isWebGL2,maxTexture:renderer.capabilities.maxTextureSize,
+    instancing:!!gl.getExtension('ANGLE_instanced_arrays'),uint32:!!gl.getExtension('OES_element_index_uint'),
+    prepared:campusPerformance.webgl1,checked:dimensions.length,dimensions,mismatched,gl:gl.getError(),
+    held:proceduralMaps.held,peak:proceduralMaps.peak};
+}
+function checkTileEdges(){
+  // 在同一上下文中抽查负坐标、边界两侧及多个周期。CPU 端按循环索引进行双线性插值。
+  const w=3,h=5,bytes=Uint8Array.from({length:w*h*4},(_,i)=>(i*71+i*i*11+19)%251);
+  const tex=new THREE.DataTexture(bytes,w,h);
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+  tex.minFilter=tex.magFilter=THREE.LinearFilter;tex.needsUpdate=true;
+  const mat=new THREE.MeshBasicMaterial({map:tex,transparent:true,blending:THREE.NoBlending,toneMapped:false});
+  const geo=new THREE.BufferGeometry(),test=new THREE.Scene(),points=[],uv=[],pos=[];
+  for(const x of [-2.07,-.01,0,.08,.4,.94,1,1.03,23.88])
+    for(const y of [-2.03,0,.08,.47,.91,1,1.06])points.push([x,y]);
+  const n=points.length;
+  points.forEach(([x,y],i)=>{
+    const a=2*i/n-1,b=2*(i+1)/n-1;
+    pos.push(a,-1,0,b,-1,0,b,1,0,a,-1,0,b,1,0,a,1,0);
+    for(let k=0;k<6;k++)uv.push(x,y);
+  });
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  test.add(new THREE.Mesh(geo,mat));prepareWebGL1Maps(test);
+  const target=new THREE.WebGLRenderTarget(n,1,{depthBuffer:false}),previous=renderer.getRenderTarget();
+  const pixels=new Uint8Array(n*4);
+  try{
+    renderer.setRenderTarget(target);
+    renderer.render(test,new THREE.OrthographicCamera(-1,1,1,-1,-1,1));
+    renderer.readRenderTargetPixels(target,0,0,n,1,pixels);
+  }finally{
+    renderer.setRenderTarget(previous);
+    target.dispose();tex.dispose();geo.dispose();mat.dispose();
+  }
+  let maxDelta=0;
+  const mod=(v,m)=>(v%m+m)%m;
+  points.forEach(([u,v],i)=>{
+    const x=u*w-.5,y=v*h-.5,a=Math.floor(x),b=Math.floor(y);
+    for(let c=0;c<4;c++){
+      let ref=0;
+      for(const s of [a,a+1])for(const t of [b,b+1])
+        ref+=bytes[(mod(t,h)*w+mod(s,w))*4+c]*(1-Math.abs(x-s))*(1-Math.abs(y-t));
+      maxDelta=Math.max(maxDelta,Math.abs(pixels[4*i+c]-Math.round(ref)));
+    }
+  });
+  return {samples:n,channels:4,maxDelta,gl:renderer.getContext().getError()};
+}
 (async()=>{
  const browser=await reviewModule('playwright').chromium.launch({headless:true,executablePath:chromePath(),args:['--enable-unsafe-swiftshader']});
  try{
@@ -15,6 +100,7 @@ const result={app:sha('dist/campus.js'),portable:sha(pageName),errors:[],complet
   p.setDefaultTimeout(90000);result.chrome=browser.version();
   p.on('request',r=>{if(!/^(?:data|blob|file):/.test(r.url()))result.errors.push('意外网络请求')});
   p.on('pageerror',e=>result.errors.push(e.message));
+  if(legacy)await limitToWebGL1(p);
   await p.goto(pathToFileURL(path.join(root,pageName)).href+'#junior-upper');
   await guard(p);await p.waitForFunction(()=>document.getElementById('campusLoading').hidden);
   assert.equal(await p.getAttribute('#campusSource','data-scene-rev'),result.app.slice(0,16));
@@ -73,6 +159,18 @@ const result={app:sha('dist/campus.js'),portable:sha(pageName),errors:[],complet
   assert(Math.abs(result.start.y-6.2)<.002&&Math.abs(result.deck.y-3.4)<.002&&Math.abs(result.end.y-6.2)<.002);
   assert.equal(await p.evaluate(()=>renderer.getContext().getError()),0);
   await tap('walkButton');await p.waitForFunction(()=>!firstPerson.active);
+  if(legacy){
+    const v=result.webgl1=await p.evaluate(checkUploads);
+    assert.equal(v.webgl2,false);assert.equal(v.maxTexture,4096);assert.equal(v.gl,0);
+    assert.equal(v.prepared.tiled,6);assert.equal(v.held,0);assert(v.peak<=5505024);
+    assert(v.checked>90);assert.deepEqual(v.mismatched,[]);
+    for(const [w,h] of [[1536,3456],[1152,3456],[3584,224],[48,48]])
+      assert(v.dimensions.some(([x,y])=>x===w&&y===h));
+    const t=result.seams=await p.evaluate(checkTileEdges);
+    assert.equal(t.gl,0);assert(t.maxDelta<=2,'接缝插值偏差 '+t.maxDelta);
+    assert(!result.warnings.some(s=>/resized|power of two|GL_INVALID/i.test(s)));
+    console.log(v.version,v.checked,'maps',t.samples,'samples, max delta',t.maxDelta);
+  }
   await guard(p);assert.deepEqual(result.errors,[]);result.complete=true;
   console.log(result.app.slice(0,16),result.degrees.toFixed(2),'degrees',result.down,'down',result.up,'up',result.frames,'frames');
  }finally{

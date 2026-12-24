@@ -301,6 +301,8 @@ const maxAniso = renderer.capabilities.getMaxAnisotropy();
 // 不把画布写成低分辨率占位图，亦不改三维导出器需要的同步图像。
 const campusRenderCache=typeof window.campusStartupStage==='function'&&!/[?&]cache=full(?:&|$)/.test(location.search);
 const proceduralMaps={recipes:0,pixels:0,draws:0,uploads:0,held:0,peak:0,sampleBytes:0};
+// 旧版 WebGL 需要提前选择采样方式，记录尺寸可避免为了查询宽高而绘制全部画布。
+const legacyMapSizes=renderer.capabilities.isWebGL2===false?new WeakMap():null;
 function textureCanvas(w,h,draw){
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;
   draw(cv.getContext('2d',{willReadFrequently:true}),w,h);
@@ -315,6 +317,7 @@ function makeRecipe(w,h,draw,repeat){
     if(current&&!custom){current=null;meta.held-=w*h;}
   };
   const source=tex.source;
+  if(legacyMapSizes)legacyMapSizes.set(source,{width:w,height:h});
   Object.defineProperty(source,'data',{
     configurable:true,enumerable:true,
     get(){
