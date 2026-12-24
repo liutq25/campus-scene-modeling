@@ -109,7 +109,8 @@
   eastWing.position.set(T.x,0,T.z);eastWing.rotation.y=THREE.MathUtils.degToRad(T.degrees);
   eastWing.userData.plan=T;scene.add(eastWing);
   // 照片 02 右侧十二层白楼：左侧面为成对内凹结构窗网，右侧面为三跨深阴影开敞阳台外廊
-  const neGridTex = makeTex(1024, 2048, (g, w, h) => {
+  const gridGrain=prepareSpeckle(2400,.035,false);
+  const neGridTex = makeRecipe(1024, 2048, (g, w, h) => {
     g.fillStyle = '#d4d6d0'; g.fillRect(0, 0, w, h);
     const cols = 11, rows = 12, padX = 62, padY = 34;
     const cw = (w - padX * 2) / cols, ch = (h - padY * 2) / rows;
@@ -129,9 +130,10 @@
         g.strokeRect(x + cw * 0.54, y + ch * 0.22, cw * 0.31, ch * 0.50);
       }
     }
-    speckle(g, w, h, 2400, 0.035, false);
+    gridGrain(g,w,h);
   });
-  const neLoggiaTex = makeTex(1024, 2048, (g, w, h) => {
+  const loggiaGrain=prepareSpeckle(2200,.03,false);
+  const neLoggiaTex = makeRecipe(1024, 2048, (g, w, h) => {
     g.fillStyle = '#dfe1db'; g.fillRect(0, 0, w, h);
     const rows = 12, padX = 52, padY = 34, ch = (h - padY * 2) / rows;
     const bays = [[0.14, 0.22], [0.41, 0.22], [0.68, 0.22]];
@@ -156,7 +158,7 @@
       });
       g.fillStyle = '#e4e6e0'; g.fillRect(0, y + ch - 8, w, 8);
     }
-    speckle(g, w, h, 2200, 0.03, false);
+    loggiaGrain(g,w,h);
   });
   const neGridMat = new THREE.MeshLambertMaterial({ map: neGridTex });
   const neLoggiaMat = new THREE.MeshLambertMaterial({ map: neLoggiaTex });

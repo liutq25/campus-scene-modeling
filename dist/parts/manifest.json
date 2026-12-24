@@ -1,12 +1,12 @@
 {
-  "app": "43cfcd868ef12985b00eac9c20417c89bbd7bbff803764e605370398f09edd1f",
+  "app": "e5c6d4226c2bf0408c37e3b06b66e72df8688c09e8dd28d790c1d2c82947f5ea",
   "files": [
     {
       "id": "engine",
       "title": "初始化三维画面",
       "file": "dist/parts/engine.js",
-      "sha256": "b6cbd447d4c4b64cc1e227dae7dbae9be3e15f9c03a87e8c7ec2f343f5639c96",
-      "bytes": 16682,
+      "sha256": "8b941c3551c62d06fa8aebbf564f53788a0b033a0b6477f8c2b9e2f1823e9621",
+      "bytes": 17200,
       "prefix": "",
       "modules": [
         "core/runtime.js"
@@ -31,8 +31,8 @@
       "id": "field",
       "title": "搭建操场与高一楼",
       "file": "dist/parts/field.js",
-      "sha256": "a6da2cd42d0d6eb4dc143e214da77dc997221c33271615c93a95d32411f3167b",
-      "bytes": 299724,
+      "sha256": "d377ee89386ad0f0dbdc7193b58b5b15d629ef4656c8479afd4f7c1aaa4bb37b",
+      "bytes": 300544,
       "prefix": "'use strict';\n",
       "modules": [
         "scene/grounds.js",
@@ -93,8 +93,8 @@
       "id": "rooms",
       "title": "布置教室与食堂",
       "file": "dist/parts/rooms.js",
-      "sha256": "dbed3246667cdb7834003cc05bfb8d8fb0e93ae872fa9148414f393036102986",
-      "bytes": 102129,
+      "sha256": "5f1b89718d39015de20ee81434d8413f0522b6874e75bd85d798149b78869325",
+      "bytes": 103465,
       "prefix": "'use strict';\n",
       "modules": [
         "scene/courtyard-video.js",
@@ -158,8 +158,8 @@
       "id": "walk",
       "title": "连接步行路线",
       "file": "dist/parts/walk.js",
-      "sha256": "b1b80953e58de3c5aba19c63e92d21c54a97e2004bc0c069fdf7c837602e3432",
-      "bytes": 51427,
+      "sha256": "f80fa30c899e0e9393906a5fd4bf90e9cd124d5a82bbebcaad5d618467d285f2",
+      "bytes": 52289,
       "prefix": "'use strict';\n",
       "modules": [
         "walking/entrances.js",

@@ -303,7 +303,7 @@ const maxAniso = renderer.capabilities.getMaxAnisotropy();
 // r147 在纹理首次上传或需要重新上传时读取 Source.data。调用者拿到的永远是原尺寸画布。
 // 不把画布写成低分辨率占位图，亦不改三维导出器需要的同步图像。
 const campusRenderCache=typeof window.campusStartupStage==='function'&&!/[?&]cache=full(?:&|$)/.test(location.search);
-const proceduralMaps={recipes:0,pixels:0,draws:0,uploads:0,held:0,peak:0};
+const proceduralMaps={recipes:0,pixels:0,draws:0,uploads:0,held:0,peak:0,sampleBytes:0};
 function textureCanvas(w,h,draw){
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;
   draw(cv.getContext('2d',{willReadFrequently:true}),w,h);
@@ -346,23 +346,34 @@ function canvasSettings(t,repeat){
   }
   return t;
 }
-function speckle(g, w, h, n, alpha, light) {
-  if (n <= 0 || alpha <= 0) return;
+function speckleBins(n) {
   const bins = [[], [], [], [], [], [], [], []];
   for (let i = 0; i < n; i++) {
     const r0 = Math.random();
     const s = 1 + Math.random() * 2.2;
-    const x = Math.random() * w;
-    const y = Math.random() * h;
+    const x = Math.random();
+    const y = Math.random();
     bins[Math.min(7, (r0 * 8) | 0)].push(x, y, s);
   }
+  return bins;
+}
+// 先按原顺序取样，稍后重绘不再消耗全局随机数。每个点的坐标和尺寸保留双精度。
+function prepareSpeckle(n,alpha,light){
+  if(!campusRenderCache)return (g,w,h)=>speckle(g,w,h,n,alpha,light);
+  const samples=speckleBins(n).map(bin=>new Float64Array(bin));
+  for(const bin of samples)proceduralMaps.sampleBytes+=bin.byteLength;
+  return (g,w,h)=>speckle(g,w,h,n,alpha,light,samples);
+}
+function speckle(g, w, h, n, alpha, light, samples) {
+  if (n <= 0 || alpha <= 0) return;
+  const bins=samples||speckleBins(n);
   const prefix = light ? 'rgba(255,255,255,' : 'rgba(0,0,0,';
   for (let b = 0; b < 8; b++) {
     const pts = bins[b];
     if (!pts.length) continue;
     g.fillStyle = prefix + (((b + 0.5) / 8) * alpha).toFixed(4) + ')';
     g.beginPath();
-    for (let j = 0; j < pts.length; j += 3) g.rect(pts[j], pts[j + 1], pts[j + 2], pts[j + 2]);
+    for (let j = 0; j < pts.length; j += 3) g.rect(pts[j]*w, pts[j + 1]*h, pts[j + 2], pts[j + 2]);
     g.fill();
   }
 }

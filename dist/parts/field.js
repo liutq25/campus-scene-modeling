@@ -160,7 +160,12 @@ const trackTex = makeTex(256, 256, (g, w, h) => {
 function makeInfieldTexture(photo=0){
   // 04、05 是旧涂装。只在用户打开该照片时生成较小的贴图，场线沿用同一米制平面。
   const early=photo===4,old=early||photo===5;
-  return makeTex(old?1024:1536,old?2304:3456,(g,w,h)=>{
+  // 草坪和两层颗粒在同一时刻取样。重绘或从旧照片切回时，场线和磨损位置保持不变。
+  const grass=new Float64Array(350*3);
+  for(let i=0;i<grass.length;i++)grass[i]=Math.random();
+  if(campusRenderCache)proceduralMaps.sampleBytes+=grass.byteLength;
+  const pale=prepareSpeckle(old?10800:24000,.095,true),dark=prepareSpeckle(old?10800:24000,.10,false);
+  return makeRecipe(old?1024:1536,old?2304:3456,(g,w,h)=>{
   const width=TRACK.RI*2,depth=TRACK.L+width;
   g.save();
   g.translate(w/2,h/2);g.scale(w/width,h/depth);
@@ -168,9 +173,9 @@ function makeInfieldTexture(photo=0){
   g.fillStyle=surface;g.fillRect(-width/2,-depth/2,width,depth);
   g.fillStyle=early?'#93a73d':old?'#536e31':'#80774c';g.fillRect(-35,-depth/2,70,depth/2-45);
   for(let i=0;i<350;i++){
-    const r=1+Math.random()*4;
+    const r=1+grass[i*3]*4;
     g.fillStyle=i%2?'rgba(27,65,29,.070)':'rgba(175,171,100,.072)';
-    g.beginPath();g.ellipse(Math.random()*70-35,-46-r-Math.random()*33,r*1.7,r,0,0,Math.PI*2);g.fill();
+    g.beginPath();g.ellipse(grass[i*3+1]*70-35,-46-r-grass[i*3+2]*33,r*1.7,r,0,0,Math.PI*2);g.fill();
   }
   // 草坪内依照俯视图保留一条窄的横向跑道和两端沙坑。
   if(!old){
@@ -214,7 +219,7 @@ function makeInfieldTexture(photo=0){
     mark.addColorStop(1,i%2?'rgba(242,212,160,0)':'rgba(29,42,29,0)');
     g.fillStyle=mark;g.fillRect(x-r,y-r,r*2,r*2);
   }
-  speckle(g,w,h,old?10800:24000,.095,true);speckle(g,w,h,old?10800:24000,.10,false);
+  pale(g,w,h);dark(g,w,h);
   });
 }
 const infieldTex=makeInfieldTexture();
@@ -440,7 +445,8 @@ function windPaint(color,hint='paint',emissive=0){
 function windFloor(group,H){
   const x0=-95.88,x1=-52.29,z0=-110.85,z1=CAMPUS_PLAN.schoolPath.north;
   const w=x1-x0,d=z1-z0;
-  const indoorTex=makeTex(1344,4096,(c,tw,th)=>{
+  const grain=prepareSpeckle(15000,.08,true);
+  const indoorTex=makeRecipe(1344,4096,(c,tw,th)=>{
     c.save();c.scale(tw/w,th/d);c.translate(-x0,-z0);
     c.fillStyle='#308067';c.fillRect(x0,z0,w,d);
     c.fillStyle='#8faeac';c.fillRect(x0,z0,2.36,d);
@@ -491,17 +497,21 @@ function windFloor(group,H){
       halo.addColorStop(0,'rgba(28,21,17,.25)');halo.addColorStop(1,'rgba(38,31,25,0)');
       c.fillStyle=halo;c.fillRect(x-1.25,z-1.25,2.50,2.50);
     }
-    c.restore();speckle(c,tw,th,15000,.08,true);
-    const data=c.getImageData(0,0,tw,th),p=data.data;
+    c.restore();grain(c,tw,th);
+    // 逐行保持同一个噪声序列，只暂存一条像素带，避免额外复制完整的 21 MiB 胶场。
+    const strip=campusRenderCache?128:th;
     let seed=32097;
-    for(let j=0;j<th;j++)for(let i=0;i<tw;i++){
-      const k=(j*tw+i)*4;
-      seed=(Math.imul(1664525,seed)+1013904223)>>>0;
-      const grit=((seed>>>22)/1024-.5)*(i>316&&i<1112?8:24);
-      const tone=grit+Math.sin(i*.22+j*.09)*2;
-      p[k]+=tone;p[k+1]+=tone;p[k+2]+=tone;
+    for(let start=0;start<th;start+=strip){
+      const end=Math.min(th,start+strip),data=c.getImageData(0,start,tw,end-start),p=data.data;
+      for(let j=start;j<end;j++)for(let i=0;i<tw;i++){
+        const k=((j-start)*tw+i)*4;
+        seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+        const grit=((seed>>>22)/1024-.5)*(i>316&&i<1112?8:24);
+        const tone=grit+Math.sin(i*.22+j*.09)*2;
+        p[k]+=tone;p[k+1]+=tone;p[k+2]+=tone;
+      }
+      c.putImageData(data,0,start);
     }
-    c.putImageData(data,0,0);
   });
   const surface=new THREE.MeshLambertMaterial({map:indoorTex,emissive:0x261b14});
   surface.userData.campusSurfaceHint='paint';surface.userData.windBounce='floor';
@@ -915,7 +925,8 @@ const WF = CAMPUS_PLAN.hall;
 
   // 俯视图由北至南依次是网球、条纹草皮和两排纵向篮球场。
   roofSlab.name='风雨操场通长屋盖';
-  const roofTex=makeTex(1152,3456,(g,cw,ch)=>{
+  const roofPale=prepareSpeckle(24500,.095,true),roofDark=prepareSpeckle(24500,.1,false);
+  const roofTex=makeRecipe(1152,3456,(g,cw,ch)=>{
     g.save();g.scale(cw/(w+2),ch/(d+2));g.translate(-WF.x0+1,-WF.z0+1);
     g.fillStyle='#259565';g.fillRect(WF.x0-1,WF.z0-1,w+2,d+2);
     const T=FIELD_PLAN.roofTennis;
@@ -951,7 +962,7 @@ const WF = CAMPUS_PLAN.hall;
       paintBasketCourt(g,c.x,c.z,c.w,c.d,'#bb2836');
     }
     g.restore();
-    speckle(g,cw,ch,24500,.095,true);speckle(g,cw,ch,24500,.1,false);
+    roofPale(g,cw,ch);roofDark(g,cw,ch);
   });
   const pitch = new THREE.Mesh(WIND_EDGE.deck(WF.x0-1,WF.x1+1,WF.z0-1,WF.z1+1),new THREE.MeshLambertMaterial({map:roofTex,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));
   pitch.rotation.x=-Math.PI/2;
@@ -1063,7 +1074,8 @@ const WF = CAMPUS_PLAN.hall;
   },[12,1]);
   const face=new THREE.Mesh(new THREE.PlaneGeometry(d+4,9.09-underY),new THREE.MeshLambertMaterial({map:strip}));
   face.position.set(outerEdge+.104,(9.09+underY)/2,cz);face.rotation.y=Math.PI/2;face.name='风雨操场浅色砖檐';scene.add(face);
-  const pavement=makeTex(320,4096,(g,tw,th)=>{
+  const courtGrain=prepareSpeckle(14000,.065,true);
+  const pavement=makeRecipe(320,4096,(g,tw,th)=>{
     g.fillStyle='#179462';g.fillRect(0,0,tw,th);
     g.save();g.translate(tw/2,th/2);g.scale(tw/7.68,th/153.6);
     g.strokeStyle='#dcecd6';g.lineWidth=.049;
@@ -1077,7 +1089,7 @@ const WF = CAMPUS_PLAN.hall;
       for(const s of [-1,1]){g.beginPath();g.moveTo(0,1.98*s);g.lineTo(0,6.7*s);g.stroke();}
       g.restore();
     }
-    g.restore();speckle(g,tw,th,14000,.065,true);
+    g.restore();courtGrain(g,tw,th);
   });
   const green=new THREE.Mesh(new THREE.PlaneGeometry(7.68,153.6),new THREE.MeshLambertMaterial({map:pavement}));
   green.rotation.x=-Math.PI/2;green.position.set(-48.98,.091,-33);green.name='风雨操场柱外绿色球带';scene.add(green);
@@ -2688,7 +2700,8 @@ const standAccess=(()=>{
   eastWing.position.set(T.x,0,T.z);eastWing.rotation.y=THREE.MathUtils.degToRad(T.degrees);
   eastWing.userData.plan=T;scene.add(eastWing);
   // 照片 02 右侧十二层白楼：左侧面为成对内凹结构窗网，右侧面为三跨深阴影开敞阳台外廊
-  const neGridTex = makeTex(1024, 2048, (g, w, h) => {
+  const gridGrain=prepareSpeckle(2400,.035,false);
+  const neGridTex = makeRecipe(1024, 2048, (g, w, h) => {
     g.fillStyle = '#d4d6d0'; g.fillRect(0, 0, w, h);
     const cols = 11, rows = 12, padX = 62, padY = 34;
     const cw = (w - padX * 2) / cols, ch = (h - padY * 2) / rows;
@@ -2708,9 +2721,10 @@ const standAccess=(()=>{
         g.strokeRect(x + cw * 0.54, y + ch * 0.22, cw * 0.31, ch * 0.50);
       }
     }
-    speckle(g, w, h, 2400, 0.035, false);
+    gridGrain(g,w,h);
   });
-  const neLoggiaTex = makeTex(1024, 2048, (g, w, h) => {
+  const loggiaGrain=prepareSpeckle(2200,.03,false);
+  const neLoggiaTex = makeRecipe(1024, 2048, (g, w, h) => {
     g.fillStyle = '#dfe1db'; g.fillRect(0, 0, w, h);
     const rows = 12, padX = 52, padY = 34, ch = (h - padY * 2) / rows;
     const bays = [[0.14, 0.22], [0.41, 0.22], [0.68, 0.22]];
@@ -2735,7 +2749,7 @@ const standAccess=(()=>{
       });
       g.fillStyle = '#e4e6e0'; g.fillRect(0, y + ch - 8, w, 8);
     }
-    speckle(g, w, h, 2200, 0.03, false);
+    loggiaGrain(g,w,h);
   });
   const neGridMat = new THREE.MeshLambertMaterial({ map: neGridTex });
   const neLoggiaMat = new THREE.MeshLambertMaterial({ map: neLoggiaTex });

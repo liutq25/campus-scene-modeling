@@ -33,17 +33,25 @@ const classroomKit=(()=>{
     board:'教室墨绿黑板',light:'教室双管灯',wood:'教室讲台与书柜',fabric:'窗内褶帘',exteriorGlass:'教室透光玻璃'};
   const V=(x,y,z)=>new THREE.Vector3(x,y,z);
   const solid=new Set(['catering','trough','masonry','plaster','veneer','wood']);
+  // 教室墙、窗框、门和家具逐层生成。临时块在各层间复用，成品使用独立且长度精确的缓冲。
+  const blockSize=256,scratch=[];
+  function faceBlock(){
+    return scratch.pop()||{xyz:new Float32Array(blockSize*12),rgb:new Float32Array(blockSize*12),flip:new Uint8Array(blockSize)};
+  }
   class Faces {
-    constructor(){this.xyz=[];this.rgb=[];this.indices=[];this.shade=null;}
+    constructor(){this.blocks=[];this.count=0;this.shade=null;}
     quad(a,b,c,d,hex,reverse=false,tone=1){
-      const i=this.xyz.length/3,[r,g,bl]=color(hex);
+      const index=this.count++%blockSize;
+      if(index===0)this.blocks.push(faceBlock());
+      const {xyz,rgb,flip}=this.blocks[this.blocks.length-1],[r,g,bl]=color(hex);
+      flip[index]=reverse?1:0;
+      let i=index*12;
       for(const q of [a,b,c,d]){
-        this.xyz.push(q.x,q.y,q.z);
+        xyz[i]=q.x;xyz[i+1]=q.y;xyz[i+2]=q.z;
         const level=this.shade?this.shade(q)*tone:tone;
-        this.rgb.push(r*level,g*level,bl*level);
+        rgb[i]=r*level;rgb[i+1]=g*level;rgb[i+2]=bl*level;
+        i+=3;
       }
-      if(reverse)this.indices.push(i,i+2,i+1,i,i+3,i+2);
-      else this.indices.push(i,i+1,i+2,i,i+2,i+3);
     }
     prism(p,hex,reverse,skipLow,skipHigh,skipFront,skipBack,skipBottom,skipTop){
       const [a,b,c,d,e,f,g,h]=p;
@@ -56,9 +64,26 @@ const classroomKit=(()=>{
     }
     geometry(){
       const g=new THREE.BufferGeometry();
-      g.setAttribute('position',new THREE.Float32BufferAttribute(this.xyz,3));
-      g.setAttribute('color',new THREE.Float32BufferAttribute(this.rgb,3));
-      g.setIndex(this.indices);g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
+      const xyz=new Float32Array(this.count*12),rgb=new Float32Array(this.count*12);
+      // 与 r147 的 setIndex 数组路径一致，最大下标 65535 起改用 32 位。
+      const Index=this.count*4>=65536?Uint32Array:Uint16Array,indices=new Index(this.count*6);
+      let offset=0;
+      for(const block of this.blocks){
+        const n=Math.min(blockSize,this.count-offset);
+        xyz.set(block.xyz.subarray(0,n*12),offset*12);
+        rgb.set(block.rgb.subarray(0,n*12),offset*12);
+        for(let j=0;j<n;j++){
+          const i=(offset+j)*4,k=(offset+j)*6,reverse=block.flip[j];
+          indices[k]=i;indices[k+1]=i+(reverse?2:1);indices[k+2]=i+(reverse?1:2);
+          indices[k+3]=i;indices[k+4]=i+(reverse?3:2);indices[k+5]=i+(reverse?2:3);
+        }
+        offset+=n;scratch.push(block);
+      }
+      this.count=0;this.blocks.length=0;
+      g.setAttribute('position',new THREE.BufferAttribute(xyz,3));
+      g.setAttribute('color',new THREE.BufferAttribute(rgb,3));
+      g.setIndex(new THREE.BufferAttribute(indices,1));
+      g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
       return g;
     }
   }
@@ -198,7 +223,7 @@ const classroomKit=(()=>{
     function finish(){
       shade.finish();
       for(const [key,faces] of Object.entries(buffers)){
-        if(!faces.xyz.length)continue;
+        if(!faces.count)continue;
         const mesh=new THREE.Mesh(faces.geometry(),localMaterials[key]||mats[key]);
         mesh.name=labels[key];mesh.userData.classroomPart=key==='exteriorGlass'?'glass':key;
         mesh.userData.noCollision=!solid.has(key);
@@ -386,5 +411,5 @@ const classroomKit=(()=>{
   const linkStone=new THREE.MeshLambertMaterial({color:0xb8b8ac});
   linkStone.userData.campusSurfaceHint='paint';
   mats.fabric.side=THREE.DoubleSide;
-  return {room,section,Faces,deskBatch,lit};
+  return {room,section,Faces,deskBatch,lit,releaseBlocks(){scratch.length=0;}};
 })();

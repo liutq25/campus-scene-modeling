@@ -87,7 +87,8 @@ const WF = CAMPUS_PLAN.hall;
 
   // 俯视图由北至南依次是网球、条纹草皮和两排纵向篮球场。
   roofSlab.name='风雨操场通长屋盖';
-  const roofTex=makeTex(1152,3456,(g,cw,ch)=>{
+  const roofPale=prepareSpeckle(24500,.095,true),roofDark=prepareSpeckle(24500,.1,false);
+  const roofTex=makeRecipe(1152,3456,(g,cw,ch)=>{
     g.save();g.scale(cw/(w+2),ch/(d+2));g.translate(-WF.x0+1,-WF.z0+1);
     g.fillStyle='#259565';g.fillRect(WF.x0-1,WF.z0-1,w+2,d+2);
     const T=FIELD_PLAN.roofTennis;
@@ -123,7 +124,7 @@ const WF = CAMPUS_PLAN.hall;
       paintBasketCourt(g,c.x,c.z,c.w,c.d,'#bb2836');
     }
     g.restore();
-    speckle(g,cw,ch,24500,.095,true);speckle(g,cw,ch,24500,.1,false);
+    roofPale(g,cw,ch);roofDark(g,cw,ch);
   });
   const pitch = new THREE.Mesh(WIND_EDGE.deck(WF.x0-1,WF.x1+1,WF.z0-1,WF.z1+1),new THREE.MeshLambertMaterial({map:roofTex,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));
   pitch.rotation.x=-Math.PI/2;
@@ -235,7 +236,8 @@ const WF = CAMPUS_PLAN.hall;
   },[12,1]);
   const face=new THREE.Mesh(new THREE.PlaneGeometry(d+4,9.09-underY),new THREE.MeshLambertMaterial({map:strip}));
   face.position.set(outerEdge+.104,(9.09+underY)/2,cz);face.rotation.y=Math.PI/2;face.name='风雨操场浅色砖檐';scene.add(face);
-  const pavement=makeTex(320,4096,(g,tw,th)=>{
+  const courtGrain=prepareSpeckle(14000,.065,true);
+  const pavement=makeRecipe(320,4096,(g,tw,th)=>{
     g.fillStyle='#179462';g.fillRect(0,0,tw,th);
     g.save();g.translate(tw/2,th/2);g.scale(tw/7.68,th/153.6);
     g.strokeStyle='#dcecd6';g.lineWidth=.049;
@@ -249,7 +251,7 @@ const WF = CAMPUS_PLAN.hall;
       for(const s of [-1,1]){g.beginPath();g.moveTo(0,1.98*s);g.lineTo(0,6.7*s);g.stroke();}
       g.restore();
     }
-    g.restore();speckle(g,tw,th,14000,.065,true);
+    g.restore();courtGrain(g,tw,th);
   });
   const green=new THREE.Mesh(new THREE.PlaneGeometry(7.68,153.6),new THREE.MeshLambertMaterial({map:pavement}));
   green.rotation.x=-Math.PI/2;green.position.set(-48.98,.091,-33);green.name='风雨操场柱外绿色球带';scene.add(green);

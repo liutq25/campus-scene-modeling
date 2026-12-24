@@ -6,8 +6,8 @@ function createWalkingWorld(local=campusRenderCache) {
   const unitBox=new THREE.BoxGeometry(1,1,1);
   // 分区模式保存构件索引，人物走近才按原顺序展开该区的真实面。每个区包含整栋楼高度。
   // 查询半径最大 0.295 m。跨缝时多保留 1.25 m，来回探测脚掌无需反复重建。
-  const border=1.25,blocks=new Map(),box=new THREE.Box3();
-  const stats={mode:local?'nearby':'campus',triangles:0,cells:0,objects:0,loads:0,peak:0};
+  const border=1.25,blocks=new Map(),box=new THREE.Box3(),composed=new THREE.Matrix4();
+  const stats={mode:local?'nearby':'campus',triangles:0,cells:0,objects:0,loads:0,peak:0,sharedInstances:0};
   let indexing=local,west=Infinity,east=-Infinity,north=Infinity,south=-Infinity;
   function register(item,b){
     stats.objects++;
@@ -64,15 +64,24 @@ function createWalkingWorld(local=campusRenderCache) {
     if(o===statue||/扇形叶片/.test(o.name))return;
     // 双人课桌和椅子按一组占地碰撞，避免大量细桌腿和书页进入三角形索引。
     const geometry=o.userData.collisionGeometry||o.userData.foliageCollisionGeometry||o.geometry;geometry.computeBoundingBox();
+    // 静态实例在场景装配完成后不再改写。保留整组世界变换的快照和原实例缓冲，
+    // 进入分区时按原乘法顺序展开，避免为每个桌椅、栏杆常驻一个 Matrix4。
+    const rounded=/SphereGeometry|IcosahedronGeometry/.test(geometry.type);
+    const batch=local&&o.isInstancedMesh&&!rounded&&o.instanceMatrix.usage===THREE.StaticDrawUsage
+      ?{world:o.matrixWorld.clone(),instances:o.instanceMatrix.array,geometry}:null;
     for(let k=0;k<(o.isInstancedMesh?o.count:1);k++) {
       if(o.userData.parts?.[k]?.noCollision)continue;
-      const matrix=o.matrixWorld.clone();if(o.isInstancedMesh){o.getMatrixAt(k,im);matrix.multiply(im);}
+      const matrix=batch?composed.copy(batch.world):o.matrixWorld.clone();
+      if(o.isInstancedMesh){o.getMatrixAt(k,im);matrix.multiply(im);}
       bounds.copy(geometry.boundingBox).applyMatrix4(matrix);
       // The infinite-looking ground is analytic. All raised floors and transparent fences remain solid.
       if(bounds.max.x-bounds.min.x>900&&bounds.max.z-bounds.min.z>900&&bounds.max.y-bounds.min.y<0.01)continue;
       const name=o.userData.parts?o.userData.parts[k].name:o.name;
       if(/投影|阴影|人群|学生|行人|内湖水面|内湖池底/.test(name))continue;
-      if(/SphereGeometry|IcosahedronGeometry/.test(geometry.type)){
+      if(batch){
+        register({batch,index:k,name,part:o.userData.parts?.[k]||o.userData},bounds);
+        stats.sharedInstances++;
+      }else if(rounded){
         // Rotating a local AABB produces oversized invisible corners around round tree crowns.
         // Transform its enclosing sphere as an ellipsoid to get a tighter conservative world box.
         if(!geometry.boundingSphere)geometry.computeBoundingSphere();
@@ -120,7 +129,11 @@ function createWalkingWorld(local=campusRenderCache) {
     north=iz*cellSize-border;south=(iz+1)*cellSize+border;
     cells.clear();triangles.length=0;
     for(const o of blocks.get(ix+','+iz)||[]){
-      if(o.geometry)addGeometry(o.geometry,o.matrix,o.name,o.part);
+      if(o.batch){
+        const {world,instances,geometry}=o.batch;
+        composed.multiplyMatrices(world,im.fromArray(instances,o.index*16));
+        addGeometry(geometry,composed,o.name,o.part);
+      }else if(o.geometry)addGeometry(o.geometry,o.matrix,o.name,o.part);
       else addTriangle(o.a,o.b,o.c,o.name,o.noSupport,o.tread);
     }
     stamps=new Uint32Array(triangles.length);stamp=0;

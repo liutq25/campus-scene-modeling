@@ -55,7 +55,8 @@ function windPaint(color,hint='paint',emissive=0){
 function windFloor(group,H){
   const x0=-95.88,x1=-52.29,z0=-110.85,z1=CAMPUS_PLAN.schoolPath.north;
   const w=x1-x0,d=z1-z0;
-  const indoorTex=makeTex(1344,4096,(c,tw,th)=>{
+  const grain=prepareSpeckle(15000,.08,true);
+  const indoorTex=makeRecipe(1344,4096,(c,tw,th)=>{
     c.save();c.scale(tw/w,th/d);c.translate(-x0,-z0);
     c.fillStyle='#308067';c.fillRect(x0,z0,w,d);
     c.fillStyle='#8faeac';c.fillRect(x0,z0,2.36,d);
@@ -106,17 +107,21 @@ function windFloor(group,H){
       halo.addColorStop(0,'rgba(28,21,17,.25)');halo.addColorStop(1,'rgba(38,31,25,0)');
       c.fillStyle=halo;c.fillRect(x-1.25,z-1.25,2.50,2.50);
     }
-    c.restore();speckle(c,tw,th,15000,.08,true);
-    const data=c.getImageData(0,0,tw,th),p=data.data;
+    c.restore();grain(c,tw,th);
+    // 逐行保持同一个噪声序列，只暂存一条像素带，避免额外复制完整的 21 MiB 胶场。
+    const strip=campusRenderCache?128:th;
     let seed=32097;
-    for(let j=0;j<th;j++)for(let i=0;i<tw;i++){
-      const k=(j*tw+i)*4;
-      seed=(Math.imul(1664525,seed)+1013904223)>>>0;
-      const grit=((seed>>>22)/1024-.5)*(i>316&&i<1112?8:24);
-      const tone=grit+Math.sin(i*.22+j*.09)*2;
-      p[k]+=tone;p[k+1]+=tone;p[k+2]+=tone;
+    for(let start=0;start<th;start+=strip){
+      const end=Math.min(th,start+strip),data=c.getImageData(0,start,tw,end-start),p=data.data;
+      for(let j=start;j<end;j++)for(let i=0;i<tw;i++){
+        const k=((j-start)*tw+i)*4;
+        seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+        const grit=((seed>>>22)/1024-.5)*(i>316&&i<1112?8:24);
+        const tone=grit+Math.sin(i*.22+j*.09)*2;
+        p[k]+=tone;p[k+1]+=tone;p[k+2]+=tone;
+      }
+      c.putImageData(data,0,start);
     }
-    c.putImageData(data,0,0);
   });
   const surface=new THREE.MeshLambertMaterial({map:indoorTex,emissive:0x261b14});
   surface.userData.campusSurfaceHint='paint';surface.userData.windBounce='floor';

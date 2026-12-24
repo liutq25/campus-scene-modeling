@@ -455,5 +455,6 @@ const classroomLayout=(()=>{
       }
     }
   }
+  classroomKit.releaseBlocks();
   return {rooms,starts,wings};
 })();

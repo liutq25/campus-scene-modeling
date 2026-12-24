@@ -157,7 +157,12 @@ const trackTex = makeTex(256, 256, (g, w, h) => {
 function makeInfieldTexture(photo=0){
   // 04、05 是旧涂装。只在用户打开该照片时生成较小的贴图，场线沿用同一米制平面。
   const early=photo===4,old=early||photo===5;
-  return makeTex(old?1024:1536,old?2304:3456,(g,w,h)=>{
+  // 草坪和两层颗粒在同一时刻取样。重绘或从旧照片切回时，场线和磨损位置保持不变。
+  const grass=new Float64Array(350*3);
+  for(let i=0;i<grass.length;i++)grass[i]=Math.random();
+  if(campusRenderCache)proceduralMaps.sampleBytes+=grass.byteLength;
+  const pale=prepareSpeckle(old?10800:24000,.095,true),dark=prepareSpeckle(old?10800:24000,.10,false);
+  return makeRecipe(old?1024:1536,old?2304:3456,(g,w,h)=>{
   const width=TRACK.RI*2,depth=TRACK.L+width;
   g.save();
   g.translate(w/2,h/2);g.scale(w/width,h/depth);
@@ -165,9 +170,9 @@ function makeInfieldTexture(photo=0){
   g.fillStyle=surface;g.fillRect(-width/2,-depth/2,width,depth);
   g.fillStyle=early?'#93a73d':old?'#536e31':'#80774c';g.fillRect(-35,-depth/2,70,depth/2-45);
   for(let i=0;i<350;i++){
-    const r=1+Math.random()*4;
+    const r=1+grass[i*3]*4;
     g.fillStyle=i%2?'rgba(27,65,29,.070)':'rgba(175,171,100,.072)';
-    g.beginPath();g.ellipse(Math.random()*70-35,-46-r-Math.random()*33,r*1.7,r,0,0,Math.PI*2);g.fill();
+    g.beginPath();g.ellipse(grass[i*3+1]*70-35,-46-r-grass[i*3+2]*33,r*1.7,r,0,0,Math.PI*2);g.fill();
   }
   // 草坪内依照俯视图保留一条窄的横向跑道和两端沙坑。
   if(!old){
@@ -211,7 +216,7 @@ function makeInfieldTexture(photo=0){
     mark.addColorStop(1,i%2?'rgba(242,212,160,0)':'rgba(29,42,29,0)');
     g.fillStyle=mark;g.fillRect(x-r,y-r,r*2,r*2);
   }
-  speckle(g,w,h,old?10800:24000,.095,true);speckle(g,w,h,old?10800:24000,.10,false);
+  pale(g,w,h);dark(g,w,h);
   });
 }
 const infieldTex=makeInfieldTexture();
