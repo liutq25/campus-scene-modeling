@@ -17,3 +17,13 @@ vork-campus/renders/*.meta.json
 node_modules/
 .DS_Store
 Thumbs.db
+
+# Keep local campus footage, texture samples and offline delivery out of public commits.
+/vedio/
+/video/
+/素材解压/
+/场景建模2.zip
+/卫星俯视图2.png
+/campus-review/
+/src/scene/film-frames.js
+/src/scene/photo-material.js
