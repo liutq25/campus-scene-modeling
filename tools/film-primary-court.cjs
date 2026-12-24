@@ -143,7 +143,7 @@ async function run(){
   page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url());});
   await page.addInitScript(()=>{let s=20822;Math.random=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};});
   await page.goto(pathToFileURL(path.join(root,'校园运动场场景还原.html')).href+'?perf=high');
-  await page.waitForFunction(()=>typeof firstPerson!=='undefined'&&firstPerson.starts&&
+  await page.waitForFunction(()=>typeof firstPerson!=='undefined'&&firstPerson?.starts&&
       (!document.getElementById('campusLoading')||document.getElementById('campusLoading').hidden));
   for(const key of keys){
    const output=path.join(tmp,'video-'+app.slice(0,10)+'-'+key);

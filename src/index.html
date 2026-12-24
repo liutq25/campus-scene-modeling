@@ -21,6 +21,7 @@
 </style>
 </head>
 <body data-model-only>
+<div id="campusNotice" role="status" hidden></div>
 <div id="campusLoading" role="status" aria-live="polite"><div><strong id="campusLoadingTitle">正在准备校园</strong><p id="campusLoadingText">正在载入建筑、树木和光影，首次打开请稍候。</p><div class="campusLoadingTrack" aria-hidden="true"><span></span></div><button id="retryCampus" hidden>重新载入</button></div></div>
 <div id="app"></div>
 <button id="touchHelp" aria-controls="touchGuide" title="操作指南" aria-label="操作指南" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.8q-1 .3-1 1.7M12 16.4v.1"/></svg></button>
@@ -184,7 +185,7 @@
 </dialog>
 <div id="hint"><b>左键拖拽</b> 旋转 &nbsp;·&nbsp; <b>滚轮</b> 缩放 &nbsp;·&nbsp; <b>右键拖拽</b> 平移</div>
 <script src="vendor/three-r147.min.js" defer></script>
-<script id="campusSource" src="dist/campus.js" type="application/x-campus-source" data-scene-rev="__SCENE_REV__"></script>
+<script id="campusSource" src="dist/campus.js" type="application/x-campus-source" data-scene-rev="__SCENE_REV__" data-parts='__SCENE_PARTS__'></script>
 <script>
 (function(){
   const splash=document.getElementById('campusLoading');
@@ -214,30 +215,63 @@
     if(typeof THREE==='undefined'){fail();return;}
     const src=document.getElementById('campusSource'),script=document.createElement('script');
     const rev=src.getAttribute('data-scene-rev');
-    if(window.campusPortable){
-      const pending=Array.from(document.querySelectorAll('script[data-stage]'));
-      const meter=splash.querySelector('.campusLoadingTrack span');
-      const count=pending.length;
-      function step(){
-        if(splash.hasAttribute('data-error')||!pending.length)return;
-        const chunk=pending.shift();
-        const i=count-pending.length;
-        notice.textContent=chunk.dataset.stage;
-        meter.style.width=(i/(count+1)*100)+'%';meter.style.animation='none';
-        meter.style.transition='width .22s ease-out';
-        // 经典脚本共享同一套全局绑定。先让浏览器绘制进度，再解析下一段。
-        requestAnimationFrame(()=>setTimeout(()=>{
-          try{
-            const part=document.createElement('script');
-            part.textContent=chunk.textContent;chunk.remove();document.body.appendChild(part);part.remove();
-            step();
-          }catch(error){fail(error);}
-        },0));
+    const standalone=!!window.campusPortable,query=new URLSearchParams(location.search);
+    const list=JSON.parse(src.getAttribute('data-parts')||'[]');
+    const meter=splash.querySelector('.campusLoadingTrack span');
+    const single=()=>{script.src=src.getAttribute('src')+(/^[a-f0-9]{16}$/.test(rev)?'?rev='+rev:'');
+      script.onerror=fail;document.body.appendChild(script);};
+    if(!standalone&&(!list.length||query.get('bundle')==='single')){single();return;}
+    const queue=[],extra=new Map(),loaded=new Map();
+    const info=window.campusLoadingInfo={mode:standalone?'embedded':'parts',rev,loaded:[],tools:[]};
+    if(standalone){
+      for(const source of document.querySelectorAll('script[data-stage],script[data-later]')){
+        const {stage,later}=source.dataset;
+        if(later)extra.set(later,{source,id:later});
+        else queue.push({source,id:source.dataset.key,title:stage});
       }
-      step();return;
+    }else{
+      for(const [id,title,hash,later] of list){
+        const file={id,title,url:'dist/parts/'+id+'.js?rev='+hash};
+        if(later)extra.set(id,file);else queue.push(file);
+      }
     }
-    script.src=src.getAttribute('src')+(/^[a-f0-9]{16}$/.test(rev)?'?rev='+rev:'');
-    script.onerror=fail;document.body.appendChild(script);
+    const load=part=>new Promise((resolve,reject)=>{
+      const element=document.createElement('script');
+      if(part.source){
+        element.textContent=part.source.textContent;part.source.remove();
+        document.body.appendChild(element);element.remove();resolve();
+      }else{
+        element.src=part.url;element.onload=resolve;element.onerror=reject;
+        document.body.appendChild(element);
+      }
+    });
+    window.campusLoadPart=function(id){
+      if(loaded.has(id))return loaded.get(id);
+      if(!extra.has(id))return Promise.reject(new Error('未找到工具 '+id));
+      loaded.set(id,load(extra.get(id)).then(()=>{
+        info.tools.push(id);extra.delete(id);
+      }).catch(error=>{loaded.delete(id);throw error;}));
+      return loaded.get(id);
+    };
+    const frame=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+    (async()=>{
+      let last=0;
+      for(const [i,part] of queue.entries()){
+        if(splash.hasAttribute('data-error'))return;
+        notice.textContent=part.title+'…';
+        meter.style.width=((i+1)/(queue.length+1)*100)+'%';meter.style.animation='none';
+        meter.style.transition='width .22s ease-out';
+        // 连续的小段合并到一帧，大段间让出主线程，使加载提示和旋转生效。
+        if(performance.now()-last>22||i===0){await frame();last=performance.now();}
+        await load(part);
+        info.loaded.push(part.id);
+      }
+    })().catch(error=>{
+      if(standalone){fail(error);return;}
+      // 老的五文件离线目录只带合并脚本。部分脚本已执行时必须重开文档，避免声明两次。
+      if(!info.loaded.length){delete window.campusLoadPart;info.mode='single';single();return;}
+      const url=new URL(location.href);url.searchParams.set('bundle','single');location.replace(url.href);
+    });
   }
   function prepare(){requestAnimationFrame(function(){setTimeout(loadScene,0);});}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',prepare,{once:true});else prepare();

@@ -19,9 +19,11 @@ function build(){
   const rev=require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,'dist/campus.js'))).digest('hex');
   const html=source('index.html');
   if(!html.includes('__SCENE_REV__'))throw Error('入口缺少场景版本号');
-  writeChanged(path.join(root,manifest.entry),html.replace('__SCENE_REV__',rev.slice(0,16)));
+  const split=path.join(__dirname,'build-parts.cjs');
+  const index=fs.existsSync(split)?require(split).publish(root,code,manifest.scripts,rev,writeChanged):'[]';
+  writeChanged(path.join(root,manifest.entry),html.replace('__SCENE_REV__',rev.slice(0,16)).replace('__SCENE_PARTS__',()=>index));
   const portable=path.join(__dirname,'build-portable.cjs');
-  if(fs.existsSync(portable))require(portable).portable();
+  if(fs.existsSync(portable)&&fs.existsSync(split))require(portable).portable();
   console.log(`Built ${manifest.scripts.length} source files; entry ${fs.statSync(path.join(root,manifest.entry)).size} bytes, app ${Buffer.byteLength(code)} bytes.`);
 }
 if(require.main===module){

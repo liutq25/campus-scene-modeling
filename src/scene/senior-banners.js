@@ -22,7 +22,7 @@ function makeSeniorCourtCloth(group,C,level){
   const tape=new THREE.MeshLambertMaterial({color:0xddd3c1});
   const sx=seniorWorldPoint(1,0,0).distanceTo(seniorWorldPoint(0,0,0));
   function fabric(line,f){
-    const tex=makeTex(3584,224,(ctx,w,h)=>{
+    const tex=makeRecipe(3584,224,(ctx,w,h)=>{
       const cloth=ctx.createLinearGradient(0,0,0,h);
       for(const [t,c] of [[0,'#961524'],[.022,'#d72a3b'],[.15,'#d71a2d'],[.74,'#cb1428'],[.975,'#bc152b'],[1,'#8d1723']])
         cloth.addColorStop(t,c);

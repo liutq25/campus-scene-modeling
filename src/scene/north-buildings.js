@@ -8,7 +8,7 @@
   const white=new THREE.MeshLambertMaterial({color:0xe7e7e0}),edge=new THREE.MeshLambertMaterial({color:0xc6cbc6});
   const shadow=new THREE.MeshLambertMaterial({color:0x3e5359}),concrete=campusRoofFinish('mid');
   const streetRoom=new THREE.MeshLambertMaterial({map:juniorWindowTexture(13,10)});
-  const endTex=makeTex(768,2048,(c,w,h)=>{
+  const endTex=makeRecipe(768,2048,(c,w,h)=>{
     c.fillStyle='#e2e1da';c.fillRect(0,0,w,h);
     for(let i=0;i<13;i++){
       const rh=h/13;

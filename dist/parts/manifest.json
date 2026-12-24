@@ -1,0 +1,223 @@
+{
+  "app": "43cfcd868ef12985b00eac9c20417c89bbd7bbff803764e605370398f09edd1f",
+  "files": [
+    {
+      "id": "engine",
+      "title": "初始化三维画面",
+      "file": "dist/parts/engine.js",
+      "sha256": "b6cbd447d4c4b64cc1e227dae7dbae9be3e15f9c03a87e8c7ec2f343f5639c96",
+      "bytes": 16682,
+      "prefix": "",
+      "modules": [
+        "core/runtime.js"
+      ],
+      "defer": false
+    },
+    {
+      "id": "finish",
+      "title": "准备场地与建筑材质",
+      "file": "dist/parts/finish.js",
+      "sha256": "cf64a421395d2ef7850c4d59f2c27e66969f52b84a57eab8a465dafe8e00feb5",
+      "bytes": 13646,
+      "prefix": "'use strict';\n",
+      "modules": [
+        "scene/campus-plan.js",
+        "scene/primary-court-plan.js",
+        "scene/primary-approach-plan.js"
+      ],
+      "defer": false
+    },
+    {
+      "id": "field",
+      "title": "搭建操场与高一楼",
+      "file": "dist/parts/field.js",
+      "sha256": "a6da2cd42d0d6eb4dc143e214da77dc997221c33271615c93a95d32411f3167b",
+      "bytes": 299724,
+      "prefix": "'use strict';\n",
+      "modules": [
+        "scene/grounds.js",
+        "scene/wind-structure.js",
+        "scene/wind-rain-hall.js",
+        "scene/junior-school.js",
+        "scene/north-platform.js",
+        "scene/building-textures.js",
+        "scene/building-tools.js",
+        "scene/school-stairs.js",
+        "scene/classroom-structure.js",
+        "scene/stand-access.js",
+        "scene/north-buildings.js",
+        "scene/marked-east.js",
+        "scene/stage-and-east.js",
+        "scene/east-school-photo.js",
+        "scene/east-entry-bridge.js",
+        "scene/east-inner-court.js"
+      ],
+      "defer": false
+    },
+    {
+      "id": "senior",
+      "title": "搭建教学楼和校门",
+      "file": "dist/parts/senior.js",
+      "sha256": "e9240e1a23ff01f01af371d2251b7de49550bc290889aaa5e35e4e9089f5258e",
+      "bytes": 150024,
+      "prefix": "'use strict';\n",
+      "modules": [
+        "scene/senior-entry-details.js",
+        "scene/senior-building.js",
+        "scene/school-inscription.js",
+        "scene/senior-gate.js",
+        "scene/history-museum.js",
+        "scene/senior-forecourt.js"
+      ],
+      "defer": false
+    },
+    {
+      "id": "court",
+      "title": "布置内院与连廊",
+      "file": "dist/parts/court.js",
+      "sha256": "2fb3e9e47936a9383a47386db3de6e056be97c287679d5940b52fd6a7b0ea156",
+      "bytes": 174133,
+      "prefix": "'use strict';\n",
+      "modules": [
+        "scene/senior-ginkgo.js",
+        "scene/rear-towers.js",
+        "scene/senior-road-gallery.js",
+        "scene/senior-banners.js",
+        "scene/senior-courtyard.js",
+        "scene/senior-colonnade.js",
+        "scene/gallery-room.js"
+      ],
+      "defer": false
+    },
+    {
+      "id": "rooms",
+      "title": "布置教室与食堂",
+      "file": "dist/parts/rooms.js",
+      "sha256": "dbed3246667cdb7834003cc05bfb8d8fb0e93ae872fa9148414f393036102986",
+      "bytes": 102129,
+      "prefix": "'use strict';\n",
+      "modules": [
+        "scene/courtyard-video.js",
+        "scene/classroom-fittings.js",
+        "scene/room-fit-camera.js",
+        "scene/room-fit.js",
+        "scene/dining-hall.js",
+        "scene/senior-study.js",
+        "scene/classroom-layout.js",
+        "scene/stair-views.js"
+      ],
+      "defer": false
+    },
+    {
+      "id": "path",
+      "title": "连接小学部与场地",
+      "file": "dist/parts/path.js",
+      "sha256": "115e0a99dc682f6ea1bd552a65ec4232c5913507e3a5ebb8ac53e2032676d016",
+      "bytes": 187185,
+      "prefix": "'use strict';\n",
+      "modules": [
+        "scene/details.js",
+        "scene/west-campus.js",
+        "scene/primary-approach.js",
+        "scene/primary-court.js",
+        "scene/primary-links.js",
+        "scene/wind-school-path.js",
+        "scene/primary-walk.js"
+      ],
+      "defer": false
+    },
+    {
+      "id": "plants",
+      "title": "布置山坡和树木",
+      "file": "dist/parts/plants.js",
+      "sha256": "9b2e2137cebc06cd7bfe379589ac99ff20286bd486dca3778efe61a63e78bab8",
+      "bytes": 45254,
+      "prefix": "'use strict';\n",
+      "modules": [
+        "scene/trees.js",
+        "scene/landscape.js",
+        "scene/botanical-detail.js",
+        "scene/skylight.js"
+      ],
+      "defer": false
+    },
+    {
+      "id": "light",
+      "title": "准备光照与水面",
+      "file": "dist/parts/light.js",
+      "sha256": "11cbddd8aec08a7dea4689a1271791ba7932552f0392d6da5ca91b3c64e1840e",
+      "bytes": 20931,
+      "prefix": "'use strict';\n",
+      "modules": [
+        "scene/appearance.js",
+        "scene/water-reflections.js"
+      ],
+      "defer": false
+    },
+    {
+      "id": "walk",
+      "title": "连接步行路线",
+      "file": "dist/parts/walk.js",
+      "sha256": "b1b80953e58de3c5aba19c63e92d21c54a97e2004bc0c069fdf7c837602e3432",
+      "bytes": 51427,
+      "prefix": "'use strict';\n",
+      "modules": [
+        "walking/entrances.js",
+        "walking/collision.js",
+        "walking/controls.js",
+        "ui/views.js"
+      ],
+      "defer": false
+    },
+    {
+      "id": "photos",
+      "title": "载入照片机位",
+      "file": "dist/parts/photos.js",
+      "sha256": "d9a4b32cbccf19f970b17be8ce25afc85fe25285137b670de6515a26c172cdc4",
+      "bytes": 495,
+      "prefix": "'use strict';\n",
+      "modules": [
+        "ui/photo-poses.js"
+      ],
+      "defer": true
+    },
+    {
+      "id": "plan",
+      "title": "载入地图与测距工具",
+      "file": "dist/parts/plan.js",
+      "sha256": "a0c1470dc6ca37170d868247f6db99a40223094cda99475a93c754f2c72b9465",
+      "bytes": 10559,
+      "prefix": "'use strict';\n",
+      "modules": [
+        "ui/plan-tools.js"
+      ],
+      "defer": true
+    },
+    {
+      "id": "ui",
+      "title": "整理视角与交互",
+      "file": "dist/parts/ui.js",
+      "sha256": "aeac23181c4d7aa4fb25ee856a433d4f2403ff49fd692661a01197dbf0761bd4",
+      "bytes": 40502,
+      "prefix": "'use strict';\n",
+      "modules": [
+        "ui/site-review.js",
+        "core/optimization.js",
+        "core/handheld.js"
+      ],
+      "defer": false
+    },
+    {
+      "id": "draw",
+      "title": "整理显示数据",
+      "file": "dist/parts/draw.js",
+      "sha256": "5f72b679552d99e2bc4eac50d59ce141de8ffa10a4a6e132000b700c7a7bd546",
+      "bytes": 2393,
+      "prefix": "'use strict';\n",
+      "modules": [
+        "core/start.js"
+      ],
+      "defer": false
+    }
+  ]
+}

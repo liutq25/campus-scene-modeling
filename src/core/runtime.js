@@ -23,7 +23,7 @@ const renderer = new THREE.WebGLRenderer({
   powerPreference: 'high-performance'
 });
 // 触屏设备常有 2–4 倍 CSS 像素。自动档只申请一次最终尺寸的帧缓冲。
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,_campusPerfParam==='fast'||(campusTouchDevice&&!_campusPerfParam)?1:1.5));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,_campusPerfParam==='fast'||_campusPerfParam==='balanced'||(campusTouchDevice&&!_campusPerfParam)?1:1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.setClearColor(0xcfe1ee, 1);
@@ -296,13 +296,45 @@ scene.add(fill);
 
 /* ---------- 纹理工具 ---------- */
 const maxAniso = renderer.capabilities.getMaxAnisotropy();
-function makeTex(w, h, draw, repeat) {
-  const cv = document.createElement('canvas');
-  cv.width = w;
-  cv.height = h;
-  const g = cv.getContext('2d', { willReadFrequently: true });
-  draw(g, w, h);
-  const t = new THREE.CanvasTexture(cv);
+// 只有不依赖全局随机数、时钟或可变对象的画布允许按原函数重绘。
+// r147 在纹理首次上传或需要重新上传时读取 Source.data。调用者拿到的永远是原尺寸画布。
+// 不把画布写成低分辨率占位图，亦不改三维导出器需要的同步图像。
+const campusRenderCache=typeof window.campusStartupStage==='function'&&!/[?&]cache=full(?:&|$)/.test(location.search);
+const proceduralMaps={recipes:0,pixels:0,draws:0,uploads:0,held:0,peak:0};
+function textureCanvas(w,h,draw){
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  draw(cv.getContext('2d',{willReadFrequently:true}),w,h);
+  return cv;
+}
+function makeRecipe(w,h,draw,repeat){
+  if(!campusRenderCache)return makeTex(w,h,draw,repeat);
+  const tex=canvasSettings(new THREE.CanvasTexture(null),repeat);
+  let current=null,custom=false;
+  const meta=proceduralMaps;meta.recipes++;meta.pixels+=w*h;
+  const release=()=>{
+    if(current&&!custom){current=null;meta.held-=w*h;}
+  };
+  const source=tex.source;
+  Object.defineProperty(source,'data',{
+    configurable:true,enumerable:true,
+    get(){
+      if(!current&&!custom){
+        current=textureCanvas(w,h,draw);
+        meta.draws++;meta.held+=w*h;meta.peak=Math.max(meta.peak,meta.held);
+        // 非渲染读取（例如导出或复查像素）也不永久持有画布。
+        queueMicrotask(release);
+      }
+      return current;
+    },
+    set(image){release();custom=true;current=image;}
+  });
+  tex.onUpdate=()=>{release();meta.uploads++;};
+  return tex;
+}
+function makeTex(w,h,draw,repeat) {
+  return canvasSettings(new THREE.CanvasTexture(textureCanvas(w,h,draw)),repeat);
+}
+function canvasSettings(t,repeat){
   t.encoding = THREE.sRGBEncoding;
   t.anisotropy = Math.min(8, maxAniso);
   if (repeat) {

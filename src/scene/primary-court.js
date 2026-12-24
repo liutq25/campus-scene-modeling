@@ -61,7 +61,7 @@ const primaryCourt=(()=>{
     // 西口之外没有实测断面。按相邻地形做缓起、缓收，侧带顺接，不在正面另设墙或高坎。
     const height=t=>lower+(rimY-lower)*(t*t*(3-2*t));
     const toe=t=>apron+(gradeEnd-apron)*t;
-    const groundMap=makeTex(1024,1024,(ctx,w,h)=>{
+    const groundMap=makeRecipe(1024,1024,(ctx,w,h)=>{
       ctx.fillStyle='#adb0a9';ctx.fillRect(0,0,w,h);
       for(let i=0;i<16;i++)for(let j=0;j<24;j++){
         const c=154+Math.round(8*Math.sin(i*371+j*54));
@@ -267,7 +267,7 @@ const primaryCourt=(()=>{
   // 1 号 8.20 与 12.77 秒的三片球场沿夹层长轴排开，长边横在两栋校舍之间。
   const upperAxes=[-18.5,-1,16.5];
   const paintArea=(target,w,h,draw)=>{
-    const map=makeTex(w,h,(ctx,tw,th)=>{
+    const map=makeRecipe(w,h,(ctx,tw,th)=>{
       ctx.save();
       ctx.scale(tw/(edge-xmin),th/(south-north));
       ctx.translate(-xmin,-north);

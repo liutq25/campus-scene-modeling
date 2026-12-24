@@ -1,8 +1,8 @@
-/* 触屏端采用既有材质和全尺寸贴图。只复用逐字节相同的只读属性。
+/* 所有浏览器采用既有材质和全尺寸贴图。只复用逐字节相同的只读属性。
  * r147 不为 InstancedMesh 做逐组视锥判断。主相机绘制时按所有实例的世界包围盒剔除。
  * 只在实际渲染期间临时屏蔽，反射、平面图、物理及导出仍可访问完整场景。
  */
-function prepareHandheldScene(){
+function prepareDisplayCache(){
   const stats={sharedAttributes:0,savedBytes:0,instanceGroups:0,outside:0,mainFrames:0};
   const seen=new Set(),buffers=new Map();
   function share(geo,key,attr){
@@ -45,7 +45,7 @@ function prepareHandheldScene(){
       bounds.union(temp.copy(g.boundingBox).applyMatrix4(matrix));
     }
     bounds.expandByScalar(.06);
-    batch.push({mesh:o,bounds,version:o.instanceMatrix.version,size:o.count});
+    batch.push({mesh:o,bounds,transform:o.matrixWorld.clone(),geometry:g,version:o.instanceMatrix.version,size:o.count});
   });
   buffers.clear();seen.clear();stats.instanceGroups=batch.length;
   const skipped=[],pv=new THREE.Matrix4(),frustum=new THREE.Frustum();
@@ -56,7 +56,8 @@ function prepareHandheldScene(){
       frustum.setFromProjectionMatrix(pv);
       for(const item of batch){
         const b=item.mesh;
-        if(b.layers.mask!==1||!b.visible||item.version!==b.instanceMatrix.version||item.size!==b.count)continue;
+        if(b.layers.mask!==1||!b.visible||item.version!==b.instanceMatrix.version||item.size!==b.count||
+           item.geometry!==b.geometry||!item.transform.equals(b.matrixWorld))continue;
         if(!frustum.intersectsBox(item.bounds)){skipped.push(b);b.layers.disable(0);}
       }
     }

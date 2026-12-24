@@ -60,6 +60,7 @@
   "walking/controls.js",
   "ui/views.js",
   "ui/photo-poses.js",
+  "ui/plan-tools.js",
   "ui/site-review.js",
   "core/optimization.js",
   "core/handheld.js",

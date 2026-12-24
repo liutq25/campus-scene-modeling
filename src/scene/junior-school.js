@@ -4,7 +4,7 @@ const JUNIOR_SCHOOL={base:2.6,floorH:3.6,floors:6,x0:-38,x1:62,backZ:-139,wallZ:
   stair:{x0:-30.72,x1:-23.85,z:-110,width:3.6,steps:18}};
 
 function juniorConcreteTexture(width,depth,seed=2719) {
-  return makeTex(1024,1024,(g,w,h)=>{
+  return makeRecipe(1024,1024,(g,w,h)=>{
     let state=seed;const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
     const image=g.createImageData(w,h);
     for(let i=0;i<w*h;i++){const value=(rand()-.5)*18;image.data[i*4]=177+value;image.data[i*4+1]=171+value;image.data[i*4+2]=153+value;image.data[i*4+3]=255;}
@@ -45,7 +45,7 @@ function juniorConcreteTexture(width,depth,seed=2719) {
 }
 
 function juniorWindowTexture(rows,cols,upper=false,shadedGallery=false) {
-  return makeTex(1024,1024,(g,w,h)=>{
+  return makeRecipe(1024,1024,(g,w,h)=>{
     g.fillStyle=shadedGallery?'#b9bdb6':'#e6e9e3';g.fillRect(0,0,w,h);
     for(let row=0;row<rows;row++){
       const fh=h/rows,fy=row*fh;

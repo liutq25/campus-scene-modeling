@@ -248,7 +248,7 @@ body.phone:not(.walking):not(.film-split) #quick{display:grid}
 body.phone #quick button{grid-column:auto;margin:0;padding:0;min-width:0;min-height:43px;line-height:1.2;font-size:14px;border-radius:11px}
 body.phone #quick #viewGate{font-size:0}
 body.phone #quick #viewGate::after{content:'校门';font-size:14px}
-body.phone #quick #moreViews{grid-column:auto;border-left:1px solid #ffffff22;font-weight:550}
+body.phone #quick #moreViews{grid-column:auto;border-left:1px solid #ffffff22;font-weight:600;transition:none}
 body.phone #quick #moreViews[aria-expanded=true],body.phone #quick button.selected{color:#102c31;background:#bceacf}
 body.phone #quick button:not(.selected):not([aria-expanded=true]):hover{background:transparent}
 body.phone #quick .sep,body.phone.film-split :is(#quick,#views,#title,#walkDock){display:none}
@@ -300,3 +300,8 @@ body.phone #closePlan{height:44px;width:44px}
  body.touch-walk #walkTools{gap:8px}
 }
 @media(prefers-reduced-motion:reduce){body.touch-walk #walkStatus{transition:none}}
+
+#campusNotice{position:fixed;z-index:130;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#172f30;color:#fff;border:1px solid #ffffff2e;border-radius:14px;padding:12px 17px;font-size:14px;width:max-content;max-width:80vw}
+@media(orientation:landscape) and (max-height:540px){
+  body.phone.views-open #walkDock{display:none}
+}

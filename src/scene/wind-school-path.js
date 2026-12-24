@@ -109,7 +109,7 @@ const windSchoolWalk=(()=>{
   deck('低廊连续缓坡',breakX,exit,W,z,cover).userData.grade=slope;
   const length=door-exit;
   // 视轴内看得见浅灰方砖和两条收边，按净宽估计横向分格。坡面只有一个碰撞层。
-  const fleck=makeTex(448,4096,(c,w,h)=>{
+  const fleck=makeRecipe(448,4096,(c,w,h)=>{
     c.fillStyle='#c8bfb2';c.fillRect(0,0,w,h);
     const inset=w*.047;
     for(const u of [0,w-inset]){c.fillStyle='#ae9077';c.fillRect(u,0,inset,h);}

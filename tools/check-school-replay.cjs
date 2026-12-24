@@ -34,7 +34,10 @@ function confirmSource(a,app,entry) {
   assert.equal(a.app,app); assert.equal(a.entry,entry); assert.deepEqual(a.warnings,[]);
   assert.equal(a.active.sha256,app); assert.equal(a.active.models,0);
   assert.equal(a.active.rev,app.slice(0,16));
-  assert.deepEqual(a.active.loaded.filter(s=>s.includes('campus.js')),['dist/campus.js?rev='+app.slice(0,16)]);
+  if(a.active.parts){
+    assert.deepEqual(a.active.loaded.filter(s=>s.startsWith('dist/parts/')).map(s=>s.split('?')[0]),a.active.parts);
+    assert(a.active.parts.includes('dist/parts/engine.js')&&a.active.parts.includes('dist/parts/draw.js'));
+  }else assert.deepEqual(a.active.loaded.filter(s=>s.includes('campus.js')),['dist/campus.js?rev='+app.slice(0,16)]);
 }
 function check(root, campus, west, walk, manifest) {
   const app = hash(path.join(root,'dist/campus.js'));

@@ -1,5 +1,5 @@
 /* ---------- 静态碰撞世界：网格三角形 + XZ 空间索引 ---------- */
-function createWalkingWorld(local=campusTouchDevice) {
+function createWalkingWorld(local=campusRenderCache) {
   scene.updateMatrixWorld(true);
   const cellSize=6,cells=new Map(),triangles=[];
   const v=new THREE.Vector3(),im=new THREE.Matrix4(),bounds=new THREE.Box3();

@@ -18,10 +18,10 @@ async function loadPage(browser,folder,url,fn){
   await page.addInitScript(()=>{let seed=341219;Math.random=()=>{seed=(Math.imul(48271,seed)+1)>>>0;return seed/4294967296;};});
   if(url)assert(/^http:\/\/(?:127\.0\.0\.1|localhost):[0-9]{2,5}\//.test(url),'仅验证当前本机的校园入口');
   const scripts=[];
-  page.on('response',r=>{if(new URL(r.url()).pathname.endsWith('/dist/campus.js'))scripts.push(r)});
+  page.on('response',r=>{if(/\/dist\/(?:campus|parts\/[a-z-]+)\.js$/.test(new URL(r.url()).pathname))scripts.push(r)});
   await page.goto(url||pathToFileURL(path.join(folder,entry)).href+'?perf=high');
   await guard(page);
-  await page.waitForFunction(()=>typeof firstPerson!=='undefined'&&firstPerson.starts&&(!document.getElementById('campusLoading')||document.getElementById('campusLoading').hidden)&&
+  await page.waitForFunction(()=>typeof firstPerson!=='undefined'&&firstPerson?.starts&&(!document.getElementById('campusLoading')||document.getElementById('campusLoading').hidden)&&
     (typeof campusFilmTextures==='undefined'||campusFilmTextures.every(t=>t.userData.decoded)));
   await page.evaluate(async()=>{await document.fonts.ready;});
   const active=await page.evaluate(()=>({
@@ -32,11 +32,34 @@ async function loadPage(browser,folder,url,fn){
   const expected=digest(path.join(folder,'dist/campus.js'));
   if(active.rev){
     assert.equal(active.rev,expected.slice(0,16));
-    assert.deepEqual(active.loaded.filter(s=>s.includes('campus.js')),['dist/campus.js?rev='+active.rev]);
     assert.equal(active.models,0);
-    assert.equal(scripts.length,1,'脚本请求次数异常');
-    const response=await scripts[0].body();
-    active.sha256=createHash('sha256').update(response).digest('hex');
+    if(active.loaded.some(x=>x.startsWith('dist/parts/'))){
+      // 核对浏览器实际取到的字节，按编译顺序复原合并脚本。未点开的工具只读磁盘。
+      const catalog=read(path.join(folder,'dist/parts/manifest.json'));
+      assert.equal(catalog.app,expected);
+      const seen=new Set(),parts=new Map(catalog.files.map(f=>[f.file,f]));
+      const sources=new Map();
+      for(const r of scripts){
+        const u=new URL(r.url()),name=u.pathname.slice(u.pathname.lastIndexOf('/dist/')+1),rec=parts.get(name);
+        assert(rec&&!seen.has(name),name);seen.add(name);
+        assert.equal(u.searchParams.get('rev'),rec.sha256.slice(0,16));
+        const b=await r.body();assert.equal(createHash('sha256').update(b).digest('hex'),rec.sha256);
+        sources.set(name,b.toString('utf8'));
+      }
+      const startup=catalog.files.filter(f=>!f.defer);
+      assert.deepEqual([...seen].filter(k=>!parts.get(k).defer),startup.map(f=>f.file));
+      active.parts=[...seen];
+      const source=catalog.files.map(f=>{
+        const b=sources.get(f.file)||fs.readFileSync(path.join(folder,f.file),'utf8');
+        assert(b.startsWith(f.prefix));assert.equal(createHash('sha256').update(b).digest('hex'),f.sha256);
+        return b.slice(f.prefix.length);
+      }).join('')+'//# sourceMappingURL=campus.js.map\n';
+      active.sha256=createHash('sha256').update(source).digest('hex');
+    }else{
+      assert.deepEqual(active.loaded.filter(s=>s.includes('campus.js')),['dist/campus.js?rev='+active.rev]);
+      assert.equal(scripts.length,1,'脚本请求次数异常');
+      active.sha256=createHash('sha256').update(await scripts[0].body()).digest('hex');
+    }
     assert.equal(active.sha256,expected,'页面与磁盘不一致');
     active.cache=scripts[0].headers()['cache-control']||null;
   }
