@@ -2,7 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const { createCanvas } = require('C:/Users/liutq/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/@napi-rs/canvas');
+const { createCanvas } = require('../tools/review-dependencies.cjs').reviewModule('@napi-rs/canvas');
 const input = process.argv[2];
 const out = process.argv[3];
 fs.mkdirSync(out, { recursive: true });
@@ -28,7 +28,7 @@ const sandbox = {
   location: { hash: '#s' }, requestAnimationFrame() {},
   document: Object.assign(eventTarget('document'), {body:element('body'), createElement: tag => tag === 'canvas' ? createCanvas(1, 1) : element(tag), getElementById: element })
 };
-let seed = 341219;
+let seed = Number(process.env.CAMPUS_REVIEW_SEED||341219)>>>0;
 sandbox.Math.random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
 const ctx = vm.createContext(sandbox);
 const stub = `const OriginalRaycaster=THREE.Raycaster;
@@ -45,7 +45,8 @@ for (const [i, script] of scripts.entries()) {
 const objects = vm.runInContext('({ THREE, scene, camera, view })', ctx);
 const { THREE, scene } = objects;
 scene.updateMatrixWorld(true);
-const textures = new Map(), materials = new Map(), meshes = [], bounds = [];
+const textures = new Map(), materials = new Map(), bounds = [];
+let regionMeshes=0;
 function materialIndex(mat) {
   if (materials.has(mat)) return materials.get(mat).id;
   const id = materials.size;
@@ -69,6 +70,12 @@ const region = process.argv[4] === 'campus'
   : process.argv[4] === 'wide'
   ? new THREE.Box3(new THREE.Vector3(-135, -1, -180), new THREE.Vector3(335, 120, 190))
   : new THREE.Box3(new THREE.Vector3(-25, -1, -64), new THREE.Vector3(145, 70, 110));
+// 作为测试辅助模块载入时，碰撞与射线检查直接用场景，不重复转存所有纹理。
+if(require.main===module && process.argv[4]!=='checks'){
+// 展开的植被实例可能超过 V8 单字符串长度限制，逐个网格写出。
+const fd=fs.openSync(path.join(out,'scene.json'),'w');
+try{
+fs.writeSync(fd,'{"meshes":[');
 scene.traverse(o => {
   if (!o.isMesh || !o.visible || o.userData.renderBatch || o.material.isShaderMaterial || o.material.isSpriteMaterial) return;
   const count = o.isInstancedMesh ? o.count : 1;
@@ -80,7 +87,7 @@ scene.traverse(o => {
     if (!region.intersectsBox(box)) continue;
     const part = o.userData.parts ? o.userData.parts[k] : null;
     const name = part ? part.name : o.name;
-    const data = part || o.userData;
+    const {foliageCollisionGeometry,...data}=part||o.userData;
     if (name) bounds.push({ name, min: box.min.toArray(), max: box.max.toArray(), data });
     const p = o.geometry.attributes.position;
     if (!p) continue;
@@ -94,11 +101,14 @@ scene.traverse(o => {
     const color = o.isInstancedMesh && o.instanceColor ? new THREE.Color().fromArray(o.instanceColor.array, k * 3).toArray() : [1,1,1];
     const vertexColors = o.geometry.attributes.color && mats[0].vertexColors
       ? Array.from(o.geometry.attributes.color.array) : null;
-    meshes.push({ name, vertices, uvs, vertexColors, index, groups: groups.map(g => ({ start: g.start, count: g.count, material: materialIndex(mats[g.materialIndex]) })), color });
+    if(regionMeshes++)fs.writeSync(fd,',');
+    fs.writeSync(fd,JSON.stringify({name,vertices,uvs,vertexColors,index,groups:groups.map(g=>({start:g.start,count:g.count,material:materialIndex(mats[g.materialIndex])})),color}));
   }
 });
-fs.writeFileSync(path.join(out, 'scene.json'), JSON.stringify({ meshes, materials: [...materials.values()], bounds }));
+fs.writeSync(fd,'],"materials":'+JSON.stringify([...materials.values()])+',"bounds":'+JSON.stringify(bounds)+',"seniorInverse":'+JSON.stringify(scene.getObjectByName('高三楼航拍细化').matrixWorld.clone().invert().toArray())+'}');
+}finally{fs.closeSync(fd);}
 fs.writeFileSync(path.join(out, 'bounds.json'), JSON.stringify(bounds, null, 2));
+}
 let drawObjects = 0, vertices = 0, invalid = 0;
 scene.traverse(o => {
   if (!o.isMesh && !o.isLine && !o.isSprite) return;
@@ -110,18 +120,33 @@ scene.traverse(o => {
   }
 });
 const result = { syntax: 'ok', execution: 'ok', sceneChildren: scene.children.length, drawObjects, vertices, invalid,
-  regionMeshes: meshes.length, textures: textures.size, namedParts: bounds.length };
+  regionMeshes, textures: textures.size, namedParts: bounds.length };
 fs.writeFileSync(path.join(out, 'inspection.json'), JSON.stringify(result, null, 2));
 console.log(JSON.stringify(result));
 const hillsideChecks = vm.runInContext(`typeof EAST_SCHOOL === 'undefined' ? null : (() => {
   const B = EAST_SCHOOL;
   let minBuildingClearance = Infinity, minStageClearance = Infinity;
-  for (let i = 0; i <= 180; i++) {
-    const a = -Math.PI / 2 + Math.PI * i / 180;
-    const z = B.centerZ + B.outerRZ * Math.sin(a), x = B.joinX + B.outerRX * Math.cos(a);
-    minBuildingClearance = Math.min(minBuildingClearance, forestEdgeX(z) - x);
-  }
-  for (let z = -18.5; z <= 18.5; z += 0.5) minStageClearance = Math.min(minStageClearance, forestEdgeX(z) - 66.7);
+  // 变形后的楼翼与看台均使用实际边缘。旧半椭圆假想教室范围在高二改为折线后已失效。
+  const edgeClearance=root=>{
+    let gap=Infinity,where;
+    const point=new THREE.Vector3(),part=new THREE.Matrix4(),m=new THREE.Matrix4();
+    root.traverse(o=>{
+      if(!o.isMesh||o.userData.renderBatch)return;
+      const attr=o.geometry.attributes.position;
+      for(let k=0;k<(o.isInstancedMesh?o.count:1);k++){
+        m.copy(o.matrixWorld);if(o.isInstancedMesh){o.getMatrixAt(k,part);m.multiply(part);}
+        for(let i=0;i<attr.count;i++){
+          point.fromBufferAttribute(attr,i).applyMatrix4(m);
+          const g=forestEdgeX(point.z)-point.x;
+          if(g<gap){gap=g;where=[o.userData.parts?.[k].name||o.name,...point.toArray()];}
+        }
+      }
+    });
+    if(!Number.isFinite(gap)||gap<=0)throw Error('林坡与校舍净距异常 '+JSON.stringify({gap,where}));
+    return gap;
+  };
+  minBuildingClearance=edgeClearance(eastSite);
+  minStageClearance=edgeClearance(standSite);
   const tower = scene.getObjectByName('山脊高压输电塔');
   return { floors: B.floors, courtyardOpening: 'west', minBuildingClearance, minStageClearance,
     corridorMatchesStand: Math.abs(B.floorH + 0.02 - EAST_STAND.height) < 1e-9,
@@ -134,8 +159,7 @@ if (hillsideChecks) {
   console.log(JSON.stringify(hillsideChecks));
 }
 const neChecks = vm.runInContext(`typeof CAMPUS_LINK === 'undefined' ? null : (() => {
-  const end = CAMPUS_LINK.end.clone().sub(new THREE.Vector3(SENIOR_SCHOOL.x, 0, SENIOR_SCHOOL.z))
-    .applyAxisAngle(new THREE.Vector3(0, 1, 0), -SENIOR_SCHOOL.angle);
+  const end = CAMPUS_LINK.end;
   let invalidTransforms = 0, invalidInstanceCounts = 0;
   scene.traverse(o => {
     if (o.isInstancedMesh) {
@@ -146,24 +170,23 @@ const neChecks = vm.runInContext(`typeof CAMPUS_LINK === 'undefined' ? null : ((
   });
   return { linkLevel: CAMPUS_LINK.level,
     startMatchesMezzanine: Math.abs(CAMPUS_LINK.start.y - WF.mezzanineY) < 1e-8,
-    endMatchesAtriumDoor: Math.abs(end.x + 47) < 1e-8 && Math.abs(end.z + 23.5) < 1e-8,
-    endMatchesAtriumFloor: Math.abs(end.y - WF.mezzanineY) < 1e-8,
+    endMatchesAtriumStair: Math.abs(end.x+51)<1e-8 && Math.abs(end.z-(WF.z1+2+WF.gateSteps.upper*WF.gateSteps.going+WF.gateSteps.landing))<1e-8,
+    endMatchesTopLanding: Math.abs(end.y - WF.mezzanineY) < 1e-8,
     linkFitsEntrance: CAMPUS_LINK.width < 4,
     hallwayClearHeight: 7.4 - WF.mezzanineY,
     seniorFloors: SENIOR_SCHOOL.floors, rooftopHeight: WF.h + 0.52,
     invalidTransforms, invalidInstanceCounts };
 })()`, ctx);
 if (neChecks) {
-  if (!neChecks.startMatchesMezzanine || !neChecks.endMatchesAtriumDoor || !neChecks.endMatchesAtriumFloor ||
+  if (!neChecks.startMatchesMezzanine || !neChecks.endMatchesAtriumStair || !neChecks.endMatchesTopLanding ||
       !neChecks.linkFitsEntrance || neChecks.hallwayClearHeight < 2.1 || neChecks.invalidTransforms || neChecks.invalidInstanceCounts)
     throw new Error('Northeast reconstruction validation failed');
   fs.writeFileSync(path.join(out, 'northeast-checks.json'), JSON.stringify(neChecks, null, 2));
   console.log(JSON.stringify(neChecks));
 }
 const forecourtChecks = vm.runInContext(`typeof EAST_SENIOR_LINK === 'undefined' ? null : (() => {
-  const C = EAST_SENIOR_LINK, start = C.points[0], end = C.points[C.points.length - 1].clone()
-    .sub(new THREE.Vector3(SENIOR_SCHOOL.x, 0, SENIOR_SCHOOL.z))
-    .applyAxisAngle(new THREE.Vector3(0, 1, 0), -SENIOR_SCHOOL.angle);
+  const C = EAST_SENIOR_LINK, start = C.points[0].clone().applyMatrix4(eastSite.matrix.clone().invert()), end = C.points[C.points.length - 1].clone()
+    .applyMatrix4(seniorPlacement.clone().invert());
   const localParts = [];
   scene.getObjectByName('高三楼航拍细化').traverse(o => {
     if (!o.isInstancedMesh || !o.userData.parts) return;
@@ -180,7 +203,7 @@ const forecourtChecks = vm.runInContext(`typeof EAST_SENIOR_LINK === 'undefined'
   let landing = localParts.find(p => p.name === '高三楼入口低平台'), last = steps[steps.length - 1];
   if (typeof SENIOR_ENTRY !== 'undefined') {
     const E=SENIOR_ENTRY;
-    scene.getObjectByName('高三楼十四级弧形入口台阶').traverse(o=>{
+    scene.getObjectByName('高三楼弧形入口台阶').traverse(o=>{
       if(o.userData.stair)steps.push({max:[0,o.userData.stair.topY,0]});
     });
     landing={min:[0,0,0],max:[0,E.landingY,0]}; last=steps[steps.length-1];
@@ -188,7 +211,7 @@ const forecourtChecks = vm.runInContext(`typeof EAST_SENIOR_LINK === 'undefined'
   setView(20, 2.4, -26, 52, 13, 75);
   const groundViewLooksUp = camera.position.y < view.target.y && camera.position.y >= 1.25;
   view.phi = 1.82; view.radius = 460; applyCamera();
-  return { eastEndTouchesExistingWing: start.x >= EAST_SCHOOL.west && start.x <= EAST_SCHOOL.joinX && Math.abs(start.z - 86.8) < 1e-6,
+  return { eastEndTouchesExistingWing: start.x >= EAST_SCHOOL.west && start.x <= EAST_SCHOOL.joinX && Math.abs(start.z - eastLocalCourtPoint(73.5,86.8)[1]) < 1e-6,
     seniorEndTouchesMainWing: Math.abs(end.x - 54) < 1e-6 && Math.abs(end.z) <= 9,
     corridorLevelsMatch: Math.abs(C.firstFloor - EAST_SCHOOL.courtyardY) < 1e-8,
     entranceStepsMeetLanding: Math.abs(last.max[2] - landing.min[2]) < 1e-5 && Math.abs(last.max[1] - landing.max[1]) < 1e-5,
@@ -219,18 +242,31 @@ const lakeChecks = vm.runInContext(`(() => {
 
   const ray = new THREE.Raycaster(), down = new THREE.Vector3(0,-1,0);
   let waterSamples=0, coveredWaterSamples=0;
-  for (let x=79; x<111; x+=2) for (let z=50; z<71; z+=2) {
+  for (let x=79; x<111; x+=2) for (let z=46; z<71; z+=2) {
     if (!inside(x,z)) continue;
-    ray.set(new THREE.Vector3(x,30,z),down);
+    ray.set(eastWorldPoint(x,30,z),down);
     const hits = ray.intersectObjects([bank,shore,water],false);
     waterSamples++;
     if (!hits.length || hits[0].object !== water) coveredWaterSamples++;
   }
-  ray.set(new THREE.Vector3(90,30,47),down);
-  const bankHit = ray.intersectObjects([bank,shore],false)[0];
+  // 照片 22/23 的窗下窄基脚从 Z=45.2 延至 45.76。旧单点 Z=47 现在在水面上。
+  // 沿两岸逐段查，分别命中窗下基座、南岸步道和中间的水体。
+  let bankSamples=0,bankMisses=0;
+  for(let u=78.5;u<=96.5;u+=1){
+    for(const [v,onWater] of [[45.48,false],[47,true],[72.70,false]]){
+      const [x,z]=eastCourtPlanPoint(u,v);
+      ray.set(new THREE.Vector3(x,30,z),down);
+      const hit=ray.intersectObjects([bank,shore,water],false)[0];
+      bankSamples++;
+      if(!hit||(hit.object===water)!==onWater||Math.abs(hit.point.y-(onWater?lake.waterY:lake.shoreY))>.03){
+        bankMisses++;
+        console.error('岸线采样不符',u,v,x,z,onWater,hit?.object.name,hit?.point.y);
+      }
+    }
+  }
   return { waterSamples, coveredWaterSamples, shoreAboveWater: lake.shoreY>lake.waterY,
     waterAboveBasin: lake.waterY>lake.basinY, waterLevel:lake.waterY, shoreLevel:lake.shoreY,
-    shoreContinuous: !!bankHit && Math.abs(bankHit.point.y-lake.shoreY)<0.03,
+    shoreContinuous: bankMisses===0, bankSamples, bankMisses,
     oldSolidCourtyardRemoved: !scene.getObjectByName('内院抬高基座'),
     mainTrackRadius: TRACK.RO, lakeWithinWings: points.every(([x,z])=>x>74.5&&z>45.2&&z<74.8) };
 })()`,ctx);
@@ -267,6 +303,8 @@ const solidChecks = vm.runInContext(`(() => {
   return { boundaryEdges,inconsistentEdges,signedTerrainVolume:volume, terrainBaseY:terrain.userData.solid.baseY,
     singleInteriorLevel:interior.userData.layout.indoorLevels===1,
     interiorClearHeight:overhead?overhead.point.y-0.06:0,
+    ceilingY:WIND_GRID.top,mainSlabY:WF.h,
+    edgeRails:landingParts.filter(p=>p.name==='南端平台北缘连续栏杆').length,
     stairCount:landingParts.filter(p=>p.name==='南端局部平台实体踏步').length,
     localLandingArea:interior.userData.layout.localLandingSize.reduce((a,b)=>a*b),
     mainInteriorArea:(WF.x1-WF.x0)*(WF.z1-WF.z0),
@@ -276,12 +314,13 @@ if (solidChecks) {
   fs.writeFileSync(path.join(out,'single-solid-checks.json'),JSON.stringify(solidChecks,null,2));
   console.log(JSON.stringify(solidChecks));
   if(solidChecks.boundaryEdges||solidChecks.inconsistentEdges||solidChecks.signedTerrainVolume<=0||
-    !solidChecks.singleInteriorLevel||solidChecks.interiorClearHeight<8||solidChecks.stairCount!==26)
+    !solidChecks.singleInteriorLevel||Math.abs(solidChecks.interiorClearHeight-(6.80-.06))>.002||
+    solidChecks.ceilingY!==6.80||solidChecks.mainSlabY!==8.5||solidChecks.stairCount!==0||solidChecks.edgeRails!==2)
     throw new Error('Solid terrain topology or single-story interior validation failed');
 }
 const entryAndRowsChecks = vm.runInContext(`typeof SENIOR_ENTRY==='undefined'?null:(()=>{
   const E=SENIOR_ENTRY,R=SENIOR_REAR_LAYOUT,S=SENIOR_SCHOOL;
-  const group=scene.getObjectByName('高三楼十四级弧形入口台阶'),treads=[];
+  const group=scene.getObjectByName('高三楼弧形入口台阶'),treads=[];
   group.traverse(o=>{if(o.userData.stair)treads.push(o);});
   const ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
   let exposedTreads=0,maxTreadHeightError=0;
@@ -300,9 +339,9 @@ const entryAndRowsChecks = vm.runInContext(`typeof SENIOR_ENTRY==='undefined'?nu
     const hit=ray.intersectObject(group,true)[0];canopySupportCount++;
     maxCanopySupportGap=Math.max(maxCanopySupportGap,hit?Math.abs(o.position.y-p.height/2-hit.point.y):100);
   });
-  const middle=scene.getObjectByName('高三后排同高度七层中间楼');middle.geometry.computeBoundingBox();
+  const middle=scene.getObjectByName('高三同高度中间楼');middle.geometry.computeBoundingBox();
   const middleHeight=middle.geometry.boundingBox.clone().applyMatrix4(middle.matrixWorld).max.y;
-  const front=scene.getObjectByName('高三楼七层主体');front.geometry.computeBoundingBox();
+  const front=scene.getObjectByName('高三楼前排主体');front.geometry.computeBoundingBox();
   const frontHeight=front.geometry.boundingBox.clone().applyMatrix4(front.matrixWorld).max.y;
   const firstGap=R.middleZ-R.middleDepth/2-1.0;
   const secondGap=R.rearZ-R.rearDepth/2-(R.middleZ+R.middleDepth/2);
@@ -314,7 +353,7 @@ const entryAndRowsChecks = vm.runInContext(`typeof SENIOR_ENTRY==='undefined'?nu
 if(entryAndRowsChecks){
   fs.writeFileSync(path.join(out,'entry-and-rows-checks.json'),JSON.stringify(entryAndRowsChecks,null,2));
   console.log(JSON.stringify(entryAndRowsChecks));
-  if(entryAndRowsChecks.treadCount!==14||entryAndRowsChecks.exposedTreads!==14||entryAndRowsChecks.maxTreadHeightError>1e-5||
+  if(entryAndRowsChecks.treadCount!==11||entryAndRowsChecks.exposedTreads!==11||entryAndRowsChecks.maxTreadHeightError>1e-5||
     entryAndRowsChecks.canopySupportCount!==2||entryAndRowsChecks.maxCanopySupportGap>1e-5||
     !entryAndRowsChecks.equalHeight||entryAndRowsChecks.firstGap<=0||!entryAndRowsChecks.highestBehindMiddle)
     throw new Error('Curved entry or three-row building layout validation failed');
@@ -350,38 +389,59 @@ if(ginkgoChecks){
   fs.writeFileSync(path.join(out,'ginkgo-checks.json'),JSON.stringify(ginkgoChecks,null,2));console.log(JSON.stringify(ginkgoChecks));
   if(ginkgoChecks.centralObstructions||!ginkgoChecks.removedOldCrossBuildings||ginkgoChecks.ginkgoTrees!==12||
     !ginkgoChecks.ginkgoWithinPlantingBeds||ginkgoChecks.exteriorGallerySlabs!==14||ginkgoChecks.minGalleryClearance<2.75||
-    ginkgoChecks.endStairTreads!==(vm.runInContext("!!scene.getObjectByName('高三楼东端连接楼梯间')",ctx)?264:132))
+    ginkgoChecks.endStairTreads!==132)
     throw new Error('Ginkgo courtyard openness or gallery geometry validation failed');
 }
 const courtyardEndChecks=vm.runInContext(`(()=>{
   const east=scene.getObjectByName('高三楼东端连接楼梯间');if(!east)return null;
-  const west=scene.getObjectByName('高三楼西端连接楼梯间'),C=SENIOR_COURTYARD;
+  if(scene.getObjectByName('高三楼西端连接楼梯间'))throw Error('临街已移除的梯间不应复现');
+  const west=scene.getObjectByName('高三中央连廊西侧主楼梯间'),C=SENIOR_COURTYARD;
+  if(!west)throw Error('正门连廊旁应保留主梯');
   const courtY=C.groundY||2.035;
   const courtFloorY=f=>f===0?courtY:5.05+(f-1)*C.floorH;
   const ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
+  const surfaces=[];scene.traverse(o=>{if(o.isMesh&&!o.userData.renderBatch&&!o.material.isShaderMaterial)surfaces.push(o);});
   let samples=0,missingFloorSamples=0,maxFloorError=0;
   for(const side of [-1,1])for(let f=0;f<C.floors;f++){
     const group=side<0?west:east,parts=[];
     group.traverse(o=>{if(o.userData.parts)parts.push(...o.userData.parts);});
     const floor=courtFloorY(f);
-    for(const z of [-1.0,2.5,6.5,10.35,14.5,18.5,22.0]){
-      ray.set(seniorWorldPoint(side*50.8,floor+0.4,z),down);
-      const hit=ray.intersectObject(group,true)[0];samples++;
-      if(!hit||Math.abs(hit.point.y-floor)>1e-5)missingFloorSamples++;
-      if(hit)maxFloorError=Math.max(maxFloorError,Math.abs(hit.point.y-floor));
+    const axis=seniorEndAxis.east;
+    // #135 后西端是分层天台。穿院臂在东侧，另一个梯间位于中轴主廊。
+    const samplesXZ=side>0?[-1,2.5,6.5,8.2,axis,14.45,16,18.5,22].map(z=>
+      [Math.abs(z-axis)<2.34?42.15:37.8,z]):
+      [8.45,8.82,9.1,9.6,10.2,11,11.5,12,12.3].map(z=>[-19.73,z]);
+    for(const [x,z] of samplesXZ){
+      ray.set(seniorWorldPoint(x,floor+0.4,z),down);
+      // 柱廊两端的外廊板和首层地面属于相邻组，按整堂实际实体检查。
+      const layers=ray.intersectObjects(surfaces,false);
+      // 中轴梯口首层直接落在铺装完成面。其余点核对下方的结构板，不把屋顶面层当作平台。
+      const y=side<0&&f===0?2.037:floor;
+      const hit=layers.find(q=>Math.abs(q.point.y-y)<1e-5);
+      samples++;
+      if(!hit||Math.abs(hit.point.y-y)>1e-5)missingFloorSamples++;
+      if(hit)maxFloorError=Math.max(maxFloorError,Math.abs(hit.point.y-y));
     }
   }
   const allParts=[];scene.traverse(o=>{if(o.userData.parts)allParts.push(...o.userData.parts);});
   const curvePanels=[];east.traverse(o=>{if(o.name==='东端楼梯弧形红砖栏板')curvePanels.push(o);});
+  for(const side of [-1,1])for(let f=0;f<C.floors-1;f++){
+    const mid=(courtFloorY(f)+courtFloorY(f+1))/2;
+    ray.set(seniorWorldPoint(side<0?-24.75:35.7,mid+.33,side<0?10.28:seniorEndAxis.east),down);
+    const hit=ray.intersectObject(side<0?west:east,true)[0];samples++;
+    if(!hit||Math.abs(hit.point.y-mid)>1e-5)missingFloorSamples++;
+    if(hit)maxFloorError=Math.max(maxFloorError,Math.abs(hit.point.y-mid));
+  }
   return {connectedEnds:2,floorsPerEnd:C.floors,connectionSamples:samples,missingFloorSamples,maxFloorError,
     eastCurvedBrickParapets:curvePanels.length,
+    centerTreads:allParts.filter(p=>p.name==='中央连廊西侧梯踏步').length,
     eastStairTreads:allParts.filter(p=>p.name==='内院东端下半跑实体踏步'||p.name==='内院东端上半跑实体踏步').length,
     oldDeadEndBarriersRemoved:!allParts.some(p=>p.name==='内廊端头收口栏板'),
     openCentralCourtyard:scene.getObjectByName('高三楼露天银杏内院').userData.layout.openToSky};
 })()`,ctx);
 if(courtyardEndChecks){
   fs.writeFileSync(path.join(out,'courtyard-end-checks.json'),JSON.stringify(courtyardEndChecks,null,2));console.log(JSON.stringify(courtyardEndChecks));
-  if(courtyardEndChecks.missingFloorSamples||courtyardEndChecks.eastCurvedBrickParapets!==7||courtyardEndChecks.eastStairTreads!==132||
+  if(courtyardEndChecks.missingFloorSamples||courtyardEndChecks.eastCurvedBrickParapets!==6||courtyardEndChecks.eastStairTreads!==132||courtyardEndChecks.centerTreads!==120||
     !courtyardEndChecks.oldDeadEndBarriersRemoved||!courtyardEndChecks.openCentralCourtyard)
     throw new Error('Courtyard end connections or floor continuity validation failed');
 }
@@ -391,7 +451,7 @@ const screenStatueChecks=vm.runInContext(`typeof SENIOR_FORECOURT_FEATURES==='un
   const normal=new THREE.Vector3(0,0,1).transformDirection(display.matrixWorld);
   const west=new THREE.Vector3(-1,0,0);
   const tangent=new THREE.Vector3(1,0,0).transformDirection(display.matrixWorld);
-  const main=scene.getObjectByName('高三楼七层主体');
+  const main=scene.getObjectByName('高三楼前排主体');
   function worldBounds(root){
     const result=new THREE.Box3();root.traverse(o=>{
       if(!o.isMesh)return;o.geometry.computeBoundingBox();
@@ -406,7 +466,7 @@ const screenStatueChecks=vm.runInContext(`typeof SENIOR_FORECOURT_FEATURES==='un
   const statue=scene.getObjectByName('高三楼前孔子石像');
   const statueNormal=new THREE.Vector3(0,0,-1).transformDirection(statue.matrixWorld);
   const statueSize=statueBox.getSize(new THREE.Vector3());
-  const stepsBox=worldBounds(scene.getObjectByName('高三楼十四级弧形入口台阶'));
+  const stepsBox=worldBounds(scene.getObjectByName('高三楼弧形入口台阶'));
   const ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
   let apronSamples=0,apronCoveredByGrass=0;
   const ground=scene.getObjectByName('高三楼前棋盘广场与树池');
