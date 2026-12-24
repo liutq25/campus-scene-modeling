@@ -6,7 +6,10 @@ const {reviewModule,chromePath}=require(path.join(root,'tools/review-dependencie
 const {guard}=require(path.join(root,'tools/walk-senior-main.cjs'));
 const hash=x=>crypto.createHash('sha256').update(fs.readFileSync(x)).digest('hex');
 assert.equal(hash(path.join(root,'tools/review-dependencies.cjs')),'b12ec15325fbd11bcde1dd6c1084d270438d65cd85840e72727cd59ca67b7c1b');
-const launch=()=>reviewModule('playwright').chromium.launch({headless:true,executablePath:chromePath(),args:['--enable-unsafe-swiftshader','--enable-precise-memory-info']});
+const software=process.env.CAMPUS_TEST_SOFTWARE==='1';
+if(software)assert.equal(process.argv[3],'fidelity','软件渲染只用于独立像素复核');
+const launch=()=>reviewModule('playwright').chromium.launch({headless:true,executablePath:chromePath(),
+ args:['--enable-unsafe-swiftshader','--enable-precise-memory-info',...(software?['--use-angle=swiftshader']:[])]});
 const save=(p,v)=>{fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,JSON.stringify(v,null,1)+'\n')};
 const mob=(w=390,h=844,scale=3)=>({viewport:{width:w,height:h},hasTouch:true,isMobile:true,deviceScaleFactor:scale,userAgent:'Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'});
 async function inject(page){
@@ -47,9 +50,16 @@ async function deltas(page,n=10){
 const shot=(p,out,key)=>p.screenshot({path:path.join(out,key+'.jpg'),type:'jpeg',quality:91,scale:'css',timeout:80000});
 const heap=async c=>{await c.send('HeapProfiler.collectGarbage');const h=await c.send('Runtime.getHeapUsage');return h};
 const phone='手机漫游.html',app=hash(path.join(root,'dist/campus.js')),rev=app.slice(0,16);
-const modes=['whole','split','phone'];
-const urlOf=m=>pathToFileURL(path.join(root,m==='phone'?phone:file)).href+'?perf=balanced'+(m==='whole'?'&cache=full&bundle=single':'');
+// 可选的旧版离线目录只作为历史参考。当前全量模式仍是隔离模型变动的画质基准。
+const baseline=process.argv[4]&&path.resolve(process.argv[4]);
+const previous=baseline&&hash(path.join(baseline,'dist/campus.js'));
+const oldPhone=baseline&&fs.existsSync(path.join(baseline,phone));
+const modes=baseline?['whole','phone','before']:['whole','split','phone'];
+const urlOf=m=>pathToFileURL(path.join(m==='before'?baseline:root,m==='phone'||(m==='before'&&oldPhone)?phone:file)).href+'?perf=balanced'+(m==='whole'?'&cache=full&bundle=single':'');
 const digest=data=>crypto.createHash('sha256').update(data).digest('hex');
+function checkSettings(ref,b){
+ for(const k of ['surface','quality','dpr','gpu','shade','sky','antialias','camera'])assert.deepEqual(b[k],ref[k],k);
+}
 function bind(p,rec){
  p.on('console',m=>{if(m.type()==='error')rec.errors.push(m.text().slice(0,163));if(m.type()==='warning')rec.warnings.push(m.text().slice(0,135))});
  p.on('pageerror',e=>rec.errors.push(e.message));
@@ -113,23 +123,48 @@ async function assets(p){
       maps,pixels,read:maps.filter(m=>m.sha256).length,allMaps:await hashData(maps)};
  });
 }
-async function frame(p,pose){
- const {data,...stats}=await p.evaluate(pose=>{
+const poses=['home','junior-upper','junior-return','wind-route','court-corner','lake','dining-north','gallery','class-junior'];
+async function frame(p,pose,reference,repeats=0){
+ const {data,range,...stats}=await p.evaluate(({pose,reference,repeats})=>{
+   let shot=reference;
    if(pose==='home')campusHome();
-   else{
+   else if(!shot){
      const [a,b]=firstPerson.starts[pose],e=[a.x,a.y+1.62,a.z],d=Math.hypot(a.x-b.x,a.z-b.z);
      const tilt=pose==='junior-upper'?-.43:pose==='junior-return'?.11:-.12;
-     campusPose(e,[b.x,e[1]+Math.tan(tilt)*d,b.z],68);
+     shot=[e,[b.x,e[1]+Math.tan(tilt)*d,b.z],68];
    }
+   if(shot)campusPose(...shot);
    sceneOptimization.update();
    if(campusWaterReflection){campusWaterReflection.tick(.9);campusWaterReflection.update(camera,true);}
-   if(campusDisplay)campusDisplay.draw();else renderer.render(scene,camera);
-   return {pose,matrix:new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).toArray(),
-     data:renderer.domElement.toDataURL('image/png'),gl:renderer.getContext().getError(),
+   const display=typeof campusDisplay==='undefined'?null:campusDisplay;
+   const draw=()=>display?display.draw():renderer.render(scene,camera);
+   const gl=renderer.getContext();
+   let range;
+   if(repeats){
+     // 在同一任务内重复绘制，固定水面时刻。只回传每个通道的最小值和最大值。
+     const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,buf=new Uint8Array(w*h*4);
+     const lo=new Uint8Array(buf.length).fill(255),hi=new Uint8Array(buf.length);
+     for(let i=0;i<repeats;i++){
+       draw();gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,buf);
+       for(let j=0;j<buf.length;j++){
+         if(buf[j]<lo[j])lo[j]=buf[j];
+         if(buf[j]>hi[j])hi[j]=buf[j];
+       }
+     }
+     const pack=arr=>{
+       let s='';for(let i=0;i<arr.length;i+=16384)s+=String.fromCharCode(...arr.subarray(i,i+16384));
+       return btoa(s);
+     };
+     range=[pack(lo),pack(hi)];
+   }else draw();
+   return {pose,shot,matrix:new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).toArray(),
+     data:repeats?null:renderer.domElement.toDataURL('image/png'),range,gl:gl.getError(),
      calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,
-     skipped:campusDisplay?.stats.outside||0};
- },pose);
- assert.equal(stats.gl,0);const img=Buffer.from(data.split(',')[1],'base64');
+     skipped:display?.stats.outside||0};
+ },{pose,reference,repeats});
+ assert.equal(stats.gl,0);
+ if(range)return {stats,bounds:range.map(s=>Buffer.from(s,'base64'))};
+ const img=Buffer.from(data.split(',')[1],'base64');
  stats.sha256=digest(img);
  return {img,stats};
 }
@@ -140,24 +175,32 @@ async function ready(p,m){
  const status=await p.evaluate(()=>({rev:document.getElementById('campusSource').dataset.sceneRev,mode:window.campusLoadingInfo?.mode||'single',
   dpr:devicePixelRatio,quality:__campusPerfTier,gpu:__campusGpu.raw,ready:_observed.ready,
   surface:[renderer.domElement.width,renderer.domElement.height],shade:renderer.shadowMap.enabled,sky:campusWaterReflection?.resolution,
-  recipes:{...proceduralMaps},tier:campusRenderCache,draws:renderer.info.render.calls,stages:_observed.steps}));
- assert.equal(status.rev,rev);assert.equal(status.quality,'balanced');
- assert.equal(status.mode,m==='whole'?'single':m==='phone'?'embedded':'parts');return status;
+  camera:new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).toArray(),
+  antialias:renderer.getContext().getContextAttributes().antialias,
+  recipes:typeof proceduralMaps==='undefined'?null:{...proceduralMaps},tier:typeof campusRenderCache!=='undefined'&&campusRenderCache,draws:renderer.info.render.calls,stages:_observed.steps}));
+ assert.equal(status.rev,m==='before'?previous.slice(0,16):rev);assert.equal(status.quality,'balanced');
+ if(software)assert(/swiftshader/i.test(status.gpu),'未能启用软件渲染复核');
+ if(m==='before'&&!oldPhone)assert(['single','parts'].includes(status.mode));
+ else assert.equal(status.mode,m==='split'?'parts':m==='whole'?'single':'embedded');
+ return status;
 }
 async function quality(browser){
- const proof={app,version:browser.version(),runs:[],errors:[],warnings:[],complete:false};
+ const proof={app,previous,version:browser.version(),runs:[],errors:[],warnings:[],complete:false};
  const folder=path.join(dest,'fidelity'),write=()=>save(path.join(folder,'check.json'),proof);
  for(const m of modes){
    const p=await browser.newPage(mob(844,390,2));p.setDefaultTimeout(180000);bind(p,proof);
    try{
      const run={mode:m,boot:await ready(p,m),frames:[]};proof.runs.push(run);
+     checkSettings(proof.runs[0].boot,run.boot);
      const dir=path.join(folder,m);fs.mkdirSync(dir,{recursive:true});
      run.stats=await assets(p);save(path.join(dir,'maps.json'),run.stats.maps);delete run.stats.maps;
-     run.replay=await p.evaluate(()=>({...proceduralMaps}));
-     for(const pose of ['home','junior-upper','junior-return','wind-route','court-corner','lake','dining-north','gallery','class-junior']){
-       const {img,stats}=await frame(p,pose);fs.writeFileSync(path.join(dir,pose+'.png'),img);run.frames.push(stats);
+     const counters=()=>p.evaluate(()=>typeof proceduralMaps==='undefined'?null:{...proceduralMaps});
+     run.replay=await counters();
+     for(const pose of poses){
+       const saved=m==='before'?proof.runs[0].frames.find(f=>f.pose===pose):null;
+       const {img,stats}=await frame(p,pose,saved?.shot);fs.writeFileSync(path.join(dir,pose+'.png'),img);run.frames.push(stats);
      }
-     await deltas(p,2);run.final=await p.evaluate(()=>({...proceduralMaps}));
+     await deltas(p,2);run.final=await counters();
      write();console.log('quality',m,run.stats.tris,run.stats.read,run.stats.geometry.slice(0,10),run.stats.allMaps.slice(0,10),run.final);
    }finally{await p.close()}
  }
@@ -168,11 +211,48 @@ async function quality(browser){
    const match=b.frames.map((f,i)=>({pose:f.pose,sameCamera:JSON.stringify(f.matrix)===JSON.stringify(ref.frames[i].matrix),samePixels:f.sha256===ref.frames[i].sha256}));
    return {mode:b.mode,values,match};
  });
- proof.complete=proof.errors.length===0&&proof.compare.every(q=>Object.values(q.values).every(Boolean)&&q.match.every(a=>a.sameCamera&&a.samePixels));
+ // 历史版本允许楼面、栏杆等实际场景变化，仍须逐一核对机位并报告差异。
+ proof.complete=proof.errors.length===0&&proof.compare.every(q=>q.match.every(a=>a.sameCamera)&&
+   (q.mode==='before'||(Object.values(q.values).every(Boolean)&&q.match.every(a=>a.samePixels))));
  write();assert(proof.complete,'render or source mismatch');
 }
+// 单帧未逐像素匹配时单独运行。保留原始的严格检查及其失败记录。
+async function repeatFrames(browser){
+ const report={app,version:browser.version(),repeats:12,errors:[],warnings:[],rows:[],settings:{}};
+ const reference=new Map();
+ for(const mode of ['whole','phone']){
+   const p=await browser.newPage(mob(844,390,2));p.setDefaultTimeout(180000);bind(p,report);
+   try{
+     const boot=report.settings[mode]=await ready(p,mode);
+     checkSettings(report.settings.whole,boot);
+     for(const pose of poses){
+       const sample=await frame(p,pose,undefined,report.repeats);
+       if(mode==='whole'){reference.set(pose,sample);continue;}
+       const ref=reference.get(pose);
+       assert.deepEqual(sample.stats.matrix,ref.stats.matrix);
+       const [a,b]=ref.bounds,[c,d]=sample.bounds;
+       const pixels=boot.surface[0]*boot.surface[1];
+       for(const bytes of [a,b,c,d])assert.equal(bytes.length,pixels*4);
+       let wholeVariable=0,phoneVariable=0,disjoint=0,maxGap=0;
+       for(let i=0;i<a.length;i+=4){
+         let u=false,v=false,gap=0;
+         for(let j=i;j<i+3;j++){
+           u||=a[j]!==b[j];v||=c[j]!==d[j];
+           gap=Math.max(gap,a[j]-d[j],c[j]-b[j]);
+         }
+         if(u)wholeVariable++;if(v)phoneVariable++;
+         if(gap){disjoint++;maxGap=Math.max(maxGap,gap);}
+       }
+       report.rows.push({pose,pixels,wholeVariable,phoneVariable,disjoint,maxGap});
+       reference.delete(pose);
+     }
+   }finally{await p.close()}
+ }
+ report.complete=!report.errors.length&&report.rows.length===poses.length&&report.rows.every(r=>r.disjoint===0);
+ save(path.join(dest,'repeat.json'),report);console.table(report.rows);assert(report.complete,'non-overlapping channel ranges');
+}
 async function measure(browser,n){
- const report={app,version:browser.version(),viewport:[390,844,3],rounds:n,errors:[],warnings:[],runs:[],complete:false};
+ const report={app,previous,version:browser.version(),viewport:[390,844,3],rounds:n,errors:[],warnings:[],runs:[],complete:false};
  const write=()=>save(path.join(dest,'performance.json'),report);
  for(let i=0;i<n;i++){
   for(let k=0;k<modes.length;k++){
@@ -181,6 +261,7 @@ async function measure(browser,n){
    try{
     const cd=await p.context().newCDPSession(p);
     const boot=await ready(p,key),b={key,round:i+1,boot};report.runs.push(b);
+    checkSettings(report.runs[0].boot,boot);
     b.jsReady=await heap(cd);
     await p.selectOption('#walkStart','wind-route');await guard(p);
     await p.tap('#walkButton');
@@ -188,13 +269,17 @@ async function measure(browser,n){
     await deltas(p,2);
     b.entry=await p.evaluate(()=>({ack:_observed.requests.at(-1),delay:performance.now()-_observed.requests.at(-1),lock:_lockRequests,
       physics:firstPerson.getWorld().stats,geometry:window.campusPerformance.display||null,calls:renderer.info.render.calls,tris:renderer.info.render.triangles,
+      camera:new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).toArray(),
       xy:firstPerson.getBody().position.toArray(),gl:renderer.getContext().getError()}));
+    assert.deepEqual(b.entry.xy,report.runs[0].entry.xy);
+    assert.deepEqual(b.entry.camera,report.runs[0].entry.camera);
+    assert(b.entry.ack>0&&b.entry.delay>=0&&!b.entry.lock);
     b.jsWalk=await heap(cd);
     const c=await p.locator('#walkPad').boundingBox();const pt={x:c.x+c.width/2,y:c.y+8,id:1,radiusX:3,radiusY:3};
     await cd.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[pt]});
     b.dt=await deltas(p,22);
     await cd.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-    b.stop=await p.evaluate(()=>({pos:firstPerson.getBody().position.toArray(),floor:firstPerson.getBody().grounded,lock:_lockRequests,gl:renderer.getContext().getError(),recipe:{...proceduralMaps}}));
+    b.stop=await p.evaluate(()=>({pos:firstPerson.getBody().position.toArray(),floor:firstPerson.getBody().grounded,lock:_lockRequests,gl:renderer.getContext().getError(),recipe:typeof proceduralMaps==='undefined'?null:{...proceduralMaps}}));
     b.metres=Math.hypot(...b.stop.pos.map((v,j)=>v-b.entry.xy[j]));
     assert(!b.entry.gl&&!b.stop.gl&&!b.stop.lock&&b.stop.floor&&b.metres>.15);
     console.log('profile',i+1,key,boot.ready.toFixed(0),b.entry.delay.toFixed(0),Math.round(b.jsWalk.usedSize/1048576),b.entry.calls);
@@ -216,6 +301,7 @@ async function measure(browser,n){
  const browser=await launch();
  try{
   if(process.argv[3]==='fidelity')await quality(browser);
+  else if(process.argv[3]==='repeat')await repeatFrames(browser);
   else await measure(browser,Number(process.argv[3]||3));
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

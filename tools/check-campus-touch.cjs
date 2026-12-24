@@ -5,6 +5,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {reviewModule,chromePath}=require('./review-dependencies.cjs');
 const {chromium}=reviewModule('playwright');
 const out=process.argv[2]?path.resolve(process.argv[2]):path.resolve(__dirname,'../.scene-review/scale/mobile');
+const entry=process.argv[3]==='phone'?'手机漫游.html':'校园运动场场景还原.html';
 fs.mkdirSync(out,{recursive:true});
 (async()=>{
  const browser=await chromium.launch({executablePath:chromePath(),headless:true,args:['--enable-unsafe-swiftshader']});
@@ -13,9 +14,11 @@ fs.mkdirSync(out,{recursive:true});
   page.setDefaultTimeout(60000);
   const errors=[],report={};
   page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
-  await page.goto(pathToFileURL(path.resolve(__dirname,'../校园运动场场景还原.html')).href);
+  await page.goto(pathToFileURL(path.resolve(__dirname,'..',entry)).href);
   await page.waitForFunction(()=>document.getElementById('campusLoading').hidden);
   await require('./walk-senior-main.cjs').guard(page);
+  report.entry=entry;
+  report.revision=await page.getAttribute('#campusSource','data-scene-rev');
   const cdp=await page.context().newCDPSession(page);
   const touch=(type,...pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,y],id)=>({x,y,id,radiusX:1,radiusY:1}))});
   const pinch=async(x,y)=>{
@@ -30,7 +33,7 @@ fs.mkdirSync(out,{recursive:true});
   await page.tap('#comparePlan');
   await page.waitForFunction(()=>{
    if(!document.getElementById('planReview').open)return false;
-   if(document.body.hasAttribute('data-model-only'))return document.getElementById('satMix').hidden&&document.getElementById('planCanvas').width>200;
+   if(window.campusPortable||document.body.hasAttribute('data-model-only'))return document.getElementById('satMix').hidden&&document.getElementById('planCanvas').width>200;
    return document.getElementById('opacityNote').innerText==='50%';
   });
   const scale=()=>page.locator('#scaleBar').evaluate(el=>parseFloat(el.style.width)/parseFloat(el.textContent));

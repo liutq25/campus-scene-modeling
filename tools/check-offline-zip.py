@@ -6,10 +6,13 @@ from html.parser import HTMLParser
 def verify(path):
     path=Path(path)
     z=zipfile.ZipFile(path) if path.is_file() else None
-    def read(name):
+    def relative(name):
         part=PurePosixPath(name)
-        if not name or part.is_absolute() or '..' in part.parts or ':' in name or '\\' in name:
+        if not name or part.is_absolute() or '..' in part.parts or ':' in name or '\\' in name or part.as_posix()!=name:
             raise ValueError('非法相对路径')
+        return part
+    def read(name):
+        relative(name)
         if z: return z.read(name)
         dest=(path/name).resolve()
         if not dest.is_relative_to(path.resolve()):raise ValueError('文件超出解压目录')
@@ -19,10 +22,12 @@ def verify(path):
     def sha(data):return hashlib.sha256(data).hexdigest()
     def parse(f):return json.loads(read(f).decode('utf-8-sig'))
     class Entry(HTMLParser):
-        def __init__(self):super().__init__();self.revs=[];self.links=[]
+        def __init__(self):super().__init__();self.revs=[];self.links=[];self.blocks=[]
         def handle_starttag(self,tag,a):
             attrs=dict(a)
             if attrs.get('id')=='campusSource':self.revs.append(attrs)
+            if tag=='script' and attrs.get('type')=='application/x-campus-stage':
+                self.blocks.append((attrs.get('data-later') or attrs.get('data-key'),'data-later' in attrs))
             if tag in ('link','script'):
                 k=attrs.get('src',attrs.get('href',''))
                 if k and not k.startswith('data:'):self.links.append(k)
@@ -31,10 +36,14 @@ def verify(path):
         require(m['id']=='CYSY-campus-scene' and m['schema']==1 and m['type']=='offline-html' and m['language']=='zh-CN','标识')
         require(m['sourceBundle']=='场景建模2.zip' and m['entry']=='校园运动场场景还原.html','原入口')
         info=read('GPT_README.md').decode('utf-8-sig')
-        for label in ('GPT_MANIFEST.json',m['revision'],m['entry'],m['sourceMap'],m['mobileEntry']):
+        for label in (m['id'],'GPT_MANIFEST.json',m['revision'],m['entry'],m['sourceMap'],m['mobileEntry']):
             require(label in info,'自识别说明 '+label)
+        require(m['offline'] is True and m['sourcesContent']=='sections[].map.sourcesContent[0]','离线源码索引')
+        for key in ('entry','script','engine','stylesheet','sourceMap','mobileEntry','mobileGuide','parts'):
+            require(m[key] in m['files'],'未索引文件 '+key)
         expected=set(m['files'])|{'GPT_README.md','GPT_MANIFEST.json'}
         if z:
+            for item in z.infolist():relative(item.filename.removesuffix('/'))
             names=[i.filename for i in z.infolist() if not i.is_dir()]
             require(set(names)==expected and len(names)==len(set(n.casefold() for n in names)),'包内文件')
             require(not z.testzip(),'CRC')
@@ -50,25 +59,34 @@ def verify(path):
         board=Entry();hand=read(m['mobileEntry']).decode('utf8');board.feed(hand)
         require(not board.links and len(board.revs)==1 and board.revs[0]['data-scene-rev']==m['revision'],'手机入口')
         require('window.campusPortable=true;' in hand and read(m['engine']).decode('utf8') in hand,'手机引擎')
+        require(read(m['stylesheet']).decode('utf8') in hand,'手机样式')
         maps=parse(m['sourceMap'])['sections']
-        names=[]
+        names=[];offset=0
         for item in maps:
             data=item['map'];source=data['sources'][0].removeprefix('../');body=data['sourcesContent'][0].encode()
+            relative(source)
             require(source.startswith('src/') and sha(body)==m['sourceDigests'][source],source)
-            require(b'// ---------- '+source.encode()+b' ----------\n'+body in main,source+' 所属脚本')
+            marker=b'// ---------- '+source.encode()+b' ----------\n'
+            pos=main.find(marker+body,offset)
+            require(pos>=0 and item['offset']=={'line':main.count(b'\n',0,pos+len(marker)),'column':0},source+' 所属脚本及行号')
+            offset=pos+len(marker)+len(body)
             names.append(source.removeprefix('src/'))
         require(names==m['orderedSources'] and len(set(names))==len(names),'源码顺序')
+        require(set(m['sourceDigests'])=={'src/'+name for name in names},'源码清单')
         cat=parse(m['parts']);require(cat['app']==digest,'分片版本')
         table=[];combined=[];order=[]
         for row in cat['files']:
+            require(row['file']=='dist/parts/'+row['id']+'.js' and row['file'] in m['files'],'分片索引 '+row['id'])
             data=read(row['file']);pref=row['prefix'].encode()
             require(len(data)==row['bytes'] and sha(data)==row['sha256'] and data.startswith(pref),'分片 '+row['id'])
             require(data.decode('utf8') in hand,'手机分片 '+row['id'])
             table.append([row['id'],row['title'],sha(data)[:16],int(row['defer'])])
             combined.append(data[len(pref):]);order+=row['modules']
         require(table==json.loads(entry.revs[0]['data-parts']) and order==names,'分片清单')
+        require(board.blocks==[(r['id'],r['defer']) for r in cat['files']],'手机分片顺序')
+        require(len({r['id'] for r in cat['files']})==len(table),'重复分片')
         require(b''.join(combined)+b'//# sourceMappingURL=campus.js.map\n'==main,'分片与合并版一致')
-        require(set(m['walkStops'])<=set(m['walkStarts']),'步行索引')
+        require(len(set(m['walkStarts']))==len(m['walkStarts']) and set(m['walkStops'])<=set(m['walkStarts']),'步行索引')
         for key in ('junior-upper','junior-lower','junior-return'):
             require(key in m['walkStops'] and key.encode('ascii') in main,'高一楼步行入口')
         return dict(version=m['revision'],app=digest,entry=m['entry'],phone=m['mobileEntry'],files=len(expected),

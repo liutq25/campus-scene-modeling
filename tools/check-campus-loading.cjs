@@ -74,10 +74,38 @@ async function main(){
  try{
   report.browser=browser.version();report.sceneOnly=modelOnly;
   const jobs=process.argv.slice(4);const needs=k=>!jobs.length||jobs.includes(k);
+  if(needs('network'))await check(browser,'network-parts',mobile,async(p,q)=>{
+    // 由浏览器路由模拟有延迟的 HTTP，不开放额外监听端口。检查并发下载和串行执行。
+    const initial=JSON.parse(read('dist/parts/manifest.json')).files.filter(f=>!f.defer);
+    const required=[appFile,'dist/styles.css','vendor/three-r147.min.js',...initial.map(f=>f.file)];
+    const origin='http://127.0.0.1/';
+    let pending=0;q.overlap=0;q.assets=[];q.delayMs=80;
+    await p.route('**/*',async route=>{
+      const url=route.request().url(),key=decodeURIComponent(new URL(url).pathname.slice(1));
+      if(!url.startsWith(origin)||!required.includes(key))return route.abort();
+      q.assets.push(key);
+      const part=initial.find(f=>f.file===key);
+      if(part){
+        assert.equal(new URL(url).searchParams.get('rev'),part.sha256.slice(0,16));
+        q.overlap=Math.max(q.overlap,++pending);
+        await new Promise(ok=>setTimeout(ok,q.delayMs));pending--;
+      }
+      const type=key.endsWith('.js')?'text/javascript':key.endsWith('.css')?'text/css':'text/html';
+      await route.fulfill({body:read(key),contentType:type+'; charset=utf-8',headers:{'Cache-Control':'no-cache'}});
+    });
+    await p.goto(origin+encodeURIComponent(appFile)+'?perf=balanced');
+    await ready(p);
+    q.order=await p.evaluate(()=>[...campusLoadingInfo.loaded]);
+    assert.deepEqual(q.order,initial.map(f=>f.id));
+    assert.deepEqual(q.assets.slice().sort(),required.slice().sort());
+    assert(q.overlap>=2&&q.overlap<=3);
+    assert.equal(await p.locator('link[rel="preload"][as="script"]').count(),0);
+    assert.deepEqual(await p.evaluate(()=>campusLoadingInfo.tools),[]);
+  });
   if(needs('tools'))await check(browser,'on-demand',{viewport:{width:1390,height:826}},async(p,q)=>{
    await p.goto(app+'?perf=balanced');await ready(p);
    q.initial=await p.evaluate(()=>({...campusLoadingInfo}));
-   for(const id of ['photos.js','plan.js','campus.js'])assert(!q.requests.includes(id));
+   for(const id of ['film.js','photos.js','plan.js','campus.js'])assert(!q.requests.includes(id));
    assert.deepEqual(q.initial.tools,[]);
    if(modelOnly){
      assert(!await p.isVisible('#compareFilm')&&!await p.isVisible('#comparePhoto'));
@@ -88,6 +116,15 @@ async function main(){
      await p.click('#closeFilm');assert(!q.requests.includes('plan.js'));await click('comparePhoto');
      await p.waitForFunction(()=>!document.getElementById('filmReview').hidden);await p.click('#closeFilm');
      assert.equal(q.requests.filter(s=>s==='photos.js').length,1);
+     assert(!q.requests.includes('film.js'));
+     for(let n=0;n<2;n++){
+       await click('compareFilm');
+       await p.waitForFunction(()=>!document.getElementById('filmReview').hidden&&document.getElementById('referenceFilm').hasAttribute('src'));
+       q.shots=await p.locator('#shotList option').count();assert.equal(q.shots,46);
+       assert(await p.locator('#referenceFilm').evaluate(v=>v.paused&&v.muted&&v.getAttribute('src')==='vedio/1.mp4'));
+       await p.click('#closeFilm');
+     }
+     assert.equal(q.requests.filter(s=>s==='film.js').length,1);
    }
    for(let i=0;i<2;i++){
     if(!await p.isVisible('#comparePlan'))await p.click('#moreViews');
@@ -97,10 +134,27 @@ async function main(){
     await p.click('#closePlan');await p.waitForFunction(()=>!document.getElementById('planReview').open);
    }
    assert.equal(q.requests.filter(s=>s==='plan.js').length,1);
-   q.used=await p.evaluate(()=>[...campusLoadingInfo.tools]);assert.deepEqual(q.used,modelOnly?['plan']:['photos','plan']);
+   q.used=await p.evaluate(()=>[...campusLoadingInfo.tools]);assert.deepEqual(q.used,modelOnly?['plan']:['photos','film','plan']);
+  });
+  if(needs('retry'))await check(browser,'fallback-tool-retry',mobile,async(p,q)=>{
+    await p.route('**/dist/parts/plan.js*',route=>route.abort(),{times:1});
+    await p.goto(app+'?perf=balanced');await ready(p);
+    const plan=async()=>{
+      if(!await p.isVisible('#comparePlan'))await p.tap('#moreViews');
+      await p.tap('#comparePlan');
+    };
+    await plan();await p.waitForFunction(()=>!document.getElementById('campusNotice').hidden);
+    assert.deepEqual(await p.evaluate(()=>campusLoadingInfo.tools),[]);
+    await plan();await p.waitForFunction(()=>document.getElementById('planReview').open);
+    assert.deepEqual(await p.evaluate(()=>campusLoadingInfo.tools),['plan']);
+    q.attempts=q.requests.filter(s=>s==='plan.js').length;assert.equal(q.attempts,2);
+    assert(!q.errors.length&&q.warnings.every(s=>s.includes('ERR_FAILED')||s.includes('Failed to load resource')));
+    await p.tap('#closePlan');await guard(p);
   });
   if(needs('hint'))for(const size of [0,2048])await check(browser,'unsupported-'+size,mobile,async(p,q)=>{
     await p.addInitScript(size=>{
+      // 只在首次打开时模拟设备限制，以便验证用户点按重试后的完整启动。
+      if(sessionStorage.getItem('campusTestRetry'))return;
       if(!size){
         const context=HTMLCanvasElement.prototype.getContext;
         HTMLCanvasElement.prototype.getContext=function(type,...a){return String(type).includes('webgl')?null:context.call(this,type,...a)};
@@ -113,6 +167,45 @@ async function main(){
     await p.waitForFunction(()=>document.getElementById('campusLoading').hasAttribute('data-error'));
     q.shown=await p.innerText('#campusLoadingText');assert(q.shown.includes(size?'4096':'WebGL'));
     assert(await p.isVisible('#retryCampus'));assert(!await p.evaluate(()=>!!document.pointerLockElement));
+    assert(!await p.isVisible('.campusLoadingTrack'));
+    fs.mkdirSync(dest,{recursive:true});
+    for(const [width,height] of [[320,568],[568,320]]){
+      await p.setViewportSize({width,height});
+      for(const id of ['campusLoadingTitle','campusLoadingText','retryCampus']){
+        assert(await p.locator('#'+id).evaluate(el=>{
+          const b=el.getBoundingClientRect();
+          return b.width>0&&b.height>0&&b.left>=0&&b.top>=0&&b.right<=innerWidth&&b.bottom<=innerHeight&&
+            el.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2));
+        }),q.tag+' '+id+' '+width);
+      }
+      await p.screenshot({path:path.join(dest,q.tag+'-'+width+'.png'),scale:'css'});
+    }
+    const retry=async()=>{
+      const errors=q.errors.length;
+      await guard(p);
+      await Promise.all([p.waitForEvent('domcontentloaded'),p.tap('#retryCampus')]);
+      await ready(p);
+      assert.equal(q.errors.length,errors);
+      assert(!await p.isVisible('#retryCampus'));
+      assert(await p.evaluate(()=>!renderer.getContext().isContextLost()&&!renderer.getContext().getError()));
+    };
+    await p.evaluate(()=>sessionStorage.setItem('campusTestRetry','1'));
+    await retry();q.recovered=true;
+    if(!size){
+      await p.tap('#walkButton');await p.waitForFunction(()=>firstPerson.active);
+      const supported=await p.evaluate(()=>{
+        const ext=renderer.getContext().getExtension('WEBGL_lose_context');
+        if(ext)ext.loseContext();
+        return !!ext;
+      });
+      q.contextLoss=supported?'pending':'extension unavailable';
+      if(supported){
+        await p.waitForFunction(()=>!firstPerson.active&&document.getElementById('campusLoading').hasAttribute('data-error'));
+        q.contextLoss=await p.innerText('#campusLoadingText');
+        assert(q.contextLoss.includes('上下文中断'));
+        await retry();q.restored=true;
+      }
+    }
   });
   if(needs('fallback'))await check(browser,'fallback-missing-part',mobile,async(p,q)=>{
     await p.route('**/dist/parts/rooms.js*',r=>r.abort());
