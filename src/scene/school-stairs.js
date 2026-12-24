@@ -10,6 +10,7 @@ const schoolStairs=(()=>{
   }
   const stone=surface(0xb5b3ab,'concrete'),white=surface(0xebeae3,'paint');
   const steel=surface(0xa2aba8,'paint'),edge=surface(0x5f5d58,'paint');
+  const polished=new THREE.MeshPhongMaterial({color:0xc9cece,specular:0x889294,shininess:73});
   const cap=surface(0x8a8f87,'paint'),ash=surface(0x827d77,'concrete');
   const panel=surface(0xbabbb7,'tile'),joint=surface(0x716e67,'paint');
   const amber=surface(0xb5885b,'concrete'),bronze=surface(0x79533e,'paint');
@@ -105,7 +106,13 @@ const schoolStairs=(()=>{
       }
       if(solidBase===undefined)
         rake('梯段两侧封边梁',sign*(width/2-.047),.105,-rise-.118,.012,white);
-      beam(1.016+rise*.5,.058,senior?cap:steel,'楼梯上扶手');
+      if(config.polished){
+        const tube=new THREE.Mesh(new THREE.CylinderGeometry(.031,.031,delta.length(),12),polished);
+        tube.name='临湖斜梯不锈钢圆扶手';
+        tube.quaternion.setFromUnitVectors(V(0,1,0),delta.clone().normalize());
+        tube.position.copy(addY(section(.5,x),1.016+rise*.5));
+        tube.userData.noSupport=true;group.add(tube);
+      }else beam(1.016+rise*.5,.058,senior?cap:steel,'楼梯上扶手');
       for(const t of [0,1]){
         const v=section(t,x);
         const base=wall||(t===0?rise:0);

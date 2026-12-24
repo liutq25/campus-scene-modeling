@@ -20,6 +20,7 @@ function schoolStairViews(){
   add('vent','高二 · 方孔端梯间',(...p)=>new THREE.Vector3(...p),[59.3334,3.64,43.85],[59.3334,3.64,38.34],.04);
   const world=(...v)=>new THREE.Vector3(...v);
   for(const [id,k,label] of [
+    ['upper','east-upper','高二 · 短桥折返梯 3 → 5 楼'],
     ['g2n','east-north','高二 · 林端直梯 4 → 5 楼'],
     ['g2w','east-west','高二 · 南翼临场折返梯'],
     ['g2s','east-south','高二 · 南翼折角折返梯']
@@ -27,6 +28,7 @@ function schoolStairViews(){
     const [foot,aim]=eastMarked.wells[k].paths[0];
     add(id,label,world,foot,aim,.063);
   }
+  add('endroom','高二 · 北翼尽头教室',world,[93.90,7.24,44.07],[94.02,7.24,36.63],-.062);
   add('round','高二 · 临湖圆弧梯',east,[107,3.62,48.76],[102.68,3.62,46.62],-.018);
   add('landing','高二 · 东端短桥',east,[106.62,7.22,48.59],[102.68,7.22,46.62],-.15);
   // 图三两组箭头均为上侧向右、下侧向左。人从门厅沿下侧一跑上半层。

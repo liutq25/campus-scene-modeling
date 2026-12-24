@@ -1,42 +1,62 @@
-/* 图二的四个楼内梯位。端墙方孔梯沿用原踏面。其余三处在内湖折线变换完成后，
+/* 五个楼内梯位。端墙方孔梯沿用原踏面。其余四处在内湖折线变换完成后，
  * 直接按世界坐标开楼板洞，避免楼板和扶手在折角处受到不同的非线性挤压。
  * 方向取箭尾至箭尖的上行方向。宽、级数和转台与层高适配，非实测。 */
 const eastMarked=(()=>{
   const wells={},head={west:63.52,bend:88.2,beyond:91.92,classEnd:99.86};
-  function create(parent,p,white,slab,blue){
-    const {id,name,origin,angle,planks,storeys,stepCount,going,span,landing}=p;
-    const straight=p.straight===true;
-    const lane=straight?0:span/2+.085,edge=lane+span/2+.028;
-    const last=going+landing,well=new THREE.Group();
-    well.name=name;parent.add(well);
+  // 蓝棚南端的两根斜箭头落在临湖无窗墙后。两跑沿回折楼的斜向布置，从三楼开始。
+  // 与原林端 4→5 单跑分开，楼板洞和逐级实体用同一坐标，免去第二次平面扭曲。
+  const upper={id:'east-upper',name:'短桥南端三至五层折返梯',origin:[104.98,51.46],angle:.518,
+    from:3,storeys:5,stepCount:12,going:3.38,span:1.49,landing:1.44,rightFirst:true,offset:0};
+  function plan(p){
+    const {straight,span,going,landing,angle,origin}=p;
+    const lane=straight?0:span/2+.085,edge=lane+span/2+.028,last=going+landing;
     const X=Math.cos(angle),Z=Math.sin(angle);
     const at=(s,y,t)=>[origin[0]+X*s+Z*t,y,origin[1]-Z*s+X*t];
     const xy=(s,t)=>{const [x,,z]=at(s,0,t);return [x,z];};
+    const hole=[xy(-edge,0),xy(edge,0),xy(edge,last),xy(-edge,last)];
+    return {lane,edge,last,at,xy,hole};
+  }
+  function cutUpper(shape,floor){
+    if(floor<=upper.from||floor>upper.storeys)return;
+    const inv=eastSite.matrix.clone().invert();
+    const points=plan(upper).hole.map(([x,z])=>{
+      const p=new THREE.Vector3(x,0,z).applyMatrix4(inv);
+      return new THREE.Vector2(p.x,-p.z);
+    });
+    const aperture=new THREE.Path(points);aperture.closePath();shape.holes.push(aperture);
+  }
+  function create(parent,p,white,slab,blue){
+    const {id,name,origin,angle,planks,storeys,stepCount,going,span,landing}=p;
+    const straight=p.straight===true,from=p.from??(straight?4:1);
+    const {lane,edge,last,at,xy,hole}=plan(p),first=p.rightFirst?lane:-lane;
+    const well=new THREE.Group();well.name=name;parent.add(well);
     const box=(title,a,b,y,h,z0,z1,m)=>{
       const [x,,z]=at((a+b)/2,y,(z0+z1)/2);
       const o=campusBox(well,title,x,y,z,b-a,h,z1-z0,m);o.rotation.y=angle;return o;
     };
     const rail=(key,a,b,y,c,d)=>schoolStairs.rail(well,key,at(a,y,b),at(c,y,d));
-    const cutEnd=straight?going:last;
-    const hole=[xy(-edge,0),xy(edge,0),xy(edge,cutEnd),xy(-edge,cutEnd)];
     const pl=arr=>arr.map(([x,z])=>new THREE.Vector2(x,-z));
-    const landingAt=k=>+(EAST_SCHOOL.baseY+.02+k*EAST_SCHOOL.floorH).toFixed(6);
+    const landingAt=k=>+(EAST_SCHOOL.baseY+(p.offset??.02)+k*EAST_SCHOOL.floorH).toFixed(6);
     const mark=wells[id]={id,name,origin,angle,storeys,stepCount,going,span,landing,lane,edge,straight,hole,
-      vacancies:[],paths:[],halfLevels:[],from:straight?4:1,until:storeys,estimated:true};
+      vacancies:[],paths:[],halfLevels:[],from,until:storeys,estimated:true};
     well.userData.markedStair=mark;
     const near=straight?1.067:.79,inner=lane-span/2+.042;
     for(let f=1;f<=storeys;f++){
-      const y=landingAt(f-1),open=straight?f===5:f>1;
-      const plan=new THREE.Shape(pl(planks));plan.closePath();
-      if(open){
-        const aperture=new THREE.Path(pl(hole));aperture.closePath();
-        plan.holes.push(aperture);mark.vacancies.push(f);
+      const y=landingAt(f-1),open=f>from;
+      if(open)mark.vacancies.push(f);
+      // 弧形东翼的三至五楼已在连续走廊剖分时开洞，保留桥头的原板厚和原轮廓。
+      if(planks){
+        const surface=new THREE.Shape(pl(planks));surface.closePath();
+        if(open){
+          const aperture=new THREE.Path(pl(hole));aperture.closePath();surface.holes.push(aperture);
+        }
+        const geometry=new THREE.ExtrudeGeometry(surface,{depth:.24,bevelEnabled:false});
+        geometry.rotateX(-Math.PI/2);
+        const slabPart=new THREE.Mesh(geometry,slab);
+        slabPart.position.y=y-.24;slabPart.name=name+(open?'梯洞周边楼板':'通行楼板');
+        slabPart.userData.landingLevel=f;well.add(slabPart);
       }
-      const geometry=new THREE.ExtrudeGeometry(plan,{depth:.24,bevelEnabled:false});
-      geometry.rotateX(-Math.PI/2);
-      const slabPart=new THREE.Mesh(geometry,slab);
-      slabPart.position.y=y-.24;slabPart.name=name+(open?'梯洞周边楼板':'通行楼板');
-      slabPart.userData.landingLevel=f;well.add(slabPart);
+      if(f<from)continue;
       if(straight){
         if(f===5){
           // 出口在图上端。五楼沿洞两长边及四楼起步上方收边，抵达端不横栏。
@@ -55,24 +75,25 @@ const eastMarked=(()=>{
         for(const v of [-edge,edge])rail('整层梯井侧栏',v,0,y,v,last);
       }
       if(f===storeys){
-        rail('最高层梯口防护',-edge,0,y,inner,0);continue;
+        rail('最高层梯口防护',Math.sign(first)*edge,0,y,-Math.sign(first)*inner,0);continue;
       }
       const half=landingAt(f-1)+1.8,over=landingAt(f);
       mark.halfLevels.push(half);
-      const cfg={id,floor:f,space:'world',width:span,count:stepCount,outer:[-1],treadsOnly:true,closedGuard:true,
-        name:'高二连接处双跑楼梯踏步',kind:'eastStair'};
-      schoolStairs.flight(well,{...cfg,lane:0,start:at(-lane,y,0),end:at(-lane,half,going)});
-      schoolStairs.flight(well,{...cfg,lane:1,start:at(lane,half,going),end:at(lane,over,0)});
+      const cfg={id,floor:f,space:'world',width:span,count:stepCount,outer:[Math.sign(first)],treadsOnly:true,closedGuard:true,
+        parapet:p.rightFirst?.92:0,
+        name:id==='east-upper'?'短桥三至五楼折返梯踏步':'高二连接处双跑楼梯踏步',kind:'eastStair'};
+      schoolStairs.flight(well,{...cfg,lane:0,start:at(first,y,0),end:at(first,half,going)});
+      schoolStairs.flight(well,{...cfg,lane:1,start:at(-first,half,going),end:at(-first,over,0)});
       box('高二双跑楼梯中间平台',-edge,edge,half-.114,.228,going,last,slab);
       box('半层白色托梁',-edge,edge,half-.28,.22,last-.21,last,white);
       box('半层浅蓝瓷带',-edge,edge,half-.166,.135,last,last+.017,blue);
       rail('半层平台回身栏',-edge,last-.056,half,edge,last-.056);
       for(const v of [-edge+.061,edge-.061])
         rail('半层侧护栏',v,going,half,v,last-.056);
-      for(const [t,h] of f>1?[[going,half],[0,y]]:[[going,half]])
+      for(const [t,h] of f>from?[[going,half],[0,y]]:[[going,half]])
         schoolStairs.returnRail(well,'转台内圈扶手',xy(-inner,t),xy(inner,t),h,.15);
       const turn=going+landing*.5;
-      mark.paths.push([at(-lane,y,-near),at(-lane,half,turn),at(lane,half,turn),at(lane,over,-near)]);
+      mark.paths.push([at(first,y,-near),at(first,half,turn),at(-first,half,turn),at(-first,over,-near)]);
     }
     batchStaticBoxes(well);
     return mark;
@@ -107,7 +128,7 @@ const eastMarked=(()=>{
     const tile=new THREE.Mesh(geo,stone);tile.name='内院外廊楼板';tile.position.y=y-.10;
     tile.userData.eastMappedDeck=true;parent.add(tile);return tile;
   }
-  return {create,perimeter,wells,head,southGallery};
+  return {create,perimeter,wells,head,southGallery,upper,cutUpper};
 })();
 
 function buildEastAlignedStairs(root,white,slab,blue){
@@ -126,10 +147,13 @@ function buildEastAlignedStairs(root,white,slab,blue){
     origin:[103.52,41.44],angle:Math.PI-.061,stepCount:22,going:6.49,span:1.82,landing:0,
     planks:perimeter(raw,96.2,105,33.2,42.8)});
   // 林边留同层走道，楼面端部防护不延伸到短桥。
-  for(let i=0;i<5;i++){
+  for(let i=3;i<5;i++){
     const y=3.64+3.6*i,x=raw(105,33.2)[0]-.036;
     schoolStairs.rail(one,'林端栏板内护栏',[x,y,33.34],[x,y,42.61]);
+    schoolStairs.rail(one,'林端梯厅后沿护栏',[raw(101.91,33.34)[0],y,33.34],[x,y,33.34]);
   }
+  const hinge=new THREE.Group();hinge.name='高二短桥端梯厅';root.add(hinge);
+  add(hinge,eastMarked.upper);
   const west=root.getObjectByName('高二南翼临场六层端楼');
   const wg=add(west,{id:'east-west',name:'南翼临操场折返梯',storeys:6,
     origin:[49.493,71.31],angle:-.195,stepCount:12,going:3.315,span:1.54,landing:1.39,

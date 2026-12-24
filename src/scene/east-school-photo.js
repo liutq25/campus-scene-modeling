@@ -234,13 +234,13 @@ function buildEastPhotoRoof(group,material){
 function buildEastOpenJoin(parent,C,white,slab,blue,metal){
   const group=new THREE.Group();group.name=C.northWing?'高二北翼开放楼梯连接处':'高二南翼开放楼梯连接处';parent.add(group);
   const {x0,x1,z0,z1,floors}=C;
-  group.userData.openConnection={classrooms:false,bounds:[x0,z0,x1,z1]};
+  group.userData.openConnection={classrooms:C.northWing,classroomLevels:C.northWing?[2,3,4,5]:[],bounds:[x0,z0,x1,z1]};
   for(let f=0;f<floors;f++){
     const y=C.baseY+f*3.6+.02,end=C.northWing?x1:EAST_SCHOOL.southTopEnd;
     // 四、五楼直梯和南楼两处楼梯的井边板在平面变形后按最终轮廓一次剖分。
     for(const z of [z0,z1]){
       campusBox(group,'高二开放连接处白色横梁',(x0+end)/2,y-.18,z,end-x0,.35,.28,white);
-      if(f>0 && z!==(C.northWing?z1:z0)){
+      if(!C.northWing&&f>0&&z!==z0){
         campusBox(group,'高二开放连接处实心矮栏板',(x0+end)/2,y+.46,z,end-x0,.88,.18,white);
         campusBox(group,'高二开放连接处蓝色腰线',(x0+end)/2,y+.03,z,end-x0,.17,.21,blue);
         campusBox(group,'高二开放连接处栏杆扶手',(x0+end)/2,y+1.06,z,end-x0,.06,.06,metal);
@@ -250,6 +250,10 @@ function buildEastOpenJoin(parent,C,white,slab,blue,metal){
   for(const x of [C.northWing?x0+.15:eastMarked.head.classEnd+.15,x1-.15])for(const z of [z0+.15,z1-.15]){
     const h=x>x0+.2?EAST_SCHOOL.height:C.height;
     campusBox(group,'高二开放连接处通高白柱',x,C.baseY+h/2,z,.32,h,.32,white);
+  }
+  if(C.northWing){
+    // 林端最后一跨不在前段教室母板内。补齐五楼门窗上方的 24 cm 顶板，屋面蓝瓦及水箱另建。
+    campusBox(group,'高二北楼林端顶板',(x0+x1)/2,C.baseY+C.height-.10,(z0+z1)/2,x1-x0,.24,z1-z0,slab);
   }
   if(!C.northWing){
     // 2 号片 00:31，六层长楼在向山一侧结束，收进到五层的露天平台。

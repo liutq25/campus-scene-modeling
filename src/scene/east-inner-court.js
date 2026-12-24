@@ -247,7 +247,7 @@ function buildEastInnerCourt(parent,white,stone,blue,metal){
   // 这条回廊向南接在长楼最后一根白柱上。内侧留出实拍二层露台上方的小天井，
   // 不把内凹的板边直接当成正面栏板，也不让曲线与后方楼板之间露出窄缝。
   const recess=[[galleryX,74.8],[galleryX,71.28],[102.05,71.02],[102.05,74.80]];
-  function deck(points,y,name,indoor=false){
+  function deck(points,y,name,indoor=false,level=0){
     const path=[];
     // 必须在弯折后剖分，长对角线穿过拐点时会使预先生成的三角形翻面。
     points.forEach(([x,z],i)=>{
@@ -259,6 +259,7 @@ function buildEastInnerCourt(parent,white,stone,blue,metal){
       }
     });
     const shape=new THREE.Shape(path);shape.closePath();
+    if(level)eastMarked.cutUpper(shape,level);
     const geo=new THREE.ExtrudeGeometry(shape,{depth:.24,bevelEnabled:false});geo.rotateX(-Math.PI/2);
     const m=new THREE.Mesh(geo,stone);m.position.y=y-.24;m.name=name;
     if(indoor)m.userData.eastMappedClassroom=true;
@@ -271,7 +272,7 @@ function buildEastInnerCourt(parent,white,stone,blue,metal){
     box('高二短桥右侧入楼转角平台',108.35,y-.13,50.52,3.90,.26,3.96,stone);
   for(let f=3;f<=6;f++){
     const y=f*3.6+.02;
-    deck([blindStart,[110.4,51.6],[110.4,77.2],[galleryX,77.2],...recess,...corner.slice().reverse()],y,'高二右楼圆角连续走廊楼板');
+    deck([blindStart,[110.4,51.6],[110.4,77.2],[galleryX,77.2],...recess,...corner.slice().reverse()],y,'高二右楼圆角连续走廊楼板',false,f);
     for(let i=1;i<corner.length;i++){
       const a=corner[i-1],b=corner[i];
       if(f<6)face('右楼回折圆角白瓷砖护壁',a,b,y+.56,.20,1.02,white);
@@ -359,7 +360,7 @@ function buildEastInnerCourt(parent,white,stone,blue,metal){
   for(let f=1;f<5;f++){
     const y=f*3.60+3.62;
     const a=[105.20,61.0],b=[103.31,69.34];
-    for(const k of [.14,.64]){
+    for(const k of f===1?[.14,.64]:[.78]){
       const x=a[0]+k*(b[0]-a[0]),z=a[1]+k*(b[1]-a[1]);
       box('露台外廊板底灯',x,y+3.29,z,.21,.062,.88,new THREE.MeshLambertMaterial({color:0xccc7bb}));
     }
@@ -377,13 +378,13 @@ function buildEastInnerCourt(parent,white,stone,blue,metal){
   }
   face('短桥东侧端墙底梁',blindStart,blindEnd,10.65,.29,.26,white);
   for(const [x,z] of [glassStart,glassCorner])box('沿湖长窗房转角墙垛',x,5.32,z,.54,3.39,.57,white);
-  // 三至五层走廊中的教室窗带比栏板退入一段，靠桥端留通道。
+  // 三至五层是斜向楼梯。沿外廊保留端墙和回折至南翼的通路，撤掉梯洞内的窗柱。
   for(let f=2;f<5;f++){
     const y=3.62+f*3.6;
     const b=upperBack[1];
     terraceReturn(y,b);
     face('天井内侧白墙',recess[1],recess[2],y+1.69,.18,3.38,white);
-    for(const [p,z] of [[101.48,70.25],[105.05,61.77]]){
+    for(const [p,z] of [[101.48,70.25]]){
       box('临廊窗带角柱',p,y+1.69,z,.28,3.38,.38,white);
     }
   }
@@ -398,18 +399,29 @@ function buildEastInnerCourt(parent,white,stone,blue,metal){
   for(const y of [7.22,10.82,14.42,18.02]){
     // 上两层是靠湖一侧的窄桥，后侧透空；原来的整块深板会把照片中的林坡遮成板底。
     // 低两层仅保留直通的桥面。梯口的斜边在折返梯完成变换后按踏步边线拼入。
-    const deck=campusBox(short,'高二东端短桥楼板',y>=14?102.7:106.62,y-.12,47.8,y>=14?2.6:1.16,.24,8.0,stone);deck.userData.eastShortBridge={topY:y};
     if(y>=14){
-      for(const [a,b] of [[43.8,46.2],[50.8,51.85]])campusBox(short,'上层窄桥两端接回外廊楼板',104.3,y-.12,(a+b)/2,5.8,.24,b-a,stone);
+      // 接桥与回折翼的板缝以同一条斜线相接，桥背两侧只在临空处转折。
+      // 同一片轮廓一直伸到无窗墙首柱，避免在原来两块方板相接处踩空。
+      const surface=deck([[101.4,45.2],[104,45.2],[104,51.4],[107.03,51.4],[110.05,51.64],[110.05,52.24],
+        [104.6,52.54],[102.06,52.54],[102.06,52.16],[101.4,52.16]],y,'高二东端短桥楼板');
+      surface.userData.eastShortBridge={topY:y};
+      short.add(surface);
       rail([104.0,y,45.2],[104.0,y,51.4],'短桥后侧通透金属栏杆',short);
+      rail([104.0,y,45.2],[105.0,y,45.2],'短桥后侧接北廊折栏',short);
+      rail([105.0,y,42.74],[105.0,y,45.2],'短桥北楼端护栏',short);
+      rail([104.0,y,51.4],[107.03,y,51.4],'短桥后侧接弧翼折栏',short);
+      rail([107.03,y,51.4],[110.05,y,51.64],'短桥后侧接弧翼折栏',short);
+      rail([101.5,y,51.4],[102.06,y,52.16],'短桥湖侧转角收栏',short);
+    }else{
+      const surface=campusBox(short,'高二东端短桥楼板',106.62,y-.12,47.8,1.16,.24,8,stone);
+      surface.userData.eastShortBridge={topY:y};
     }
-    if(y>7.3&&y<14){
-      campusBox(short,'低层桥口梯井外缘窄楼板',101.525,y-.12,47.8,.25,.24,8.0,stone);
-      for(const [a,b] of [[43.8,45.0],[51.1,51.8]])campusBox(short,'低层桥口梯井侧向连接楼板',103.1,y-.12,(a+b)/2,3.2,.24,b-a,stone);
+    // 14 号片 8.53–9.20 秒和临湖正照。三层的前缘退到踏步顶端，
+    // 不能把上两层的窄桥、蓝檐、格栅或横栏投到下方半层的正上空。
+    if(y>=14){
+      campusBox(short,'高二短桥蓝色檐口',101.38,y-.08,48.44,.20,.24,6.96,blue);
+      rail([101.5,y,45.2],[101.5,y,51.4],'短桥通透金属栏杆',short);
     }
-    if(y>7.3)campusBox(short,'高二短桥蓝色檐口',101.38,y-.08,48.44,.20,.24,6.96,blue);
-    // 低层给折返梯留出真实梯井与出入口，上层保持通透的整段护栏。
-    if(y>7.3)rail([101.5,y,45.2],[101.5,y,51.4],'短桥通透金属栏杆',short);
   }
   for(const [x,z] of [[101.55,45.0],[107.05,52.0]])box('短跨连接通高白柱',x,12.62,z,.30,18,.30,white);
   // 圆台下沿的窗带末端和通高柱之间仍有一扇深色侧窗。
@@ -539,7 +551,7 @@ function buildEastInnerCourt(parent,white,stone,blue,metal){
   const grilleTex=makeTex(128,128,(g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle='#a0aaa5';g.lineWidth=.8;
     g.beginPath();for(let x=0;x<w;x+=8){g.moveTo(x,0);g.lineTo(x,h);}g.moveTo(0,64);g.lineTo(w,64);g.stroke();},[14,1]);
   const grilleMat=new THREE.MeshLambertMaterial({map:grilleTex,transparent:true,opacity:.48,depthWrite:false,side:THREE.DoubleSide});
-  for(const y of [10.82,14.42,18.02]){
+  for(const y of [14.42,18.02]){
     const mesh=new THREE.Mesh(new THREE.PlaneGeometry(6.2,2.16),grilleMat);mesh.rotation.y=-Math.PI/2;
     mesh.position.set(101.36,y+2.17,48.3);mesh.name='东端短桥竖向细安全网';group.add(mesh);
   }
@@ -589,7 +601,7 @@ function buildEastCourtOuterStair(parent,white,stone,metal){
     for(const [flight,[from,to]] of [[a,b],[c,d]].entries()){
       schoolStairs.flight(group,{id:'east-round',floor:floor+1,lane:flight,space:'round',
         name:'高二圆弧平台折返楼梯踏步',kind:'courtStair',count:12,width,
-        start:from.toArray(),end:to.toArray(),outer:[-1]});
+        start:from.toArray(),end:to.toArray(),outer:[-1],closedGuard:true,treadsOnly:true,polished:true});
     }
     const inner=lane-width/2+.044;
     for(const [u,v] of [[0,mid],[3.6,y]]){
@@ -597,13 +609,14 @@ function buildEastCourtOuterStair(parent,white,stone,metal){
       const first=cornerPoint(u,-inner),last=cornerPoint(u,inner);
       schoolStairs.returnRail(group,'东梯内角连续短栏',[first.x,first.z],[last.x,last.z],v,.15);
     }
-    // 20、23、26 号照片中半层平台的前缘伸到湖面上方。用收口多边形把
-    // 斜梯的两个梯口接到朝西的圆弧上，梯井与实际踏步保持原位置。
-    const n=26,arc=[],anchor=cornerPoint(0,0),landingCorner=(u,v)=>[anchor.x+u,anchor.z+v];
+    // 真实外缘正面微凸，侧面回收接到两跑。每段法线连续，蓝腰、白压顶共用同一条轮廓。
+    const arc=[],anchor=cornerPoint(0,0),landingCorner=(u,v)=>[anchor.x+u,anchor.z+v];
     const side=(u,v)=>{const p=cornerPoint(u,v);return [p.x,p.z];};
-    for(let j=0;j<=n;j++){
-      const t=Math.PI*j/n;
-      arc.push(landingCorner(-1.25-1.52*Math.sin(t),.15-1.806*Math.cos(t)));
+    const half=1.68,czOffset=.15,reach=2.36;
+    for(let j=0;j<=40;j++){
+      const t=Math.PI*j/40;
+      const pow=v=>Math.sign(v)*Math.pow(Math.abs(v),.69);
+      arc.push(landingCorner(-1.10-(reach-1.10)*pow(Math.sin(t)),czOffset-half*pow(Math.cos(t))));
     }
     const edges=[side(0,-1.31),...arc,side(0,1.31)];
     const flank=lane+width/2-.042;
@@ -612,7 +625,7 @@ function buildEastCourtOuterStair(parent,white,stone,metal){
       const q=cornerPoint(0,k*flank),p=cornerPoint(0,k*1.31);
       const at=(v,h)=>[v.x,mid+h,v.z];
       campusBeam(group,'东梯斜扶手圆台收头',at(q,1.091),at(p,1.091),.057,metal).userData.noSupport=true;
-      const block=box('东梯圆台栏端封口',(q.x+p.x)/2,mid+.589,(q.z+p.z)/2,.155,1.178,p.distanceTo(q)+.065,white);
+      const block=box('东梯圆台栏端封口',(q.x+p.x)/2,mid+.538,(q.z+p.z)/2,.155,1.076,p.distanceTo(q)+.065,white);
       block.rotation.y=-angle;
       const shoe=box('东梯半层接缝角钢',q.x,mid+1.091,q.z,.12,.11,.026,shade);shoe.rotation.y=-angle;
     }
@@ -623,11 +636,11 @@ function buildEastCourtOuterStair(parent,white,stone,metal){
     for(let i=0;i<edges.length-1;i++){
       const a=edges[i],b=edges[i+1],len=Math.hypot(b[0]-a[0],b[1]-a[1]),yaw=Math.atan2(b[0]-a[0],b[1]-a[1]);
       const panel=(name,y,w,h,material)=>box(name,(a[0]+b[0])/2,y,(a[1]+b[1])/2,w,h,len+.014,material).rotation.y=yaw;
-      panel('东梯圆弧白瓷砖半层护壁',mid+.555,.18,1.11,white);
+      panel('东梯圆弧白瓷砖半层护壁',mid+.506,.18,1.012,white);
       panel('圆台白砖下腰',mid+.025,.194,.05,trim);
-      panel('东梯弧形瓷砖压边',mid+1.132,.224,.055,trim);
-      panel('圆弧楼梯平台浅蓝檐带',mid-.148,.20,.322,blue);
-      panel('东梯圆弧下白色收边',mid-.340,.204,.068,white);
+      panel('东梯弧形瓷砖压边',mid+1.044,.224,.065,trim);
+      panel('圆弧楼梯平台浅蓝檐带',mid-.13,.20,.265,blue);
+      panel('东梯圆弧下白色收边',mid-.296,.204,.068,white);
     }
     for(const [u,v] of [[-.47,.44],[-1.89,.54]]){
       const [x,z]=landingCorner(u,v);
@@ -636,12 +649,12 @@ function buildEastCourtOuterStair(parent,white,stone,metal){
     }
     // 转身处靠两侧的瓷砖墩连续承托平台，柱子留在扶手外侧。
     if(!floor){
-      for(const [u,v] of [[-1.23,-1.611],[-1.24,1.90]]){
+      for(const [u,v] of [[-1.1,-1.53],[-1.1,1.83]]){
         const [x,z]=landingCorner(u,v);
         box('高二东梯圆台两侧瓷砖方柱',x,6.133,z,.30,5.872,.33,white);
         box('圆台方柱下部蓝色柱脚',x,3.435,z,.342,.463,.38,blue);
       }
-      const [x,z]=landingCorner(-1.16,-1.10),[,s]=eastLocalCourtPoint(101.43,51.78);
+      const [x,z]=landingCorner(-1.1,-1.1),[,s]=eastLocalCourtPoint(101.43,51.78);
       box('东梯架空地梁',x,3.695,(z+s)/2,.71,.304,s-z+.16,white);
       box('东梯压梁背后蓝瓷砖基座',x,3.30,(z+s)/2,.62,.59,s-z+.16,blue);
       box('东梯接长窗房下部白梁',x,3.82,s-.83,.44,.40,1.73,white);
@@ -650,14 +663,55 @@ function buildEastCourtOuterStair(parent,white,stone,metal){
   // 平台顺着斜梯端线转折，沿侧廊只在能进入梯段的位置断栏。
   // 照片 20 和 26 可见台阶两侧的矮栏。后沿的进退量按梯宽估计。
   box('东梯后端入楼平台',rearX+.70,3.50,cz,2.2,.24,3.1,stone);
+  // 北楼完成面高出桥面 20 mm。用有厚度的缓坡收口，避免下行时鞋跟被直角板边推出。
+  const join=(x,z,y,w,d)=> {
+    const t=new THREE.BoxGeometry(w,.056,d);
+    const p=t.getAttribute('position');
+    for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)-.020*(w<d?p.getX(i)/w:p.getZ(i)/d));
+    t.computeVertexNormals();
+    const wedge=new THREE.Mesh(t,stone);wedge.name='短桥接北楼找坡铺砖';
+    wedge.position.set(x,y-.018,z);group.add(wedge);
+  };
+  const northEnd=eastLocalCourtPoint(105,44)[0];
+  for(const y of [7.22,10.82])join(northEnd+.31,44.50,y,.62,1.35);
+  for(const y of [14.42,18.02]){
+    const a=eastLocalCourtPoint(101.4,45.2),b=eastLocalCourtPoint(104,45.2);
+    join((a[0]+b[0])*.5,45.51,y,b[0]-a[0],.62);
+  }
+  const bright=new THREE.MeshPhongMaterial({color:0xc5cbc9,specular:0x848e93,shininess:78});
+  let ornament;
   for(const y of [7.22,10.82]){
     const last=y>10;
-    const guard=(a,b,label='短桥临空侧转角护栏')=>
-      schoolStairs.rail(group,label,[a[0],y,a[1]],[b[0],y,b[1]]);
+    // 16 号片 26.20 秒和 17 号片 13.53 秒。矮瓷砖座上竖向钢管，两根圆扶手之间夹一对小球。
+    const guard=(a,b,label='短桥临空侧转角护栏')=>{
+      const vec=new THREE.Vector3(b[0]-a[0],0,b[1]-a[1]),len=vec.length();
+      if(len<.01)return;
+      const center=(t,h)=>[a[0]+t*vec.x,y+h,a[1]+t*vec.z];
+      const bar=(name,t,h,w,m)=>box(label+name,...center(t,h*.5+.129),w,h,w,m);
+      const postCount=Math.max(1,Math.ceil(len/1.24)),n=postCount*Math.ceil(len/postCount/.169);
+      const curbing=box(label+'白瓷砖矮座',...center(.5,.066),.142,.132,len+.022,white);
+      curbing.rotation.y=Math.atan2(vec.x,vec.z);curbing.userData.noSupport=true;
+      for(let i=0;i<=n;i++){
+        const main=i%(n/postCount)===0;
+        bar(main?'立柱':'细杆',i/n,main?.94:.798,main?.039:.019,bright).userData.noSupport=true;
+      }
+      for(const [h,r] of [[.192,.012],[.933,.018],[1.064,.032]]){
+        const tube=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,12),bright);
+        tube.position.set(...center(.5,h));tube.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),vec.clone().normalize());
+        tube.name=label+'圆管横杆';tube.userData.noSupport=true;group.add(tube);
+      }
+      if(len>.53){
+        ornament??=new THREE.SphereGeometry(.041,12,8);
+        for(let k=0;k<postCount;k++)for(const sign of [-1,1]){
+          const ball=new THREE.Mesh(ornament,bright);ball.position.set(...center((k+.5)/postCount+sign*.042/len,.995));
+          ball.name=label+'双球装饰';ball.userData.noCollision=true;group.add(ball);
+        }
+      }
+    };
     const end=v=>{const t=cornerPoint(3.6,v);return [t.x,t.z];};
     const edge=lane+width/2-.042,a=end(-edge),b=end(edge);
     const north=eastLocalCourtPoint(104.6,45.16);
-    const south=last?eastLocalCourtPoint(104.6,51.1):eastLocalCourtPoint(104.4,52.8);
+    const south=last?eastLocalCourtPoint(104.6,51.72):eastLocalCourtPoint(104.4,52.8);
     const inside=[rearX+1.8,43.83],corner=[rearX+1.8,cz+.17];
     const northTurn=[a[0],north[1]],southTurn=[b[0],south[1]];
     const outline=[[north[0],43.83],north,northTurn,a,b,southTurn,south,[south[0],50.01],[inside[0],50.01],inside];
@@ -666,8 +720,17 @@ function buildEastCourtOuterStair(parent,white,stone,metal){
     geo.rotateX(-Math.PI/2);
     const floor=new THREE.Mesh(geo,stone);floor.name='东梯后端斜接楼板';floor.position.y=y-.24;group.add(floor);
     guard(eastLocalCourtPoint(101.2,45.16),northTurn);
+    // 从转角收回到北楼尽端，堵住桥背和林侧的临空小缺口。
+    const highEdge=eastLocalCourtPoint(105,42.8);
+    guard(highEdge,[highEdge[0],inside[1]],'短桥北端收口栏杆');
+    guard([highEdge[0],inside[1]],inside,'短桥北端收口栏杆');
     guard(northTurn,a);guard(b,southTurn);guard(southTurn,south);
     guard(inside,corner,'短桥靠山后沿护栏');
+    {
+      const a=eastLocalCourtPoint(110.05,51.60);
+      guard(corner,[corner[0],a[1]],'短桥靠山后沿护栏');
+      guard([corner[0],a[1]],a,'短桥靠山后沿护栏');
+    }
     for(const [start,end] of [[northTurn,a],[b,southTurn]]){
       const len=Math.hypot(end[0]-start[0],end[1]-start[1]);
       const edge=box('东梯短桥后沿白砖封梁',(start[0]+end[0])/2,y-.16,(start[1]+end[1])/2,.155,.32,len,white);
@@ -675,7 +738,13 @@ function buildEastCourtOuterStair(parent,white,stone,metal){
     }
     if(last){
       guard(a,end(lane-width/2+.042),'圆弧梯顶层梯口护栏');
-      guard(south,eastLocalCourtPoint(101.58,51.1),'短桥梯井侧向护栏');
+      const shoulder=eastLocalCourtPoint(102.06,52.16);
+      const edgeA=eastLocalCourtPoint(104.6,52.88);
+      const triangle=new THREE.Shape([shoulder,south,edgeA].map(([x,z])=>new THREE.Vector2(x,-z)));
+      const wedge=new THREE.ExtrudeGeometry(triangle,{depth:.238,bevelEnabled:false});
+      wedge.rotateX(-Math.PI/2);
+      const lip=new THREE.Mesh(wedge,stone);lip.name='短桥南端斜接补板';lip.position.y=y-.241;group.add(lip);
+      guard(south,shoulder,'短桥梯井侧向护栏');
     }
   }
   for(const z of [cz-1.45,cz+1.45])box('东梯后侧承托白柱',rearX+1.75,7.22,z,.20,7.2,.20,white);

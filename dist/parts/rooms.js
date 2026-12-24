@@ -1770,17 +1770,19 @@ const classroomLayout=(()=>{
   const eastRow=(a,b,z0,z1)=>(t,d)=>lake(lerp(a,b,t),lerp(z0,z1,d));
   const eHead=2.956;
   for(let f=0;f<E.floors;f++){
-    const batch=section(north,f+1),edges=f?[73.1,81.3,89.5,96.2]:[73.1,81.3,89.5,96.2,103.12];
+    // 靠山一跨在二、三层延伸到山墙，四、五层只退让单跑和侧通道。
+    const last=f===0?103.12:(f<3?104.88:101.91);
+    const batch=section(north,f+1),edges=[73.1,81.3,89.5,96.2,last];
     for(let i=0;i<edges.length-1;i++){
       const a=edges[i],b=edges[i+1];
       const room=cell(batch,eastY(f),3.36,eastRow(a,b,42.8,33.30),{
-        photoFit:f===1&&i===1,
+        photoFit:f===1&&i===1,endAisle:i===3&&f?1.965:undefined,
         // 旧林端折返梯取消后，首层延续餐厅，端部保留通往短桥下方的走道。
         slots:!f&&i===3?W=>[{l:.27,r:2.86},{l:3.12,r:5.86},
           {l:W-2.5,r:W-.41,door:true,right:true,open:true}]:i===0&&f===2?W=>[{l:3.54,r:5.98},{l:6.31,r:W-1.55},
           {door:true,l:W-1.29,r:W-.27,open:true,right:true}]:undefined,
         first:lake(a,42.8).distanceTo(lake(a+.66,42.8)),head:eHead,oak:0x765040,rearCount:3});
-      if(!f&&i===3)preservedSlotOffset--; // 新增北厅东跨不占原教室序位
+      if(i===3)preservedSlotOffset--; // 新增一跨不改变其余教室已有的家具序位
       if(f===1&&i===1)position('class-north',room,0,.99,.22);
     }
     batch.finish();
@@ -1865,20 +1867,21 @@ const classroomLayout=(()=>{
   lakeBand.finish();
 
   // 东端有两道窗墙，斜墙与圆头教室之间保留从短桥向南的走廊。
-  const turn=wing('terrace','高二露台及上层回折教室'),round=wing('round','高二东端弧形首层食堂与楼上教室');
+  const turn=wing('terrace','高二二层露台教室'),round=wing('round','高二东端弧形首层食堂与楼上教室');
   const eastEnd=z=>116.1+5.7*Math.sqrt(Math.max(0,1-((z-69.2)/17.6)**2));
   for(let f=0;f<5;f++){
     const y=f?eastY(f)-.02:3.62;
-    if(f){
-      const batch=section(turn,f+1),terrace=f===1;
-      const [a,b,x0,x1]=terrace?[58.35,70.56,103.76,101.31]:[61.78,70.25,104.30,101.45];
-      const back=terrace?105.54:107.09;
-      const room=cell(batch,y,3.36,(t,d)=>lake(lerp(x0,x1,t),lerp(a,b,t)).lerp(lake(back,lerp(a,b,t)),d),
-        {head:2.984,sill:terrace?1.056:.932,curved:true,single:true,reverse:true,oak:0x5c3628,rearCount:2,
+    // 二楼窗边和座椅见露台照片。三至五楼同一开间通向短桥端折返梯。
+    if(f===1){
+      const batch=section(turn,f+1);
+      const room=cell(batch,y,3.36,(t,d)=>{
+        const z=lerp(58.35,70.56,t);
+        return lake(lerp(103.76,101.31,t),z).lerp(lake(105.54,z),d);
+      },{head:2.984,sill:1.056,curved:true,single:true,reverse:true,oak:0x5c3628,rearCount:2,
           slots:W=>standardSlots(W,{single:true,reverse:true,doorWidth:1.14,last:W-.90})});
-      if(terrace)position('class-terrace',room,0,.928,.24);
+      position('class-terrace',room,0,.928,.24);
       batch.finish();
-    }
+    }else if(f>=2)preservedSlotOffset++;
     const batch=section(round,f+1);
     const edges=[51.6,f===1?64.5:64.6,77.2];
     for(let i=0;i<2;i++){
@@ -1958,6 +1961,7 @@ function schoolStairViews(){
   add('vent','高二 · 方孔端梯间',(...p)=>new THREE.Vector3(...p),[59.3334,3.64,43.85],[59.3334,3.64,38.34],.04);
   const world=(...v)=>new THREE.Vector3(...v);
   for(const [id,k,label] of [
+    ['upper','east-upper','高二 · 短桥折返梯 3 → 5 楼'],
     ['g2n','east-north','高二 · 林端直梯 4 → 5 楼'],
     ['g2w','east-west','高二 · 南翼临场折返梯'],
     ['g2s','east-south','高二 · 南翼折角折返梯']
@@ -1965,6 +1969,7 @@ function schoolStairViews(){
     const [foot,aim]=eastMarked.wells[k].paths[0];
     add(id,label,world,foot,aim,.063);
   }
+  add('endroom','高二 · 北翼尽头教室',world,[93.90,7.24,44.07],[94.02,7.24,36.63],-.062);
   add('round','高二 · 临湖圆弧梯',east,[107,3.62,48.76],[102.68,3.62,46.62],-.018);
   add('landing','高二 · 东端短桥',east,[106.62,7.22,48.59],[102.68,7.22,46.62],-.15);
   // 图三两组箭头均为上侧向右、下侧向左。人从门厅沿下侧一跑上半层。
