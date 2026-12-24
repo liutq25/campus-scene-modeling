@@ -77,6 +77,15 @@ const topRun=sample('高二四至五层单向直跑踏步',22).sort(order);
 near(topRun[0].hi[1],14.44+3.6/22);near(topRun.at(-1).hi[1],18.04);
 assert(topRun[0].center[2]>topRun.at(-1).center[2]+6);
 sample('高二连接处双跑楼梯踏步',240);
+const upper=sample('短桥三至五楼折返梯踏步',48).sort(order);
+upper.forEach((r,i)=>near(r.hi[1],10.82+(i+1)*.15));
+for(const key of ['长窗房步道侧墙','穿楼通道东侧墙','低层桥口梯井外缘窄楼板','退台临街扶手',
+   '退台栏杆细柱','临街连楼平屋面盖板','高三楼外挑楼端部窗带','食堂售饭隔墙与不锈钢柜台'])sample(key,0);
+sample('高二北楼林端顶板',1);
+sample('高二东端圆弧楼梯平台',2);
+sample('北厅至东厅连续地坪',1);
+sample('临街白墙内嵌双窗',4,-2.8);
+tops.eastUpper=upper.map(t=>t.hi[1]);
 sample('通风孔梯间水磨石踏步',96);
 // 旧精简版湖岸轴距较短。新公开版沿用完整平面，不能用照片数量推断几何。
 sample('首层食堂四座餐桌与凳',detailed?51:45);

@@ -31,7 +31,9 @@ function buildEastWestEnd(parent,white,slab,blue,metal){
   classroomPlates(group,'高二南楼西段端部教室',classroomRect(a,b,77.2,86.8),B.baseY,B.floorH,B.southFloors,plate);
   classroomPlates(group,'高二南楼西侧穿楼通道上层',classroomRect(b,71.8,77.2,86.8),
     B.baseY+B.floorH,B.floorH,B.southFloors-1,{...plate,firstSkin:.24});
-  box('穿楼通道东侧墙',71.84,B.baseY+1.8,82,.08,3.6,9.60,white);
+  // 首层外侧穿楼通道接餐厅。只保留悬梁，过道两侧没有通长墙。
+  box('穿楼通道东侧梁',71.84,B.baseY+3.275,82,.24,.242,9.6,white);
+  box('食堂穿楼通道铺砖',(b+71.8)/2,B.baseY-.029,82,71.8-b,.098,9.6,slab);
   box('高二南楼通道门楣',(b+71.80)/2,6.84,77.28,71.8-b,.78,.22,white);
   box('高二南楼穿廊北端蓝带',(b+71.80)/2,6.94,77.12,71.8-b,.24,.12,blue);
   box('高二南楼西端白墙',x,centerY,80.69,.26,H,6.98,white);

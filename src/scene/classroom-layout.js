@@ -198,7 +198,9 @@ const classroomLayout=(()=>{
         else{o.l-=step;openings[i-1].r=Math.min(openings[i-1].r,o.l-.16);}
       }
     }
-    facade(true,openings,opts);
+    // 内廊与用餐区共用一个大开间。首层保留真正的沿湖玻璃外墙，避免再套一层教室门窗。
+    if(dining&&!opts.lakeside)diningHall.openFront(room,openings);
+    else facade(true,openings,opts);
     const seniorRow=['front','middle'].includes(batch.wing.id);
     if(!opts.photoFit)facade(false,opts.blank?[]:rearSlots(W,opts.rearCount||Math.max(1,Math.round(W/3.91))),
       {head:Math.min(2.82,clearH-.33),sill:.905,transom:.42,bare:dining,...opts.rearOptions});
@@ -383,6 +385,11 @@ const classroomLayout=(()=>{
   }
   const lakeBand=section(wing('shore','高二首层临湖独立窗带'),1);
   ribbon(lakeBand,lake(73.36,45.16),lake(100.62,45.16),V(0,0,-1),3.36,3.64,.61,9);
+  // 首层移除内隔断后，沿校外一侧的墙线补齐端窗。折角只在真正的建筑外缘设置窗台。
+  ribbon(lakeBand,lake(103.10,33.30),lake(105,33.30),V(0,0,1),3.36,3.64,.91,1);
+  ribbon(lakeBand,lake(91.93,86.69),lake(88.08,86.69),V(0,0,-1),3.36,3.64,.91,1);
+  ribbon(lakeBand,lake(103.64,86.69),lake(99.86,86.69),V(0,0,-1),3.36,3.64,.91,1);
+  ribbon(lakeBand,lake(110.00,51.60),lake(116.13,51.60),V(0,0,1),3.36,3.62,.91,2);
   // 最东一段临水长窗保留，内侧留通往东厅的步道。
   ribbon(lakeBand,lake(96.2,73.9),lake(100.80,73.9),V(0,0,1),3.36,3.64,.78,2);
   const glassStart=lake(101.43,51.78),glassCorner=lake(97.56,65.95);

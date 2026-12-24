@@ -4382,7 +4382,9 @@ function buildEastWestEnd(parent,white,slab,blue,metal){
   classroomPlates(group,'高二南楼西段端部教室',classroomRect(a,b,77.2,86.8),B.baseY,B.floorH,B.southFloors,plate);
   classroomPlates(group,'高二南楼西侧穿楼通道上层',classroomRect(b,71.8,77.2,86.8),
     B.baseY+B.floorH,B.floorH,B.southFloors-1,{...plate,firstSkin:.24});
-  box('穿楼通道东侧墙',71.84,B.baseY+1.8,82,.08,3.6,9.60,white);
+  // 首层外侧穿楼通道接餐厅。只保留悬梁，过道两侧没有通长墙。
+  box('穿楼通道东侧梁',71.84,B.baseY+3.275,82,.24,.242,9.6,white);
+  box('食堂穿楼通道铺砖',(b+71.8)/2,B.baseY-.029,82,71.8-b,.098,9.6,slab);
   box('高二南楼通道门楣',(b+71.80)/2,6.84,77.28,71.8-b,.78,.22,white);
   box('高二南楼穿廊北端蓝带',(b+71.80)/2,6.94,77.12,71.8-b,.24,.12,blue);
   box('高二南楼西端白墙',x,centerY,80.69,.26,H,6.98,white);
@@ -5266,13 +5268,11 @@ function buildEastInnerCourt(parent,white,stone,blue,metal){
   face('长窗房转角白墙',blankCorner,[103.55,70.18],5.32,.24,3.4,white);
   face('长窗房转角蓝色驳岸',glassCorner,blankCorner,3.32,.43,.59,blue);
   face('长窗房转角窗台收口',glassCorner,blankCorner,3.73,.45,.31,white);
-  // 东厅临湖服务区。转角内侧以可进出的宽口接餐厅，沿湖立面完全沿用此前窗位。
-  // 卷闸形式取自 9.mp4 33.17 秒，内侧门位、设备位置没有全景，按窗后净空推估。
-  for(const [a,b] of [[51.78,61.88],[65.55,70.18]])
-    face('长窗房步道侧墙',[103.55,a],[103.55,b],5.32,.24,3.4,white);
-  box('东厅内口卷闸过梁',103.55,6.62,63.715,.26,.80,3.67,white);
-  for(const z of [61.88,65.55])box('东厅服务口铝合金导轨',103.61,4.93,z,.16,2.58,.084,metal);
-  for(let n=0;n<6;n++)box('东厅服务口上收闸片',103.69,6.28+n*.062,63.715,.04,.05,3.62,metal);
+  // 从弧形用餐区可直接进到临水长窗。原通长步道墙和卷闸改为两根承重柱及同一根顶梁。
+  box('长窗房临廊连续顶梁',103.55,6.79,60.98,.26,.46,18.4,white);
+  for(const z of [54.6,66.15])box('临湖配餐柱',103.55,5.275,z,.27,3.27,.28,white);
+  // 完成面接到走廊，原侧墙拆除后不能留下窄缝或露水。
+  deck([[103.52,51.78],[104.52,51.78],[104.52,70.18],[103.52,70.18]],3.638,'东厅临廊补齐地坪',true);
   const silver=new THREE.MeshPhongMaterial({color:0xb5bfbc,shininess:62});
   const tileBase=new THREE.MeshLambertMaterial({color:0xdddcd5});
   // 长窗末端的蓝棚斜撑原先伸入室内。仅封闭配餐区梁下，室外雨棚、岸线及弧梯均不调整。
@@ -5488,9 +5488,15 @@ function buildEastInnerCourt(parent,white,stone,blue,metal){
   box('北楼梯后侧向深窗',102.94,5.47,45.11,2.74,2.21,.045,stairGlass);
   for(const dx of [-1.37,-.68,0,.68,1.37])box('梯旁侧窗铝梃',102.94+dx,5.47,45.11,.05,2.21,.10,metal);
   box('北楼梯后窗贴顶过梁',102.94,6.79,45.11,2.74,.49,.19,white);
-  box('北楼梯后侧端墙',105.61,5.31,45.11,2.60,3.38,.19,white);
+  // 餐厅内侧连续通向楼梯后廊，外墙退到真正的山侧边线。保留原窗肩和梁底。
+  box('北楼首层林侧端墙',104.95,5.31,38.11,.15,3.38,9.82,white);
+  box('餐厅转角窗肩',104.51,5.31,45.11,.4,3.38,.19,white);
+  box('北厅至东厅过梁',106.81,6.79,45.11,4.26,.49,.245,white);
+  deck([[104.9,42.8],[110.03,42.8],[110.03,51.76],[104.35,51.76],[104.35,45.14],[104.9,45.14]],3.64,'北厅至东厅连续地坪',true);
+  deck([[104.9,42.8],[110.03,42.8],[110.03,51.76],[106.42,51.76],[106.42,45.14],[104.9,45.14]],7.218,'北厅转角廊下顶板',true);
+  box('北厅靠山侧外墙',107.44,5.31,42.82,5.08,3.38,.18,white);
   // 梯后为楼层侧墙。低层把室内遮住，高处短桥之间仍可望见山林。
-  box('高二折返梯后侧窗下墙',110.03,5.27,47.96,.19,3.34,8.12,white);
+  box('高二折返梯后侧窗下墙',110.03,5.3,47.2,.19,3.36,8.79,white);
   box('高二折返梯后墙上窗',110.03,8.88,47.96,.19,3.36,8.12,new THREE.MeshLambertMaterial({map:campusWindows(1,3)}));
   box('折返梯后墙层间横梁',110.02,7.12,47.96,.31,.34,8.2,white);
   for(const y of [7.22,10.82]){
@@ -11040,7 +11046,7 @@ const classroomKit=(()=>{
     board:lit('paint',0x142b27,.35),light:new THREE.MeshBasicMaterial({vertexColors:true}),
     wood:lit('paint',0x4b341d,.34),fabric:lit('paint',0x544f38,.36)
   };
-  const labels={catering:'食堂售饭隔墙与不锈钢柜台',trough:'南岸洗碗槽底边与承托',kitchen:'食堂明装管线与窗框',slate:'食堂地砖',stone:'南岸深色石面',masonry:'教室外墙窗台过梁与门垛',plaster:'教室到顶隔墙',trim:'室内收边与教具',
+  const labels={catering:'食堂开放取餐低柜与悬牌',trough:'南岸洗碗槽底边与承托',kitchen:'食堂明装管线与窗框',slate:'食堂地砖',stone:'南岸深色石面',masonry:'教室外墙窗台过梁与门垛',plaster:'教室到顶隔墙',trim:'室内收边与教具',
     frame:'教室铝合金推窗与上亮框',veneer:'教室内开门扇',glass:'教室透光玻璃',
     board:'教室墨绿黑板',light:'教室双管灯',wood:'教室讲台与书柜',fabric:'窗内褶帘',exteriorGlass:'教室透光玻璃'};
   const V=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -11835,14 +11841,14 @@ const classroomPhotoFit=(()=>{
 })();
 
 // ---------- src/scene/dining-hall.js ----------
-/* 高二两翼首层。用户确认用途及洗碗池所在岸。门头、地面与公告板取 9.mp4 33.17–35.57，
+/* 高二首层为连通餐厅。9 号片 33.17–35.57 只作设备细节参考，内部分区按用户说明打通。
  * 深色石面取 35.80–36.97，位置由高二内院向东-4.jpg 限定。桌数、分窗和龙头数为布置估算。 */
 const diningHall=(()=>{
   const V=(x,y,z)=>new THREE.Vector3(x,y,z);
   const tile=0xeeeae0,metal=0xa9aca7,edge=0x737b7b;
   const tables={width:1.48,length:1.22,back:.61,height:.753};
   const halls=[],wash=[],starts={};
-  // 按两翼可用空间和门位单独布置。s 沿廊，d 指向售饭台。南翼最东间沿弯墙收窄。
+  // 数组按柱跨定位桌椅，每项均属于同一餐厅。按两翼可用空间和门位单独布置。s 沿廊，d 指向售饭台。南翼最东间沿弯墙收窄。
   const layouts={
     north:[
       {s:[2.69,5.18,7.8],d:[2.15,4.64],windows:3},
@@ -11931,19 +11937,17 @@ const diningHall=(()=>{
   }
   function servery(room,n){
     const {box,W,D,H}=room,z=D-1.93,lo=.2,hi=W-1.49,bay=(hi-lo)/n;
-    // 最右端留出进出备餐区的通道。每个取餐口上、下、两侧分开搭建。
+    // 取餐处沿外围布置连排低柜。柜台上方不设隔墙、整排竖框或落地柜，保留上悬标识和浅盘。
     const part=(x,y,w,h,depth,c,offset=0)=>box('catering',x,y,z+offset,w,h,depth,c);
     part((lo+hi)/2,.425,hi-lo,.846,.26,tile);
-    part(W/2,(H+2.26)*.5,W-.18,H-2.26,.18,0xe4e2db);
-    part((lo+hi)*.5,2.18,hi-lo,.19,.21,0xd7d8d1);
+    part((lo+hi)*.5,2.342,hi-lo,.20,.115,0xd7d8d1);
+    for(const x of [lo+.15,hi-.15])part(x,(H+2.442)/2,.027,H-2.442,.027,metal);
     part((lo+hi)*.5,.894,hi-lo+.16,.099,.76,metal,-.053);
-    for(let k=0;k<=n;k++)part(lo+k*bay,1.48,.16,1.32,.215,tile);
     for(let j=0;j<n;j++){
       const x=lo+(j+.5)*bay;
-      box('kitchen',x,2.193,z-.143,bay-.23,.167,.048,0x8b3835);
-      box('kitchen',x,1.984,z-.112,bay-.102,.068,.103,edge);
+      box('kitchen',x,2.342,z-.063,bay-.23,.167,.048,0x8b3835);
+      box('kitchen',x,2.21,z-.063,bay-.102,.068,.103,edge);
       for(const dx of [-1,1]){
-        box('kitchen',x+dx*(bay*.5-.117),1.43,z-.091,.046,1.21,.068,metal);
         for(const t of [.197,.576]){
           const u=x+dx*t;
           box('kitchen',u,.965,z+.07,.34,.058,.38,0x707c7e);
@@ -11954,28 +11958,33 @@ const diningHall=(()=>{
     }
     for(let j=0;j<=3;j++)box('kitchen',(lo+hi)/2,.12+j*.21,z-.134,hi-lo,.008,.012,0x9e9d95);
     box('kitchen',(lo+hi)/2,.923,z-.445,hi-lo+.14,.041,.037,0x63696c);
-    return {n,left:lo,right:hi,z,height:.944};
+    return {n,left:lo,right:hi,z,height:.944,openCounter:true};
   }
   function structure(room,wing,index){
     const {box,W,D,H}=room;
-    // 复用窗柱轴线。餐厅只有外沿、穿楼通道、梯井和备餐区需要实墙。
-    const left=index===0||wing==='south'&&(index===1||index===3);
-    const right=wing==='north'&&index===3||wing==='south'&&index===0||wing==='round'&&index===2;
+    // 只在建筑外侧的四个端面留墙。穿楼过道两边、楼梯前、回折处的柱跨相通。
+    const left=index===0&&wing!=='round';
+    const right=wing==='round'&&index===2;
     const edges=room.fullEnds=[];
     if(left)edges.push(.056);
     if(right)edges.push(W-.056);
     for(const x of edges)box('plaster',x,H/2,D/2,.112,H+.008,D,tile);
-    if(!left){
+    if(!left&&!(wing==='round'&&!index)){
       // 不跨越入口净空，配餐分界只在梁底接柱。
       const z=D-1.94;
       box('plaster',.19,H/2,z,.38,H,.38,tile);
       box('trim',.19,H-.158,D/2,.39,.316,D-.19,0xe3e3dc);
       box('trim',.19,.101,z,.405,.202,.40,0x877d72);
     }
-    if(wing==='south'&&index===2){
+    // 南岸凸窗向湖面突出 2.64 m，保留临水两道窗肩。端部留出转身空间。
+    if(wing==='south'&&index===2)
       for(const x of [.06,W-.06])box('masonry',x,H/2,1.318,.12,H,2.64,tile);
-    }
-    if(wing==='round'&&index===2)box('masonry',.06,H/2,1.23,.12,H,2.46,tile);
+  }
+  function openFront(room,slots){
+    const {W,H,box,doors}=room;
+    box('trim',W/2,H-.162,0,W,.324,.29,0xe0ded5);
+    // 原入口记作通行测线，仍在同一个位置接入就餐区。此处没有门框、玻璃或内窗台。
+    for(const slot of slots)if(slot.door)doors.push({l:slot.l,r:slot.r,z:0,open:true,openBay:true});
   }
   function floorAndLights({W,D,H,box,fullEnds}){
     box('slate',W/2,.004,D/2,W,.008,D-.16,0x717273);
@@ -12087,7 +12096,7 @@ const diningHall=(()=>{
     floorAndLights(room);
     const plan=placeTables(room,area),counter=servery(room,area.windows);
     const side=bankWall||room,door=side.doors[0];
-    if(wing==='north'&&index===0||wing==='south'&&index===1)notice(room,-1);
+    if(wing==='north'&&index===0||wing==='south'&&index===0)notice(room,-1);
     if(wing==='round'&&index===2)notice(room,1);
     let basin=null;
     if(area.bank)basin=area.bank<0?plumbing(room,.42,door.l-.61):plumbing(side,door.r+.66,side.W-.45);
@@ -12099,7 +12108,7 @@ const diningHall=(()=>{
     if(area.bank===-1)starts['dining-wash']=[point(.86,0,-1.095),point(5.36,0,-.5)];
     halls.push(spec);return {plan,spec};
   }
-  return {build,starts,wash,halls,structure};
+  return {build,starts,wash,halls,structure,openFront};
 })();
 
 // ---------- src/scene/senior-study.js ----------
@@ -12485,7 +12494,9 @@ const classroomLayout=(()=>{
         else{o.l-=step;openings[i-1].r=Math.min(openings[i-1].r,o.l-.16);}
       }
     }
-    facade(true,openings,opts);
+    // 内廊与用餐区共用一个大开间。首层保留真正的沿湖玻璃外墙，避免再套一层教室门窗。
+    if(dining&&!opts.lakeside)diningHall.openFront(room,openings);
+    else facade(true,openings,opts);
     const seniorRow=['front','middle'].includes(batch.wing.id);
     if(!opts.photoFit)facade(false,opts.blank?[]:rearSlots(W,opts.rearCount||Math.max(1,Math.round(W/3.91))),
       {head:Math.min(2.82,clearH-.33),sill:.905,transom:.42,bare:dining,...opts.rearOptions});
@@ -12670,6 +12681,11 @@ const classroomLayout=(()=>{
   }
   const lakeBand=section(wing('shore','高二首层临湖独立窗带'),1);
   ribbon(lakeBand,lake(73.36,45.16),lake(100.62,45.16),V(0,0,-1),3.36,3.64,.61,9);
+  // 首层移除内隔断后，沿校外一侧的墙线补齐端窗。折角只在真正的建筑外缘设置窗台。
+  ribbon(lakeBand,lake(103.10,33.30),lake(105,33.30),V(0,0,1),3.36,3.64,.91,1);
+  ribbon(lakeBand,lake(91.93,86.69),lake(88.08,86.69),V(0,0,-1),3.36,3.64,.91,1);
+  ribbon(lakeBand,lake(103.64,86.69),lake(99.86,86.69),V(0,0,-1),3.36,3.64,.91,1);
+  ribbon(lakeBand,lake(110.00,51.60),lake(116.13,51.60),V(0,0,1),3.36,3.62,.91,2);
   // 最东一段临水长窗保留，内侧留通往东厅的步道。
   ribbon(lakeBand,lake(96.2,73.9),lake(100.80,73.9),V(0,0,1),3.36,3.64,.78,2);
   const glassStart=lake(101.43,51.78),glassCorner=lake(97.56,65.95);

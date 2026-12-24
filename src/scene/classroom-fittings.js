@@ -28,7 +28,7 @@ const classroomKit=(()=>{
     board:lit('paint',0x142b27,.35),light:new THREE.MeshBasicMaterial({vertexColors:true}),
     wood:lit('paint',0x4b341d,.34),fabric:lit('paint',0x544f38,.36)
   };
-  const labels={catering:'食堂售饭隔墙与不锈钢柜台',trough:'南岸洗碗槽底边与承托',kitchen:'食堂明装管线与窗框',slate:'食堂地砖',stone:'南岸深色石面',masonry:'教室外墙窗台过梁与门垛',plaster:'教室到顶隔墙',trim:'室内收边与教具',
+  const labels={catering:'食堂开放取餐低柜与悬牌',trough:'南岸洗碗槽底边与承托',kitchen:'食堂明装管线与窗框',slate:'食堂地砖',stone:'南岸深色石面',masonry:'教室外墙窗台过梁与门垛',plaster:'教室到顶隔墙',trim:'室内收边与教具',
     frame:'教室铝合金推窗与上亮框',veneer:'教室内开门扇',glass:'教室透光玻璃',
     board:'教室墨绿黑板',light:'教室双管灯',wood:'教室讲台与书柜',fabric:'窗内褶帘',exteriorGlass:'教室透光玻璃'};
   const V=(x,y,z)=>new THREE.Vector3(x,y,z);
