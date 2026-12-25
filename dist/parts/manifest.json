@@ -1,5 +1,5 @@
 {
-  "app": "347fd83d82fc10472957b001e088c2d0a1eaa285ab0ea0cdee52712d70184563",
+  "app": "9e4fbce4479f9a23b2fc68823e7183ae0b8ca2c73257f54a476c5a9f68f6a6df",
   "files": [
     {
       "id": "engine",
@@ -31,8 +31,8 @@
       "id": "field",
       "title": "搭建操场与高一楼",
       "file": "dist/parts/field.js",
-      "sha256": "8e470a2b3dd8afb28c6c83eba5dacfea072cfded55dadd9f01c7a845872912cf",
-      "bytes": 307337,
+      "sha256": "4ce5226a54a0fff78066d10e0af41381be985344f32d53aff17104ec68de1aca",
+      "bytes": 307438,
       "prefix": "'use strict';\n",
       "modules": [
         "scene/grounds.js",
@@ -58,8 +58,8 @@
       "id": "senior",
       "title": "搭建教学楼和校门",
       "file": "dist/parts/senior.js",
-      "sha256": "8e4c112472cabc54e48da73b143632146d2ce32152b940ab571f71286bbb6c60",
-      "bytes": 147766,
+      "sha256": "9bdc40e97902815fce8e9754ff3acab74ba1ec7447af1b4c3f7f8ed024a77841",
+      "bytes": 146347,
       "prefix": "'use strict';\n",
       "modules": [
         "scene/senior-entry-details.js",
@@ -75,8 +75,8 @@
       "id": "court",
       "title": "布置内院与连廊",
       "file": "dist/parts/court.js",
-      "sha256": "b8b826e4d56e8b6134f2b10bf3dfed4f399d7c21e2af58b9f91e3168e046dd63",
-      "bytes": 177590,
+      "sha256": "08d670930fbed5b9b3c8418df2757e501e15e2b644362479059046944633a493",
+      "bytes": 183224,
       "prefix": "'use strict';\n",
       "modules": [
         "scene/senior-ginkgo.js",
@@ -93,8 +93,8 @@
       "id": "rooms",
       "title": "布置教室与食堂",
       "file": "dist/parts/rooms.js",
-      "sha256": "818d66101483fc07e5b7afe05d84b7bef140a893850028b4c21d4c66a097d21a",
-      "bytes": 104758,
+      "sha256": "5ceaab79bd8e7cf2cb03e4d94f08ae917f74096932ae63f8336be94493c093d7",
+      "bytes": 105047,
       "prefix": "'use strict';\n",
       "modules": [
         "scene/courtyard-video.js",

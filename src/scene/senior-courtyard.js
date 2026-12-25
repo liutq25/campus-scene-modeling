@@ -226,8 +226,9 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:2.45,z1:19.05,
   height:SENIOR_SCHOOL.height+SENIOR_SCHOOL.floorH, roofLevel:SENIOR_SCHOOL.height,
   bridgeX0:-22.6,bridgeX1:-13.4,stairX0:-29.2,stairX1:-22.6,
   // 9 号片 29.2、46.55 秒和 A039。保留院内两列，树高、密度和间距按层线推算。
-  trees:[[-41,6.17,10.1],[-30.8,6.32,11.48],[-4.3,6.40,9.36],[8.1,6.33,10.2],[24.4,6.35,12.15],[43.85,5.99,9.64],
-    [-40.5,15.0,10.54],[-30.6,15.2,9.30],[-5,15.09,11.86],[9.76,15.3,10.15],[25.43,15.15,10.94],[35.86,14.96,9.36]] };
+  // 只将临街两株移到会议室挑檐外，树冠不穿过通廊与天台。
+  trees:[[-36.45,6.17,10.1],[-30.8,6.32,11.48],[-4.3,6.40,9.36],[8.1,6.33,10.2],[24.4,6.35,12.15],[43.85,5.99,9.64],
+    [-36.48,15.0,10.54],[-30.6,15.2,9.30],[-5,15.09,11.86],[9.76,15.3,10.15],[25.43,15.15,10.94],[35.86,14.96,9.36]] };
 {
   const C=SENIOR_COURTYARD,S=SENIOR_SCHOOL,R=SENIOR_REAR_LAYOUT;
   const courtY=C.groundY;
@@ -328,8 +329,8 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:2.45,z1:19.05,
       if(gwW>0.2){
         campusBox(group,'银杏内院西侧逐层外廊楼板',gxW,y-0.1,z,gwW,0.2,depth,f===0?courtPavingMat:floorMat);
         if(f>0){
-          // 3/4 层分别通向同排挑台，5 层西口完全敞开。
-          const railStart=f>=2&&f<=4?SENIOR_TERRACE.inside:xW0;
+          // 直线栏板止于各层连通面。二楼整片通厅上不再叠加长栏。
+          const railStart=f===1?SENIOR_TERRACE.meeting.second:f<=4?SENIOR_TERRACE.inside:xW0;
           const gxW=(railStart+xW1)*.5,gwW=xW1-railStart;
           campusBox(group,'银杏内院白色楼板边梁',gxW,y-0.02,edge,gwW,0.24,0.24,white);
           campusBox(group,'银杏内院红砖外廊栏板',gxW,y+0.52,edge,gwW,0.84,0.13,longBrick);
@@ -347,9 +348,9 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:2.45,z1:19.05,
       }
     });
   }
-  [-49.5,-40.5,-31.5,-22.35,-13.65,-9.2,-0.5,8.5,17.5,26.5,35.5,44.5,49.5].forEach(x=>{
+  [-31.5,-22.35,-13.65,-9.2,-0.5,8.5,17.5,26.5,35.5,44.5,49.5].forEach(x=>{
     [C.z0,C.z1].forEach(z=>{
-      const colH=x<-39.75?15.13:S.height;
+      const colH=S.height;
       const baseY=5.05;
       campusBox(group,'银杏内院通高白色立柱',x,(colH+baseY)/2,z,0.26,colH-baseY,0.24,white);
     });
@@ -434,7 +435,16 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:2.45,z1:19.05,
         curveProfile(rx+d/CAMPUS_PLAN.senior.sx,radius+d,true,thick),y+lo,hi-lo,m);
       arc('弧台外圈白梁',.009,-band,-.249,tile,.208);
       arc('弧台白砖下槛',.004,0,baseTrim,white);
-      arc('楼梯弧形红砖栏板',0,baseTrim,wall,redFlute);
+      // 9 号片 65.91 秒，弧台朝院外一面为红砖，朝向行人的内面为浅色瓷砖。
+      const body=arc('楼梯弧形红砖栏板',0,baseTrim,wall,redFlute);
+      const geo=body.geometry,normal=geo.attributes.normal,position=geo.attributes.position;
+      geo.clearGroups();body.material=[redFlute,tile];
+      for(let i=0;i<position.count;i+=3){
+        const inward=(position.getX(i)-shoulder)*normal.getX(i)+(position.getZ(i)-zCenter)*normal.getZ(i)<-.1;
+        const mat=inward?1:0,last=geo.groups.at(-1);
+        if(last&&last.materialIndex===mat)last.count+=3;
+        else geo.addGroup(i,3,mat);
+      }
       arc('弧形压顶暗缝',.012,wall-.036,wall,shadow,.19);
       arc('楼梯弧形白色压顶',.041,wall,wall+coping,white,.246);
       // 按弧长均分竖缝。浅缝收在压顶下，两侧外廊的横缝独立布置。
@@ -455,6 +465,8 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:2.45,z1:19.05,
         short('弧台内折白砖下槛',.17,y+baseTrim/2,baseTrim,tile);
         short('弧台内折红色栏板',.162,y+(wall+baseTrim)/2,wall-baseTrim,redFlute);
         short('弧台内折白色压顶',.239,y+wall+coping*.5,coping,white);
+        const inside=z-sign*.093;
+        piece('弧台直肩浅色内衬',shoulder,turn,inside-.011,inside+.011,y+(wall+baseTrim)/2,wall-baseTrim,tile);
         piece('弧台直段边梁',shoulder,turn,z-.094,z+.094,y-(band+.355)*.5,band-.355,tile);
         piece('弧台直段白砖下槛',shoulder,turn,z-.089,z+.089,y+baseTrim/2,baseTrim,tile);
         piece('弧台直段红砖栏板',shoulder,turn,z-.085,z+.085,y+(wall+baseTrim)/2,wall-baseTrim,redFlute);

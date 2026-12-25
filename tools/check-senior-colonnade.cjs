@@ -86,7 +86,7 @@ record('二排一楼走廊东端拐角可左右双向通行且左转经花坛边
   assert(Math.abs(body.position.y-floorY)<.05,JSON.stringify(local(body.position)));
   return {toEnd,rightTurn,backCenter,leftTurn,alongGarden,toClinic,gardenExit,clinicHall};
 });
-record('双端半层弧台下方保持花坛边的地面通行',()=>{
+record('西侧通厅与东端弧台下方保持花坛边的地面通行',()=>{
   const samples=[];
   for(const sign of [-1,1])for(const offset of [-.20,0,.20]){
     const x=sign*(46.8+offset),body=bodyAt(x,floorY,7.22);

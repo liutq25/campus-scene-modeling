@@ -59,7 +59,7 @@ for(const k of ['内院西端上半跑实体踏步','内院西端下半跑实体
  '内院西端楼梯斜跑底板','内院西端楼梯半层休息平台','西端两跑之间的梯井隔墙','西端弧台折角白柱',
  '小学部场边缓坡','小学部坡边横杆','小学部坡道立柱','小学部缓坡引导栏'])sample(k,0);
 const order=(a,b)=>a.hi[1]-b.hi[1];
-for(const k of ['小场西廊后壁','临街连廊平屋面','临街端廊顶部屋面','临街端廊白色实墙','临街端廊外框顶梁'])sample(k,0);
+for(const k of ['临街连廊弧边红砖','临街连廊内院白柱','临街连廊外侧通高柱','退台廊下白柱','小场西廊后壁','临街连廊平屋面','临街端廊顶部屋面','临街端廊白色实墙','临街端廊外框顶梁'])sample(k,0);
 sample('夹层西口通坪',1);
 const floors=sample('临街连廊整层通板',2,-2.8).sort(order);
 const detailed=read(path.join(root,'src/manifest.json')).scripts.includes('scene/classroom-layout.js');
@@ -85,6 +85,11 @@ sample('高二北楼林端顶板',1);
 sample('高二东端圆弧楼梯平台',2);
 sample('北厅至东厅连续地坪',1);
 sample('临街白墙内嵌双窗',4,-2.8);
+sample('东端弧台直肩浅色内衬',12,-2.8);
+for(const [key,value]of [['临街连廊直线红砖栏板',1],['会议室连续地面',1],['会议室敞开木门',8],['会议室内院采光窗',4],['会议室软座椅垫',12],['临街3楼会议室外通廊',1],['临街4楼会议室外通廊',1]])sample(key,value,-2.8);
+near(sample('会议室连续地面',1,-2.8)[0].hi[1],nominal[2]);
+for(const f of [3,4])near(sample('临街'+f+'楼会议室外通廊',1,-2.8)[0].hi[1],nominal[f-1]);
+near(sample('会议室吸音吊顶',1,-2.8)[0].lo[1],nominal[4]-.308);
 tops.eastUpper=upper.map(t=>t.hi[1]);
 sample('通风孔梯间水磨石踏步',96);
 // 旧精简版湖岸轴距较短。新公开版沿用完整平面，不能用照片数量推断几何。

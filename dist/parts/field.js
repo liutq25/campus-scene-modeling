@@ -2061,6 +2061,7 @@ const SENIOR_SCHOOL = { x: CAMPUS_PLAN.senior.anchor[0], z: CAMPUS_PLAN.senior.a
 // 1 号片 14–18 秒的楼端天台。三道外缘与中间窗间墙、走道共用收边，避免屋面从中间断开。
 // 进深是从 2 号片 24.4–26.0 秒和 8 号片 9.12 秒的退级比估计。
 const SENIOR_TERRACE={
+  meeting:{second:-45.35,glass:-58.79,canopy:7.36,east:-41.68,doors:[-51.66,-43.53],doorWidth:1.95},
   edges:[-63.3,-58.4,-53.5], inside:-38.92, north:5.42, south:16.20,
   front:-9, rear:35.34, endOfFront:-1.8, startOfBack:23.20, rearCorner:-49.5
 };
