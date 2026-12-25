@@ -24,6 +24,8 @@ const primaryWalk=(()=>{
     'court-upper':C.routes.toRoof.slice(5).reverse()
   };
   const labels={
+    'school-library':['小学部 · 图书馆正门',.154],
+    'school-arcade':['小学部 · 侧廊连棚',.015],
     'school-pitch':['小学部 · 条纹球场',.024],
     'school-color':['小学部 · 球场彩阶',.162],
     'school-white':['小学部操场 · 白楼门廊',.054],

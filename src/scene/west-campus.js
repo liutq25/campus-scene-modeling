@@ -16,7 +16,7 @@
 // 9 号片 59.20 秒，体育馆三字与墙面有空隙。按实拍位置制作字背，
   // 保留本地原片 UV。正面用高分辨率文字遮罩，不将背景窗带印到字与字之间。
   function facadePrint(parent,key,title,x,y,z,w,h,yaw=0){
-    const vertical=key==='hallL'||key==='hallR',name=key==='hallName',library=key==='library';
+    const vertical=key==='hallL'||key==='hallR',name=key==='hallName'||key==='library',library=key==='library';
     const labels={hallL:'人人追求成功',hallR:'天天探究学习',hallBand:'富强 民主 文明 和谐 自由 平等 公正 法治 爱国 敬业 诚信 友善',hallName:'体育馆',library:'图书馆'};
     const letters=Array.from(labels[key]),band=key==='hallBand';
     const size=vertical?[256,960]:band?[2048,128]:[896,192];
@@ -28,10 +28,6 @@
       }
     });
     const photo=filmSurface(key,fallback);
-    if(library){
-      const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),photo);
-      m.position.set(x,y,z);m.rotation.y=yaw;m.name=title;parent.add(m);return;
-    }
     const ink=makeTex(...size,(c,a,b)=>{
       c.clearRect(0,0,a,b);c.textAlign='center';c.textBaseline='middle';
       const fg=c.createLinearGradient(0,0,0,b);
@@ -39,11 +35,11 @@
         [[0,'#ac3238'],[1,'#882127']]))fg.addColorStop(k,col);
       c.fillStyle=fg;c.strokeStyle=name?'#95622d':'#681920';
       c.lineWidth=name?5:2;c.lineJoin='round';
-      c.font='bold '+(vertical?139:band?54:175)+'px "Microsoft YaHei","SimHei",sans-serif';
+      c.font='bold '+(vertical?139:band?54:library?142:175)+'px "Microsoft YaHei","SimHei",sans-serif';
       letters.forEach((k,i)=>{
         const u=vertical?a/2:a*(i+.5)/letters.length,v=vertical?b*(i+.538)/letters.length:b*.539;
         c.save();c.translate(u,v);
-        c.scale(vertical?1.132:name?1.16:1,band?1.71:1);
+        c.scale(vertical?1.132:library?1.267:name?1.16:1,band?1.71:1);
         c.strokeText(k,0,0);c.fillText(k,0,0);c.restore();
       });
     });
@@ -684,11 +680,11 @@ function roundedReturn(){
     const roofM=campusRoofFinish();
     const rows=new THREE.MeshLambertMaterial({map:campusWindows(4,8)});
     const short=new THREE.MeshLambertMaterial({map:campusWindows(4,4)});
-    wall('图书馆四层主体',-12,7.4,0,31.5,14.8,16.5,[short,white,roofM,white,rows,rows]);
+    wall('图书馆四层主体',-12,7.4,0,31.5,14.8,16.5,[short,white,roofM,white,white,rows]);
     wall('图书馆西翼灰顶',-12,14.91,0,31.71,.25,16.75,roofM);
-    wall('图书馆东翼低楼',14.91,5.62,-1.95,22.4,11.24,12.84,[short,white,roofM,white,short,short]);
+    wall('图书馆东翼低楼',14.91,5.62,-1.95,22.4,11.24,12.84,[short,white,roofM,white,white,short]);
     wall('图书馆低楼设备平台',14.91,11.29,-1.93,22.66,.19,12.97,roofM);
-    wall('图书馆东翼露台上层',7.82,13.01,-2.1,8.34,3.72,12.47,[white,white,roofM,white,short,white]);
+    wall('图书馆东翼露台上层',7.82,13.01,-2.1,8.34,3.72,12.47,[white,white,roofM,white,white,white]);
     for(const s of [-1,1]){
       wall('图书馆立面白色柱',s*4.26,7.82,8.68,.46,15.64,.64,white);
       campusBeam(g,'图书馆屋面三角挑架',[s*4.26,15.54,8.68],[0,19.42,3.78],.46,white);
@@ -697,7 +693,7 @@ function roundedReturn(){
       wall('图书馆楼顶白色栏板',-12,15.23,s*8.04,31.62,.53,.21,white);
     }
     wall('图书馆门头白色托板',0,12.44,8.47,8.53,4.98,.35,white);
-    facadePrint(g,'library','图书馆门头原片匾额',0,12.54,8.847,8.11,2.95);
+    facadePrint(g,'library','图书馆门头原片匾额',0,12.54,8.847,7.54,2.97);
     for(const f of [0,1,2]){
       const y=f*3.42+1.69;
       wall('图书馆正面玻璃窗',0,y,8.39,8.19,3.21,.105,dark);
@@ -705,20 +701,111 @@ function roundedReturn(){
       wall('图书馆正面横档',0,y+.53,8.475,8.12,.079,.096,stone);
       wall('图书馆层间边梁',0,y+1.63,8.50,8.18,.25,.72,white);
     }
-    wall('图书馆红色门楣',0,3.67,9.28,8.34,.64,.3,red);
-    wall('图书馆入门雨檐',0,3.39,9.21,8.72,.36,1.94,white);
+    wall('图书馆红色门楣',0,3.49,10.231,8.57,.503,.246,red);
+    wall('图书馆入门雨檐',0,3.222,9.21,8.72,.22,2.248,white);
     for(const sign of [-1,1])wall('图书馆侧廊米色棚',6.74+sign*1.42,4.23,7.53,3.09,.16,7.17,warm).rotation.z=-sign*.33;
     for(const t of [2.47,6.2,9.57])for(const sign of [-1,1])wall('图书馆侧廊立柱',6.74+sign*2.44,1.97,t,.15,3.94,.15,white);
     for(const dx of [-2,2])for(const dz of [-1.98,1.98])wall('图书馆东侧屋面小亭柱',20.5+dx,12.78,-.7+dz,.31,2.96,.31,white);
     wall('图书馆小亭白檐',20.5,14.27,-.7,5.1,.19,5.1,white);
     const roof=new THREE.Mesh(new THREE.ConeGeometry(3.86,1.84,4),red);
     roof.name='图书馆东侧红瓦四角亭';roof.position.set(20.5,15.21,-.7);roof.rotation.y=Math.PI*.25;g.add(roof);
-    const water=new THREE.Mesh(new THREE.CircleGeometry(1,42),paint(0x494547));
-    water.rotation.x=-Math.PI/2;water.scale.set(3.9,2.73,1);water.name='图书馆低屋面深色区域';water.position.set(15.06,11.405,-1.2);g.add(water);
-    for(let k=0;k<7;k++)wall('馆前浅色石阶',0,.054*(k+1),14.18-k*.5,10.8,.108*(k+1),.51,stone);
-    for(let j=0;j<5;j++)wall('图书馆屋面小座',-23+j*3.15,15.34,-4.22,1.38,.74,.86,block);
-    wall('图书馆东翼院落地坪',16.02,.28,7.68,17.89,.53,6.39,ivory);
-    wall('图书馆一侧深色长椅',15.08,.69,10.14,4.6,.23,1.03,brown);
+// 1 号片 41.86、42.97 秒与 8 号片 42.21、44.51 秒。左翼宽窗、右翼窄窗及屋顶平台。
+    const iron=paint(0x77817f),pale=paint(0xdcdad1),steel=paint(0x959b95),ink=paint(0x374046);
+    const glass=paint(0x516064),dusk=paint(0x3d494d),accent=paint(0x772f32);
+    const trim=(...a)=>{const o=wall(...a);o.userData.noCollision=true;return o;};
+    function libraryWindow(x,y,z,w,h,n,grille,tint){
+      trim('图书馆分组窗洞',x,y,z,w+.15,h+.115,.076,ink);
+      trim('图书馆窗片',x,y,z+.042,w,h,.046,tint);
+      for(let i=0;i<=n;i++)trim('图书馆钢窗立梃',x+w*(i/n-.5),y,z+.093,.047,h+.06,.052,iron);
+      for(const t of [-.5,.196,.5])trim('图书馆钢窗横梃',x,y+t*h,z+.093,w+.075,.047,.064,pale);
+      if(grille){
+        for(let i=0;i<=n*3;i++)trim('图书馆窗外防护条',x+w*(i/(n*3)-.5),y-h*.148,z+.184,.021,h*.673,.028,steel);
+        for(const t of [-.485,-.207,.177])trim('图书馆窗外钢管',x,y+t*h,z+.187,w+.087,.028,.037,steel);
+      }
+      trim('图书馆浅色窗台',x,y-h*.5-.092,z+.113,w+.266,.121,.359,pale);
+    }
+    // 保留背面原窗材质。实拍方向用嵌套窗片而不把两层窗线叠在一起。
+    for(let i=0;i<4;i++){
+      const x=-24.70+i*5.615;
+      for(const j of [0,1,2]){
+        const y=5.182+j*3.722;
+        libraryWindow(x,y,8.269,j===2?5.119:3.701,j===2?2.282:1.723,6,j!==2,j===2?dusk:glass);
+      }
+      trim('图书馆高窗外侧钢栏',x,12.434,8.69,5.572,.069,.073,iron);
+      trim('图书馆高窗下方遮阳带',x,11.394,8.49,5.693,.202,.646,white);
+    }
+    wall('图书馆空调机位',-6.278,7.119,8.693,1.195,.71,.607,pale);
+    for(let i=0;i<7;i++)trim('图书馆外机栅',-6.477+.102*i,7.117,9.006,.056,.525,.041,iron);
+    trim('图书馆检修管',-5.479,8.027,8.529,.091,6.56,.084,steel);
+    wall('图书馆东翼顶层前墙',15.041,9.542,5.19,22.353,3.406,1.664,white);
+    for(let j=0;j<7;j++){
+      const x=5.517+3.134*j;
+      libraryWindow(x,9.693,6.039,j===0?2.027:1.473,1.948,j===0?4:3,true,j%2?glass:dusk);
+      for(const y of [1.897,5.48])libraryWindow(x,y,4.501,2.686,1.876,4,true,j%3?glass:dusk);
+    }
+    for(let j=0;j<3;j++)trim('图书馆东翼红砖裙',5.959,j*3.755+.682,4.629,4.114,1.296,.075,red);
+    trim('图书馆东侧顶层白板梁',15.151,7.855,5.65,22.505,.266,.971,pale);
+    wall('图书馆东翼侧栏',25.967,11.633,-1.151,.289,.709,14.451,pale);
+    wall('图书馆东翼平台外栏',15.003,11.619,5.92,22.389,.627,.21,white);
+    wall('图书馆东翼栏帽',15.003,11.964,5.92,22.553,.106,.267,steel);
+    wall('图书馆东翼平台收边',15.157,11.301,5.266,22.653,.176,1.752,roofM);
+    wall('图书馆平台花架',4.479,15.088,3.699,.791,.687,9.535,pale);
+    for(let k=0;k<2;k++)libraryWindow(6.158+3.562*k,13.379,4.172,3.274,1.892,5,false,dusk);
+    // 中央门洞后是透暗的内墙。顶棚外沿向前伸到玻璃外侧。
+    wall('图书馆正门左侧瓷墙',-4.121,1.876,8.966,.461,3.864,1.596,red);
+    wall('图书馆正门右侧瓷墙',4.104,1.876,8.966,.448,3.864,1.596,red);
+    for(const x of [-3.661,3.655]){
+      wall('图书馆门框方柱',x,1.727,8.625,.31,3.542,.391,stone);
+      wall('图书馆柱外白边',x,1.727,8.853,.105,3.542,.08,white);
+    }
+    for(const x of [-1.407,-.08,.08,1.407]){
+      trim('图书馆入口玻璃竖边',x,1.423,8.578,.057,2.891,.063,steel);
+      trim('图书馆推门扶手',x,1.067,8.649,.036,.403,.08,warm);
+    }
+    trim('图书馆红色上亮窗',0,9.771,8.587,7.828,.676,.094,accent);
+    for(let i=0;i<8;i++)trim('图书馆上亮竖框',i*1.013-3.546,9.784,8.652,.053,.734,.058,iron);
+    for(const y of [3.524,6.846]){
+      trim('图书馆窗前浅色栏板底',0,y+.021,8.804,7.916,.189,.702,white);
+      for(let j=0;j<=16;j++)trim('图书馆窗前栏杆',j*.465-3.72,y+.583,9.089,.035,1.02,.035,iron);
+      for(const t of [.111,.518,1.098])trim('图书馆窗前横栏',0,y+t,9.089,7.574,.051,.057,steel);
+    }
+    // 图书馆匾额背板、上檐及穿过三角架的细拉杆。
+    for(let j=0;j<17;j++)trim('图书馆门头红色分层',0,10.731+j*.221,8.716,7.964,.217,.139,red);
+    trim('图书馆三角额顶横杆',0,15.56,8.543,8.566,.329,.527,pale);
+    wall('图书馆挑架金属竖撑',0,17.293,3.77,.071,4.246,.075,steel);
+    for(const s of [-1,1])campusBeam(g,'图书馆白架横撑',[s*4.25,15.544,-.38],[s*4.25,15.544,8.7],.219,white);
+    // 画面右侧为草灰色双坡棚、露台和砖红小亭。棚下留出整条横向通道。
+    wall('图书馆侧厅低檐平台',13.386,3.557,7.477,7.94,.334,6.107,white);
+    wall('图书馆侧厅红檐带',13.384,3.581,10.567,7.986,.587,.291,red);
+    for(const x of [9.756,16.932])wall('图书馆侧厅细柱',x,1.704,10.071,.226,3.508,.238,pale);
+    const lamp=paint(0xa18669);
+    for(const x of [5.047,6.742,8.441]){
+      const y=x<6||x>8?3.84:4.227;
+      trim('图书馆侧棚头铜色饰框',x,y,11.22,.761,.566,.094,brown);
+      trim('侧棚头浅色内格',x,y,11.279,.595,.424,.04,lamp);
+      for(let i=0;i<4;i++)trim('棚檐铜格',x-.216+.144*i,y,11.324,.025,.38,.024,brown);
+    }
+    for(const s of [-1,1]){
+      campusBeam(g,'图书馆侧廊前挑白边',[6.74,4.732,11.197],[6.74+s*2.896,3.751,11.197],.126,white);
+      for(let i=0;i<10;i++)campusBeam(g,'图书馆侧棚压条',[6.74,4.791,4.289+i*.746],[6.74+s*2.83,3.817,4.289+i*.746],.051,pale);
+    }
+    // 屋顶深色区域在两帧中轮廓不规则。只表现边线和深色平面，不推定水深或用途。
+    const outline=new THREE.Shape();
+    outline.moveTo(-3.511,-1.813);
+    outline.bezierCurveTo(-3.791,-3.114,-.974,-2.29,1.383,-2.456);
+    outline.bezierCurveTo(3.914,-2.71,3.974,-.317,3.676,1.654);
+    outline.bezierCurveTo(1.942,3.097,-2.97,1.647,-3.394,.918);
+    outline.closePath();
+    for(const k of [0,1]){
+      const bed=new THREE.Mesh(new THREE.ShapeGeometry(outline,40),k?ink:red);
+      bed.name=k?'图书馆低屋面深色区域':'低屋面不规则砖边';
+      bed.position.set(14.87,11.434+.016*k,-.639);bed.rotation.x=-Math.PI/2;bed.scale.setScalar(k?.947:1.033);g.add(bed);
+    }
+    for(const s of [-1,1]){
+      wall('低屋面小亭矮座',20.5,11.722,-.7+s*1.993,4.218,.658,.29,white);
+      campusBeam(g,'小亭屋脊瓦',[20.5,16.104,-.70],[20.5+2.629*s,14.372,-3.296],.107,red);
+      campusBeam(g,'小亭屋脊瓦',[20.5,16.104,-.70],[20.5+2.629*s,14.372,1.896],.107,red);
+    }
     batchStaticBoxes(g);
   }
 // 1 号片 43.75–46.49 秒、8 号片 49.76 秒和 16 号片 19.23 秒。

@@ -164,6 +164,29 @@ for(const side of [-1,1]){
 }
 checkPoints('北侧球道及网内',Array.from({length:39*23},(_,i)=>grass(i%23-11,-19+Math.floor(i/23))));
 for(const z of [13.43,14.371,15.623])block('彩阶廊内玻璃门',yard(24.06,z,2.718),yard(27.72,z,2.718));
+// 图书馆双入口及侧向通行，独立用五度轴线，不依赖场景里临时摆放的检查点。
+const library=(u,v)=>{
+  const a=5*Math.PI/180,x=-212+Math.cos(a)*u+Math.sin(a)*v,z=-91+Math.cos(a)*v-Math.sin(a)*u;
+  return V(x,A.grade(A.local(x,z)[1]),z);
+};
+for(const x of [-2.848,-1.31,0,1.455,2.964]){
+  const axis=[library(x,16.409),library(x,11.238),library(x,9.301)];
+  walk('图书馆连贯铺地 '+x,axis,0);block('正门玻璃 '+x,axis.at(-1),library(x,7.36));
+}
+for(const x of [4.968,5.63,6.536,7.52,8.71]){
+  walk('图书馆侧檐下 '+x,[library(x,15.36),library(x,10.41),library(x,5.29)],0);
+  block('侧廊内墙 '+x,library(x,6.97),library(x,3.73));
+}
+for(const z of [6.861,7.479,8.566]){
+  walk('连棚树荫旁横穿 '+z,[library(5.94,z),library(10.68,z),library(15.819,z)],0);
+}
+for(const z of [14.82,15.31,16.412])walk('蓝椅前绕行 '+z,[library(6.54,z),library(17.184,z),library(22.91,z)],0);
+for(const z of [15.61,16.27,17.127])walk('图书馆前棕榈道 '+z,[library(-25.45,z),library(-14.421,z),library(-.02,z)],0);
+checkPoints('图书馆门廊下及外侧广场',Array.from({length:25*30},(_,i)=>library(-3.12+.26*(i%25),8.969+.266*Math.floor(i/25))));
+checkPoints('侧廊横向出入口',Array.from({length:17*39},(_,i)=>library(4.812+.217*(i%17),5.249+.261*Math.floor(i/17))));
+for(const x of [11.858,14.249,16.761,20.039,23.619]){
+ block('东花台或长座 '+x,library(x,15.374),library(x,10.432));
+}
 const total=k=>data.walks.reduce((v,row)=>v+row[k],0);
 data.summary={walks:data.walks.length,blockers:data.barriers.length,samples:data.heights.reduce((s,r)=>s+r.count,0),
   frames:total('frames'),air:total('air'),miss:total('miss'),drift:Math.max(...data.walks.map(r=>r.drift)),issues:data.issues.length};

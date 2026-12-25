@@ -491,7 +491,7 @@ const primaryApproach=(()=>{
   vestibule('年级入口檐边石',0,3.121,1.429,7.812,.187,.223,cap);
   const words=(parent,n,str,u,y,v,w,h,rot,ink,vertical=false)=>{
     const tex=makeTex(vertical?128:768,vertical?768:128,(g,a,b)=>{
-      g.clearRect(0,0,a,b);g.font='bold 100px "KaiTi","SimSun",serif';
+      g.clearRect(0,0,a,b);g.font='bold '+(vertical&&str.length>3?124:100)+'px "KaiTi","SimSun",serif';
       g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';
       [...str].forEach((c,i)=>g.fillText(c,vertical?a/2:a*(i+.5)/str.length,vertical?b*(i+.5)/str.length:b/2));
     });
@@ -520,6 +520,84 @@ const primaryApproach=(()=>{
   }
   vestibule('实验楼白色竖带',-12.158,8.45,.167,4.388,16.93,.526,plaster);
   words(entrance,'实验楼竖题','实验楼',-12.158,11.015,.434,1.3,4.176,0,'#5d412d',true);
+// 10 号片 9.43–9.75 秒。三角门额有三道内线，正面蓝白弧形展板凹进门柱后。
+  // 左柱首字暂读作“诵”，其余依据 10 号片 9.72 及 16 号片 16.72 两帧。展板小字不推定。
+  const inkTone=paint(0x434340);
+  const vtrim=(...args)=>spare(vestibule(...args));
+  const rimTone=paint(0xb9b6ac),letter=paint(0x85353b),panel=paint(0x26577b);
+  for(const s of [-1,1]){
+    for(const d of [0,.18,.36]){
+      const y=4.287-d;
+      kicker('实验楼门头细线',[s*(2.743-d*2.634),3.762,1.513],[0,y,1.513],.037,rimTone);
+    }
+    vtrim('年级门廊柱外框',s*3.483,1.684,1.367,.497,2.673,.081,plaster);
+    vtrim('年级门廊柱红底座',s*3.484,.41,1.421,.521,.191,.031,letter);
+    vtrim('年级门厅边台面',s*4.683,2.804,.837,1.744,.072,.519,ivory);
+    vtrim('年级门廊上色边柱',s*3.901,1.689,.211,.384,2.893,.428,umber);
+    vtrim('檐下深色小窗',s*5.111,1.882,-2.681,.643,1.705,.068,inkTone);
+    for(let k=-1;k<=1;k++)vtrim('年级门楣圆灯',2.787*s,3.014,.287+k*.506,.257,.068,.151,ivory);
+    words(entrance,'年级入口竖联',s<0?'诵千古美文':'做少年君子',s*3.476,1.689,1.443,.434,2.366,0,'#862034',true);
+    for(let k=0;k<2;k++){
+      const x=s*(4.074+k*.816);
+      vtrim('展板旁铝框',x,1.577,-2.661,.066,2.448,.13,edge);
+      for(let j=0;j<3;j++)vtrim('年级门厅通知单',x+.298*s,1.748-j*.352,-2.643,.364,.229,.016,j===0?ivory:plaster);
+    }
+  }
+  // 使用简化圆弧和色带，中心只留可辨认的浅色轮廓。
+  const scarlet=new THREE.Shape([new THREE.Vector2(-.341,3.849),new THREE.Vector2(.885,4.132),new THREE.Vector2(1.62,3.852)]);
+  const flare=new THREE.Mesh(new THREE.ShapeGeometry(scarlet),letter);
+  flare.position.z=1.574;flare.name='年级门额红色三角嵌片';entrance.add(spare(flare));
+  const hallFace=makeTex(1024,448,(c,w,h)=>{
+    c.fillStyle='#316280';c.fillRect(0,0,w,h);
+    const arc=(r,color,width,a=Math.PI,b=2*Math.PI)=>{
+      c.beginPath();c.arc(518,373,r,a,b);c.lineWidth=width;c.strokeStyle=color;c.stroke();
+    };
+    for(const [r,shade,q]of [[352,'#2e4364',34],[310,'#b7d4d9',37],[293,'#477b96',9],[251,'#162c51',72],[180,'#9ec7cd',32],[132,'#3c5a80',56]]){
+      arc(r,shade,q);
+    }
+    for(let i=0;i<34;i++){
+      const t=Math.PI+i*Math.PI/34;
+      arc(252,i%3===0?'#f2f0d3':'#aac5d0',13,t,t+.052);
+    }
+    for(const [x,color]of [[44,'#7f332e'],[123,'#48988f'],[878,'#a89a72'],[954,'#345784']]){
+      c.fillStyle='#d6ddcf';c.fillRect(x-32,161,67,208);
+      c.fillStyle=color;c.fillRect(x-24,176,48,64);
+      for(let j=0;j<8;j++)c.fillRect(x-24,263+j*11,48-(j%3)*4,4);
+    }
+    c.lineWidth=21;c.strokeStyle='#dfdfcc';
+    c.beginPath();c.moveTo(521,302);c.bezierCurveTo(412,229,354,349,511,383);
+    c.bezierCurveTo(695,321,627,236,521,302);c.stroke();
+    c.beginPath();c.arc(518,224,32,0,2*Math.PI);c.stroke();
+  });
+  const poster=new THREE.Mesh(new THREE.PlaneGeometry(5.9,2.543),new THREE.MeshLambertMaterial({map:hallFace}));
+  poster.name='年级门厅蓝白弧面宣传板';poster.position.set(0,1.577,-2.59);entrance.add(spare(poster));
+  for(const s of [-1,1]){
+    vestibule('门额上方深色方框',s*1.478,5.171,.445,1.021,1.007,.11,umber);
+    vtrim('门额上方浅嵌框',s*1.478,5.171,.509,.942,.906,.063,charcoal);
+    for(let k=0;k<3;k++)vtrim('门额铜色方框条',s*1.478,5.487-k*.316,.566,.848,.061,.052,brass);
+  }
+  vtrim('门顶小圆座',0,5.841,.421,.103,1.116,.182,umber);
+  for(let k=-2;k<=2;k++)vtrim('门顶小金属片',k*.204,6.107-.097*Math.abs(k),.547,.196,.298,.07,brass).rotation.z=-k*.413;
+  // 窗面细分一直延续到靠馆的窄窗，单独保留实验楼题字白带。
+  // 仅覆盖本次细分的正立面，透视变化时旧的宽窗底色不会从窄窗之间露出。
+  vtrim('实验楼竖格窗后上墙',-5.604,10.129,.021,47.672,13.495,.042,plaster);
+  for(const [a,b]of [[-29.44,-6.047],[6.047,18.235]])vtrim('实验楼首层原墙面',(a+b)/2,1.661,.022,b-a,3.392,.043,plaster);
+  const stainless=paint(0xa6a8a3),blinds=paint(0x857d6f);
+  for(let j=0;j<5;j++){
+    const y=1.783+j*3.4;
+    for(let k=0;k<20;k++){
+      const x=-28.166+k*2.373;
+      if(Math.abs(x+12.158)<2.919||(!j&&Math.abs(x)<7.031))continue;
+      const wide=x> -10,span=wide?2.138:1.93,h=wide?1.871:1.804;
+      vtrim('实验楼分组长窗',x,y,.075,span,h,.146,charcoal);
+      vtrim('实验楼窗内百叶',x,y,.145,span-.117,h-.074,.064,(k+j)%4?blinds:inkTone);
+      for(let a=0;a<=6;a++)vtrim('实验楼钢格栅',x+span*(a/6-.5),y,.201,.033,h+.034,.054,stainless);
+      for(const v of [-.491,.03,.183,.487])vtrim('实验楼格栅横杆',x,y+h*v,.214,span,.035,.047,stainless);
+      for(const s of [-1,1])vtrim('实验楼窗框立柱',x+s*span*.498,y,.226,.069,h,.123,ivory);
+      vtrim('实验楼白色窗台',x,y-h*.5-.024,.203,span+.138,.092,.375,ivory);
+      if(wide&&j>0)vtrim('实验楼红瓷窗裙',x,y-h*.5-.503,.133,span+.161,.877,.057,redSkirt);
+    }
+  }
   batchStaticBoxes(entrance);
   // 左侧红砖校道与贴墙篮球架。10.mp4 10.17–11.27，16.mp4 14.73、22.87。
   // 16 号片 14.73 秒两组蓝架同时可见，间距用墙面三跨窗与两棵树定位。
@@ -556,6 +634,60 @@ const primaryApproach=(()=>{
       wbox('红墙球架浅绿篮板边',poleX+side*.892,3.557,12.003,.046,1.09,.045,blue);
     }
     wbox('篮架深色底座',poleX,.042,9.42,.558,.085,.585,ashlar);
+  }
+// 1 号片 41.77–43.13 和 8 号片 42.21 秒。门廊前铺地连贯，仅左边缘呈锯齿状。
+  // 沿用真实场坪的微坡，不把斜向收边挤成横挡两处入口的七级大台阶。
+  const lib=(x,z)=>[wing.position.x+Math.cos(wing.rotation.y)*x+Math.sin(wing.rotation.y)*z,
+    wing.position.z-Math.sin(wing.rotation.y)*x+Math.cos(wing.rotation.y)*z];
+  const tilePath=([x,z])=>lib(x,z);
+  const frow=[[-4.13,8.287],[9.535,8.287],[9.535,4.33],[17.181,4.33],[17.181,11.393],
+    [9.46,11.393],[9.534,16.68],[1.032,16.68]];
+  const rimline=[[1.039,16.68]];
+  for(let j=0;j<6;j++){
+    const x=1.039-(j+1)*.885,z=16.68-j*.827;
+    rimline.push([x,z],[x,z-.827]);
+  }
+  frow.push(...rimline.slice(1),[-4.17,10.421]);
+  carpet('图书馆连贯门前石板',frow.map(tilePath),trackside,.009);
+  for(let i=1;i<rimline.length;i++){
+    const [x,z]=rimline[i-1],[s,t]=rimline[i];
+    const v=lib((x+s)*.5,(z+t)*.5)[1];
+    spare(wbox('图书馆地面折线拼缝',(x+s)/2,grade(v)-grade(46)+.012,(z+t)/2,Math.abs(x-s)+.043,.011,Math.abs(z-t)+.043,dark));
+  }
+  // 树列在宽檐外，蓝色低座在花圃前。避开侧门和球架下的通道。
+  const plan=[[11.04,11.5],[16.56,10.884],[17.84,6.726],[24.26,6.438],[25.68,10.037],[24.269,12.067],
+    [20.222,13.191],[15.46,13.77],[11.096,13.392]].map(tilePath);
+  raised('图书馆东花台砖座',plan,-.033,.356,brick);
+  raised('图书馆花树下土层',plan,.358,.404,loam);
+  band('图书馆东花台白色压边',plan,.143,.357,.497,cap,true);
+  for(let i=0;i<63;i++){
+    const [u,v]=lib(12.038+11.3*rnd(),11.833+.903*rnd());
+    bud('馆东绿篱',u,grade(v)+.642,v,.387+.454*rnd(),.358,.542,shortHedge[i%5]);
+  }
+  // 16 号片 20.01 秒贴近花带可见紫红色花簇。
+  const petals=[0xad2152,0xdf487f,0xaa325c,0xe16883];
+  for(let j=0;j<3;j++){
+    const start=[14.5,19.63,23.68][j],z=[13.05,12.27,11.32][j];
+    for(let k=0;k<34;k++){
+      const [x,y]=lib(start-.986+1.932*rnd(),z+rnd()*.376);
+      bud('图书馆花木',x,grade(y)+1.021+rnd()*.261,y,.347,.458,.29,shortHedge[(k+j)%4]);
+      bud('图书馆紫红色花簇',x+.051,grade(y)+1.224+rnd()*.32,y,.172,.136,.195,petals[k%4]);
+    }
+  }
+  const benchBlue=paint(0x3f688e);
+  const hy=grade(lib(17.974,13.693)[1])-grade(46);
+  for(let i=0;i<4;i++)wbox('图书馆树前蓝长座',17.974,hy+.454,13.693+.131*i,3.414,.097,.111,benchBlue);
+  for(const s of [-1,1]){
+    wbox('图书馆蓝椅钢架',17.974+s*1.362,hy+.236,13.894,.104,.562,.449,pewter);
+    wbox('图书馆蓝椅后撑',17.974+s*1.362,hy+.518,13.615,.104,1.061,.087,pewter);
+  }
+  for(let k=0;k<3;k++)wbox('图书馆蓝椅背面条板',17.974,hy+.674+k*.144,13.686,3.41,.117,.092,benchBlue);
+  const ringMat=courtNet.mat.clone();ringMat.color.setHex(0xe1decd);
+  for(const x of [-9.41,-23.14]){
+    const cloth=new THREE.Mesh(courtNet.geo,ringMat);
+    cloth.name='图书馆侧面篮网';cloth.position.set(x,3.05,12.253);cloth.userData.noCollision=true;wing.add(cloth);
+    wbox('贴墙篮架底部海绵',x,1.009,9.424,.34,1.855,.362,blue);
+    wbox('侧道篮球架短红护脚',x,.184,9.424,.384,.19,.391,brick);
   }
   batchStaticBoxes(wing);
   // 灌木及入口构件
@@ -693,5 +825,8 @@ const primaryApproach=(()=>{
   finishPlants();
   batchStaticBoxes(group);
   const starts={'gym-gate':[vec(0,90.73),vec(0,38.41)],'gym-steps':[vec(0,13.57),vec(0,58.94)]};
+  const libPt=(x,z)=>vec(...lib(x,z));
+  starts['school-library']=[libPt(.063,16.317),libPt(.063,8.97)];
+  starts['school-arcade']=[libPt(6.536,15.36),libPt(6.536,5.831)];
   return {group,routes,starts};
 })();
