@@ -71,6 +71,17 @@ function run(id,start,list,count,speed){
 const plans=JSON.parse(fs.readFileSync(path.join(__dirname,'routes-school/access-paths.json'),'utf8'));
 for(const p of plans)run(p.id,p.start,p.points,p.count,4);
 for(const p of plans.filter(r=>['gate','field','passage','corner'].includes(r.id)))run(p.id,p.start,p.points,p.count,7);
+// 扩展路线沿用浏览器步行使用的转弯点。坐标变换由当前版本的场景提供。
+if(process.argv.includes('--school')){
+ const routes=require('./routes-school/marked-levels.json'),world=get('seniorWorldPoint');
+ const start=proof.steps;
+ for(const r of routes){
+   assert(r.back&&r.points&&r.count!==undefined,r.id);
+   const via=r.points.filter(([p])=>p).map(([p])=>r.local?world(...p):V(p));
+   for(const speed of [4,7])run(r.id,r.start,via,r.count,speed);
+ }
+ proof.school={routes:routes.length,speeds:[4,7],steps:proof.steps-start};
+}
 assert.equal(sha('dist/campus.js'),proof.app);
 assert(near.stats.peak<full.stats.triangles/3);assert(near.stats.loads>100);
 proof.blockTimes.sort((a,b)=>a-b);

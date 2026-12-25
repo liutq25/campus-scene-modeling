@@ -51,11 +51,15 @@ const shot=(p,out,key)=>p.screenshot({path:path.join(out,key+'.jpg'),type:'jpeg'
 const heap=async c=>{await c.send('HeapProfiler.collectGarbage');const h=await c.send('Runtime.getHeapUsage');return h};
 const phone='手机漫游.html',app=hash(path.join(root,'dist/campus.js')),rev=app.slice(0,16);
 // 可选的旧版离线目录只作为历史参考。当前全量模式仍是隔离模型变动的画质基准。
-const baseline=process.argv[4]&&path.resolve(process.argv[4]);
+// --delivery 保留同一套分区碰撞和可见性优化，仅改变加载入口。末尾可附旧版目录。
+const delivery=process.argv[4]==='--delivery';
+const prior=process.argv[delivery?5:4];
+if(delivery)assert(Number.isInteger(+process.argv[3])&&+process.argv[3]>0,'入口对照需要指定轮数');
+const baseline=prior&&path.resolve(prior);
 const previous=baseline&&hash(path.join(baseline,'dist/campus.js'));
 const oldPhone=baseline&&fs.existsSync(path.join(baseline,phone));
-const modes=baseline?['whole','phone','before']:['whole','split','phone'];
-const urlOf=m=>pathToFileURL(path.join(m==='before'?baseline:root,m==='phone'||(m==='before'&&oldPhone)?phone:file)).href+'?perf=balanced'+(m==='whole'?'&cache=full&bundle=single':'');
+const modes=delivery?['bundled','split','phone',...(baseline?['before']:[])]:baseline?['whole','phone','before']:['whole','split','phone'];
+const urlOf=m=>pathToFileURL(path.join(m==='before'?baseline:root,m==='phone'||(m==='before'&&oldPhone)?phone:file)).href+'?perf=balanced'+(m==='whole'?'&cache=full&bundle=single':m==='bundled'?'&bundle=single':'');
 const digest=data=>crypto.createHash('sha256').update(data).digest('hex');
 function checkSettings(ref,b){
  for(const k of ['surface','quality','dpr','gpu','shade','sky','antialias','camera'])assert.deepEqual(b[k],ref[k],k);
@@ -181,7 +185,8 @@ async function ready(p,m){
  assert.equal(status.rev,m==='before'?previous.slice(0,16):rev);assert.equal(status.quality,'balanced');
  if(software)assert(/swiftshader/i.test(status.gpu),'未能启用软件渲染复核');
  if(m==='before'&&!oldPhone)assert(['single','parts'].includes(status.mode));
- else assert.equal(status.mode,m==='split'?'parts':m==='whole'?'single':'embedded');
+ else assert.equal(status.mode,m==='split'?'parts':m==='whole'||m==='bundled'?'single':'embedded');
+ if(delivery&&m!=='before')assert(status.tier,'入口对照中误关了场景优化');
  return status;
 }
 async function quality(browser){
@@ -253,6 +258,7 @@ async function repeatFrames(browser){
 }
 async function measure(browser,n){
  const report={app,previous,version:browser.version(),viewport:[390,844,3],rounds:n,errors:[],warnings:[],runs:[],complete:false};
+ if(delivery)report.delivery=true;
  const write=()=>save(path.join(dest,'performance.json'),report);
  for(let i=0;i<n;i++){
   for(let k=0;k<modes.length;k++){
@@ -273,6 +279,12 @@ async function measure(browser,n){
       xy:firstPerson.getBody().position.toArray(),gl:renderer.getContext().getError()}));
     assert.deepEqual(b.entry.xy,report.runs[0].entry.xy);
     assert.deepEqual(b.entry.camera,report.runs[0].entry.camera);
+    if(delivery&&key!=='before'){
+      const ref=report.runs[0].entry;
+      assert.equal(b.entry.tris,ref.tris);
+      assert.equal(b.entry.calls,ref.calls);
+      assert.equal(b.entry.physics.triangles,ref.physics.triangles);
+    }
     assert(b.entry.ack>0&&b.entry.delay>=0&&!b.entry.lock);
     b.jsWalk=await heap(cd);
     const c=await p.locator('#walkPad').boundingBox();const pt={x:c.x+c.width/2,y:c.y+8,id:1,radiusX:3,radiusY:3};
