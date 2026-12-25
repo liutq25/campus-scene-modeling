@@ -4,7 +4,12 @@ const primaryWalk=(()=>{
   const v=(...p)=>new THREE.Vector3(...p);
   const spur=W.direct,lower=Q.lower,entry=C.routes.northEntry;
   const {cutouts,rises}=C.group.userData.layout;
+  const school=scene.getObjectByName('西侧内院回形楼');
+  // 直接采用临场校舍坐标，落脚在门前及门廊内，最深至画面可辨的内墙。
+  const walkIn=(x,y,z)=>v(x,y,z).applyQuaternion(school.quaternion).add(school.position);
   const paths={
+    'school-white':[walkIn(60,-.325,6.33),walkIn(52.18,-.35,6.33),walkIn(47.384,0,6.33)],
+    'school-bend':[walkIn(59,-.325,-1.18),walkIn(52.5,-.35,-1.18),walkIn(47,.7925,-1.18)],
     'court-apron':L.routes.apron,
     'court-corner':[v(-97.55,-1.52,46.69),...spur.slice(6)],
     'court-field':spur.slice(6,11).reverse(),
@@ -14,6 +19,8 @@ const primaryWalk=(()=>{
     'court-upper':C.routes.toRoof.slice(5).reverse()
   };
   const labels={
+    'school-white':['小学部操场 · 白楼门廊',.054],
+    'school-bend':['小学部操场 · 转角廊下',.045],
     'court-apron':['小路口 · 绿带通行',-.12],
     'court-corner':['小路转角 · 直梯及二楼',-.24],
     'court-field':['小学部操场 · 回看直梯',.14],
@@ -41,7 +48,7 @@ const primaryWalk=(()=>{
     hall:{start:'court-side',list:C.routes.toGallery,levels:21}
   };
   for(const [key,list]of Object.entries(paths)){
-    const levels=({'court-corner':branchSteps,'court-field':branchSteps,'court-side':rises,'court-lower':rises})[key]||0;
+    const levels=({'school-white':2,'school-bend':6,'court-corner':branchSteps,'court-field':branchSteps,'court-side':rises,'court-lower':rises})[key]||0;
     walks[key]={start:key,list,levels};
   }
   for(const key of ['north','south']){

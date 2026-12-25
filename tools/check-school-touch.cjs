@@ -38,6 +38,9 @@ function walk(to){
  let ticks=0,metres=0,up=0,down=0,peak=0,drift=0;
  for(;ticks<max&&gap()>.0005;ticks++){
    const old=p.clone(),d=Math.min(.04,gap(),len0-.04*ticks);
+   // 整数步长相除可能让 ceil 多取一次。余量小于浮点时钟分辨率时，不生成零时长的一帧。
+   // 仍检查实际剩余距离与终点高度，如有侧偏由下一次真实摇杆输入调整。
+   if(d<1e-9)break;
    c.advance(c.t+=d*250);c.read();
    const len=Math.hypot(p.x-old.x,p.z-old.z),dy=p.y-old.y;
    const contact=s=>Math.abs(world.support(p.x+(p.x-old.x)*s/len,p.z+(p.z-old.z)*s/len,p.y+.012,p.y-.012)-p.y)<.006;

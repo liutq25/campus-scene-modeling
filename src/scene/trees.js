@@ -8,16 +8,16 @@ const treeList = [
   [-101,-81.61,.45],[-103,-54.3,.35],[-102,-53.08,.40],[-108.6,49.71,.245,CAMPUS_PLAN.primary.paving],
   [65,-48,1.08],[65,-22,1.39],[64,21,1.26],[67,-50,1.18],
   [-40,84,1.14],[-34,89,1.18],[-54.6,91.2,1.40],[-54.4,118.6,1.44],
-  [-146.85,-37.32,1.23,CAMPUS_PLAN.primary.paving],[-150,76,1.05],[-161,-4,1.05],[-120,136,1.05],
+  [-147.53,-38.36,1.142,CAMPUS_PLAN.primary.paving],[-150,76,1.05],[-142.45,40.56,1.26,CAMPUS_PLAN.primary.paving],[-120,136,1.05],
   [64,98,1.17],[-103,160,1.25],[56,141,1.05],[-140,43,1.05,CAMPUS_PLAN.primary.paving],
-  [-156,104,1.05],[82,96,1.19],[-186,-8,1.05],[-166,122,1.05],
+  [-156,104,1.05],[82,96,1.19],[-110.91,-42.47,1.36,CAMPUS_PLAN.primary.paving],[-166,122,1.05],
   [55,111,1.26],[54,124,1.18],[56,149,1.13],[54,172,1.2],
   [-58.45,93.15,1.63,-5.28],[-58.61,115.36,1.78,-5.28],
   // 1 号片 46–49 秒，左侧树带退到图书馆一侧，露出馆面和球场入口。
   ...[[-17.54,75.79,1.26],[-17.92,70.28,1.128],[-18.15,65.8,1.19],[-18.23,60.41,1.139],
       [-19.6,36.42,.997],[-19.94,30.72,1.085],[-22.27,21.43,.865],[-29.67,8.27,.964],[-30.45,3.96,.922]]
     .map(([u,v,s])=>[...PRIMARY_APPROACH.world(u,v),s,PRIMARY_APPROACH.grade(v)]),
-  ...[-114,-120,-126,-132,-138].map((z,i)=>[-131.31+.13*(z+125),z,.875+i*.054]),
+  ...[-114,-120,-126,-132,-138].map((z,i)=>[-131.31+.13*(z+125),z,.875+i*.054,CAMPUS_PLAN.primary.paving]),
 
   // 8 号片球门轴右侧为连续乔木带，左侧透过棕榈仍可看到贴墙球架。
   ...[[19.83,18.27,1.01],[25.71,21.74,1.28],[17.98,46.34,1.24],[-27.99,12.48,.882],
@@ -46,6 +46,7 @@ const treeList = [
   const n = treeList.length;
   const trunkGeo = new THREE.CylinderGeometry(0.20, 0.34, 3.0, 6);
   const trunkMesh = new THREE.InstancedMesh(trunkGeo, new THREE.MeshLambertMaterial({ color: 0x66482f }), n);
+  trunkMesh.name='校园乔木树干';
   const branchGeo = new THREE.CylinderGeometry(0.06, 0.13, 2.1, 5);
   const branches = new THREE.InstancedMesh(branchGeo, new THREE.MeshLambertMaterial({ color: 0x5b402b }), n * 2);
   const foliageTex = _campusOriginalMode ? makeTex(256, 256, (g, w, h) => {
@@ -63,6 +64,7 @@ const treeList = [
   const canopyMat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: foliageTex });
   const canopyLayers = [];
   for (let l = 0; l < 5; l++) canopyLayers.push(new THREE.InstancedMesh(canopyGeo, canopyMat, n));
+  for(const m of canopyLayers)m.name='校园乔木树冠';
   const palette = [0x507d37, 0x56893e, 0x466b31, 0x659249, 0x3c6e33, 0x558349];
   const dummy = new THREE.Object3D();
   const col = new THREE.Color();

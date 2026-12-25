@@ -588,7 +588,7 @@ const primaryApproach=(()=>{
   // 9.mp4 57.63–58.83 秒与 15.mp4 12.97 秒同一段彩绘白墙，后续转到场边树下。
   // 只画出可辨的色团、星形和线条，遮住的图案不作精确临摹。
   const grassY=P.paving;
-  const greenStart=-47.46,greenLength=28.72,greenV=greenStart+greenLength/2;
+  const greenStart=-43.12,greenLength=27.12,greenV=greenStart+greenLength/2;
   const tiles=makeTex(2048,196,(ctx,w,h)=>{
     const ink=(x,y,r,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,2*PI);ctx.fill();};
     const patch=(path,c)=>{ctx.fillStyle=c;ctx.beginPath();for(const [x,y]of path)ctx.lineTo(x,y);ctx.closePath();ctx.fill();};
@@ -632,9 +632,9 @@ const primaryApproach=(()=>{
   box('绿篱低矮压沿',21.766,grassY+.454,greenV,1.044,.084,greenLength+.34,cap);
   box('体育馆侧种植土',21.766,grassY+.50,greenV,.907,.06,greenLength+.154,loam);
   for(let j=0;j<112;j++)bud('彩绘墙脚密绿篱',21.78+.17*(j%2-.5),grassY+.732+rnd()*.089,
-    greenStart+j*.259,.545,.359,.408,shortHedge[j%5]);
+    greenStart+j*.242,.545,.359,.408,shortHedge[j%5]);
   for(let j=0;j<5;j++){
-    const v=greenStart+3.02+5.777*j;
+    const v=greenStart+2.688+5.424*j;
     box('彩绘墙上暗窗',21.018,grassY+3.455,v,.042,1.044,5.42,charcoal);
     box('彩绘外挑窗眉',20.991,grassY+4.168,v,.763,.308,5.606,plaster);
     box('墙脚排水篦',22.77,grassY+.012,v,.327,.02,.529,ashlar).userData.noCollision=true;

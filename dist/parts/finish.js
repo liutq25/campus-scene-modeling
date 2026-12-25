@@ -229,9 +229,10 @@ const PRIMARY_APPROACH=(()=>{
   const unit=t=>Math.max(0,Math.min(1,t));
   const grade=v=>P.paving+.35*unit((v-foot)/(bend-foot))+rise*unit((v-split)/(gate-split));
   const at=(u,v,h=0)=>{const [x,z]=world(u,v);return [x,grade(v)+h,z];};
-  const westStop=-31.25;
+  // 西侧三列窄窗楼的凹门厅。小场地坪止于真实门后，保留低廊两宽阶原边界。
+  const westStop=-3.06;
   // 接缝藏在建筑基脚下。两个地面共用同一包络，保留小场北梯平台和夹层球场原边界。
-  const seam=[[P.west,westStop],world(32,106),world(14,106),world(12,118),
+  const seam=[[P.west,westStop],[-155.49,westStop],[-155.49,-31.25],world(32,106),world(14,106),world(12,118),
     world(-12,118),world(-21,106),world(-28,92),world(-36,76),world(-36,16),
     world(-45,14),world(-47,-4),world(-82,-5),world(-82,-39),world(-36,-39),
     world(-36,-55.32),[P.pocketSide,P.northPocket]];

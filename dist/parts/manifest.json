@@ -1,5 +1,5 @@
 {
-  "app": "58e5049194a6b3bb50d417906c39bdda1af688f8b022264f3cd0878c2b33aa14",
+  "app": "bf956f687d446f27e3b9f3eee9264bf3ba1b11d653aaae5213d20672e04b651f",
   "files": [
     {
       "id": "engine",
@@ -17,8 +17,8 @@
       "id": "finish",
       "title": "准备场地与建筑材质",
       "file": "dist/parts/finish.js",
-      "sha256": "e327a9d9eb22d7f2ff70f14079f2c1d993a6adfe5ac13bd148c3645718f12254",
-      "bytes": 13885,
+      "sha256": "f1d4c25fec3a52bb6318da332678c00482135764166c645ff86bd6ee71ea9679",
+      "bytes": 14028,
       "prefix": "'use strict';\n",
       "modules": [
         "scene/campus-plan.js",
@@ -112,8 +112,8 @@
       "id": "path",
       "title": "连接小学部与场地",
       "file": "dist/parts/path.js",
-      "sha256": "220cb0b235afe6a662f11aedb5f57fb45f3375d14e0e0a842909cab375679286",
-      "bytes": 199700,
+      "sha256": "1f737234320099d9b09eeb7ac2b4c75bca9b2546467c908cae7f9966b076f0c6",
+      "bytes": 216024,
       "prefix": "'use strict';\n",
       "modules": [
         "scene/details.js",
@@ -130,8 +130,8 @@
       "id": "plants",
       "title": "布置山坡和树木",
       "file": "dist/parts/plants.js",
-      "sha256": "472435be86af67a7dd3627e99bbc44499a25cbb5bbe24033f730ce023de9b424",
-      "bytes": 45446,
+      "sha256": "f37ef84aa4451fed59a13bec4122f638896263e3f14d7c8b83394b2c97448e53",
+      "bytes": 45639,
       "prefix": "'use strict';\n",
       "modules": [
         "scene/trees.js",

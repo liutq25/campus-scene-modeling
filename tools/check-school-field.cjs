@@ -48,6 +48,7 @@ for(const v of views.filter(v=>v.id.endsWith('-field'))){
 }
 // 只量落在小场上方的独立陈设。连桥、梯段和楼体另有承重与净空检查。
 const m=new T.Matrix4(),r=new T.Matrix4();
+const currentTrees=get('treeList'),trunks=scene.getObjectByName('校园乔木树干');
 scene.traverse(o=>{
   if(!o.isMesh||o.userData.renderBatch||o.userData.parts||o.userData.noCollision)return;
   const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();
@@ -57,6 +58,14 @@ scene.traverse(o=>{
     if(p.x< -136.96||p.x> -97.5||p.z< -46.5||p.z>55.65||a.y<-.52||a.y>1.06)continue;
     const h=W.support(p.x,p.z,a.y+.08,-6.55);
     if(a.y-h>.7){
+      // 弯道新树的上冠属于同一株，不视作旧地面留下的漂浮障碍。逐株核对可见树干与根部接地。
+      if(o.name==='校园乔木树冠'&&trunks){
+        const [x,z]=currentTrees[i],v=new T.Matrix4();trunks.getMatrixAt(i,v);
+        const d=new T.Box3().setFromBufferAttribute(trunks.geometry.attributes.position).applyMatrix4(v);
+        const ground=W.support(x,z,-4.55,-5.06);
+        assert(Math.abs(ground-d.min.y)<.03&&d.max.y>-2.11&&Math.hypot(x-p.x,z-p.z)<2.5);
+        (stage.canopies??=[]).push([i,x,z,ground,d.min.y]);continue;
+      }
       const structural=o.name==='小学部白栏板折坡段'||o.name==='小学部斜连廊下挂边梁';
       (structural?stage.bridge:stage.loose).push({x:p.x,y:a.y,z:p.z,h,name:o.name||o.parent.name||g.type});
     }
