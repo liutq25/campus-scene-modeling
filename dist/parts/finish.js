@@ -214,28 +214,30 @@ const PRIMARY_COURT=(()=>{
 // ---------- src/scene/primary-approach-plan.js ----------
 /* 体育馆正面为基准。局部 u 往四五六年级门厅，v 往小学部球冠校门。
    1.mp4 0、49.50 秒，2.mp4 1.70–5.73 秒，8.mp4 0、3.04、56.08 秒。
-   宽度沿用场馆模型，所有标高和尺寸均为两景以上的投影推估。 */
+   1 号片首帧分开按大小场和风雨场定标。基于九个画面估测，未做现场测绘。 */
 const PRIMARY_APPROACH=(()=>{
   const P=CAMPUS_PLAN.primary,a=THREE.MathUtils.degToRad(7.3),s=Math.sin(a),c=Math.cos(a);
-  const x0=-135-26.73*c,z0=-65.56+26.73*s,y0=P.paving+.35;
+  const x0=-163.81,z0=-65.94,y0=P.paving+.35;
+  // v=0 位于门厅后方的主体墙脚，外檐前出 3.83，前排第一道踢面在 9.23。
+  const gym={width:41.8,depth:55.68,eaves:16.90,face:3.83,stepY:1.55,foot:9.23,top:4.68,steps:10,stairWidth:20.79};
   const world=(u,v)=>[x0+s*u-c*v,z0+c*u+s*v];
   const local=(x,z)=>[(x-x0)*s+(z-z0)*c,(z-z0)*s-(x-x0)*c];
   // 面向馆右侧的红跑道。1 号片可见弧线，15、16 号片短边是平铺砖和矮绿带。
   // 级差符号不靠像素确定。按使用者确认的小斜坡取降 0.35 m，范围约 0–1.2 m。
-  const bend=3.9,foot=-7.95,split=35,gate=73.9,rise=.27;
+  const bend=3.9,foot=-7.95,split=40,gate=85.46,rise=.27;
   const bands=[foot,bend,split,gate];
   const unit=t=>Math.max(0,Math.min(1,t));
   const grade=v=>P.paving+.35*unit((v-foot)/(bend-foot))+rise*unit((v-split)/(gate-split));
   const at=(u,v,h=0)=>{const [x,z]=world(u,v);return [x,grade(v)+h,z];};
   const westStop=-31.25;
   // 接缝藏在建筑基脚下。两个地面共用同一包络，保留小场北梯平台和夹层球场原边界。
-  const seam=[[P.west,westStop],world(31,96),world(14,96),world(12,118),
-    world(-12,118),world(-17,91),world(-27,76),world(-36,73),world(-36,16),
+  const seam=[[P.west,westStop],world(32,106),world(14,106),world(12,118),
+    world(-12,118),world(-21,106),world(-28,92),world(-36,76),world(-36,16),
     world(-45,14),world(-47,-4),world(-82,-5),world(-82,-39),world(-36,-39),
     world(-36,-55.32),[P.pocketSide,P.northPocket]];
   const edge=[...seam,[P.pocketSide,P.north],[P.west,P.north]];
   function inside(x,z){
-    if(x< -286||x> -102||z< -164||z> -6)return false;
+    if(x< -291||x> -99||z< -170||z> -5)return false;
     let on=false;
     for(let i=0,j=edge.length-1;i<edge.length;j=i++){
       const [u,v]=edge[i],[p,q]=edge[j];
@@ -244,5 +246,5 @@ const PRIMARY_APPROACH=(()=>{
     return on;
   }
   return {a,c,s,x0,y0,z0,world,local,grade,at,inside,bend,foot,split,gate,rise,bands,seam,edge,westStop,
-    pool:24.35,radius:8.43,main:6.56,pillarAxis:4.37,hall:31.35,alley:21.92};
+    gym,pool:28.36,radius:9.73,main:7.60,pillarAxis:5.08,door:[30.49165,29.42081],alley:25.02};
 })();

@@ -68,53 +68,68 @@ assert(Math.abs(A.y0+4.595)<.0001);
 const dz=A.bend-A.foot;
 data.shortGrade={top:A.y0,bottom:A.grade(A.foot),run:dz,percent:(A.y0-A.grade(A.foot))*100/dz};
 const list=[];
-for(let u=19;u<25.12;u+=.25)for(let i=0;i<77;i++)list.push(at(u,6.6-i*.25));
+for(let u=22.3;u<28.34;u+=.25)for(let i=0;i<77;i++)list.push(at(u,6.6-i*.25));
 checkPoints('馆右短坡及两端',list);
-for(const speed of [2.25,4,7])for(const hz of [30,60,144])for(const n of [19.45,A.alley,24.25]){
+for(const speed of [2.25,4,7])for(const hz of [30,60,144])for(const n of [22.81,A.alley,27.39]){
  const pts=[6.9,A.bend,0,A.foot,-12.47].map(v=>at(n,v));
  walk('坡 '+n,pts,0,speed,hz);
 }
 walk('接至弯道',C.routes.ramp,0);
 checkPoints('原长坡范围内的平路',Array.from({length:65},(_,i)=>V(-146+.5*i,-4.945,-44.4)));
 walk('馆侧短边沿跑道',[V(-145,-4.945,-44.4),V(-114,-4.945,-44.4)],0);
-block('体育馆墙脚',at(21,0),at(16,0));
-block('教学楼沿街面',at(22,7.5),at(29,7.5));
-const poolAt=(s,k,r=11.61)=>{const a=.34+(Math.PI-.68)*k/11;return at(s*r*Math.sin(a),A.pool+r*Math.cos(a));};
-const way=(side,r)=>[at(0,79.17),at(0,72.73),at(0,59.6),at(0,43.4),
-  ...Array.from({length:12},(_,i)=>poolAt(side,i,r)),at(0,11.62),at(0,3.12,1.205)];
+block('体育馆墙脚',at(24,0),at(19,0));
+block('教学楼沿街面',at(24,7.5),at(33,7.5));
+const poolAt=(s,k,r=13.37)=>{const a=.34+(Math.PI-.68)*k/11;return at(s*r*Math.sin(a),A.pool+r*Math.cos(a));};
+const way=(side,r)=>[at(0,90.73),at(0,83.41),at(0,68.42),at(0,50.29),
+  ...Array.from({length:12},(_,i)=>poolAt(side,i,r)),at(0,13.57),at(0,3.12,1.55)];
 for(const s of [-1,1]){
-  for(const r of [10.05,11.61,12.68])for(const v of [2.6,4,7])walk('环池 '+s+' '+r,way(s,r),8,v,45);
+  for(const r of [11.73,13.37,14.52])for(const v of [2.6,4,7])walk('环池 '+s+' '+r,way(s,r),10,v,45);
   for(let j=0;j<12;j++){
-    block('花槽 '+s+' '+j,poolAt(s,j,10.25),poolAt(s,j,6.3));
+    block('花槽 '+s+' '+j,poolAt(s,j,11.81),poolAt(s,j,7.26));
   }
-  for(const v of [42.47,53.08,66.15])block('主路花箱 '+s+' '+v,at(s*1.84,v),at(s*4.45,v));
+  for(const v of [48.81,61.33,76.187])block('主路花箱 '+s+' '+v,at(s*1.84,v),at(s*5.083,v));
 }
-checkPoints('校门至环池中心带',Array.from({length:9*90},(_,i)=>at((i%9-4)*.656,35+Math.floor(i/9)*.517)));
+checkPoints('校门至环池中心带',Array.from({length:9*90},(_,i)=>at((i%9-4)*.788,40.42+Math.floor(i/9)*.583)));
 checkPoints('两侧绕池',Array.from({length:94},(_,i)=>{
-  const t=2*Math.PI*i/94;return at(11.61*Math.sin(t),A.pool+11.61*Math.cos(t));
+  const t=2*Math.PI*i/94;return at(13.37*Math.sin(t),A.pool+13.37*Math.cos(t));
 }));
-assert.equal(scene.getObjectByName('圆池白石基座').geometry.parameters.radiusTop,8.43);
-assert(Math.abs(scene.getObjectByName('圆池白石基座').position.z-24.35)<.001);
+assert.equal(scene.getObjectByName('圆池白石基座').geometry.parameters.radiusTop,9.73);
+assert(Math.abs(scene.getObjectByName('圆池白石基座').position.z-28.36)<.001);
 for(const s of [-1,1]){
-  block('门柱基座 '+s,at(s*A.pillarAxis,76.1),at(s*A.pillarAxis,73.3));
-  for(const u of [.05,1.6,2.63])walk('大门通行 '+s*u,[at(s*u,80),at(s*u,42)],0,5,50);
+  block('门柱基座 '+s,at(s*A.pillarAxis,87.66),at(s*A.pillarAxis,84.86));
+  for(const u of [.05,1.89,3.263])walk('大门通行 '+s*u,[at(s*u,91.56),at(s*u,48.33)],0,5,50);
 }
 // 同一实体进入三个分支，再从门外候车区转回中轴。
-walk('左支到笼式球场',[[0,11.62],[-11.73,11.63],[-18,11.25],[-21.84,9.52],[-22.27,-2.64],
+walk('左支到笼式球场',[[0,13.57],[-13.66,13.58],[-20.87,13.22],[-24.13,10.35],[-24.68,-2.64],
   [-26.13,-5.28],[-30.79,-7.22]].map(a=>at(...a)),0);
-walk('右支到跑道',[at(0,11.62),at(12.05,12.77),at(18.42,12.36),at(21.92,8.13),...C.routes.ramp.slice(1)],0);
-walk('门前贴墙球架侧路',[[0,79.17],[0,70.84],[-4.9,70.83],[-6.43,70.32],[-6.55,68.8],[-6.46,34.19],
-  [-15.3,32.11],[-16.4,47.82],[-16.84,61.94],[-16.9,66.91]].map(a=>at(...a)),0);
-for(const v of [29.86,31.17,32.5]){
- walk('四五六年级门厅 '+v,[at(20,v),at(23.73,v),at(27.65,v,.29)],2);
+walk('右支到跑道',[at(0,13.57),at(13.46,14.39),at(20.958,13.97),at(25.02,9.56),...C.routes.ramp.slice(1)],0);
+walk('门前贴墙球架侧路',[[0,90.73],[0,82.1],[-5.34,81.96],[-7.13,81.68],[-7.38,79.97],[-7.44,39.87],
+  [-13.54,36.95],[-13.93,45.85],[-13.39,61.51],[-13.41,66.24]].map(a=>at(...a)),0);
+for(const v of [28.12,29.42,30.81]){
+ walk('四五六年级门厅 '+v,[at(23.97,v),at(27.77,v),at(31.69,v,.29)],2);
 }
-block('门厅内侧',at(27.65,31.2,.29),at(30.77,31.2,.29));
+block('门厅内侧',at(31.69,29.42,.29),at(34.81,29.42,.29));
 for(const side of [-1,1]){
- walk('转入主门 '+side,[at(18.5*side,85.86+1.4*side),at(6.8*side,85.86+.52*side),
-    ...[.3,.61,.95,1.26,Math.PI/2].map(k=>at(side*6.8*(1-Math.sin(k)),79.06+6.8*Math.cos(k))),at(0,67)],0);
+ walk('转入主门 '+side,[at(18.5*side,97.42+1.4*side),at(6.8*side,97.42+.52*side),
+    ...[.3,.61,.95,1.26,Math.PI/2].map(k=>at(side*6.8*(1-Math.sin(k)),90.62+6.8*Math.cos(k))),at(0,78.56)],0);
 }
-walk('门外对向支路',[at(-.44,107),at(-.44,87),at(-.44,69)],0);
-// 其余分支验收
+walk('门外对向支路',[at(-.44,107),at(-.44,98.56),at(-.44,80.56)],0);
+// 左中右 5 处在实际宽阶上逐级验证，门厅中间的通道不被双柱挡住。
+for(const u of [-6.54,-2.73,0,2.73,6.54]){
+ const q=at(u,10.21);
+ const steps=[q];
+ for(let k=0;k<10;k++){
+   const v=9.23-(k+.5)*.455;
+   const p=at(u,v);p.y=A.y0+.155*(k+1);// 只测实体。连续走时人的前脚会先接触下一阶。
+   assert(Math.abs(pointHeight(p)-p.y)<.003,'前庭第 '+(k+1)+' 级 '+u);
+ }
+ const top=at(u,2.32);top.y=A.y0+1.55;steps.push(top);
+ walk('宽阶 '+u,steps,10);
+}
+for(const s of [-1,1]){
+ block('门廊方柱 '+s,at(s*3.748,4.968,1.55),at(s*3.748,3.17,1.55));
+ block('池前分级花台 '+s,at(s*13.17,10.58),at(s*13.17,7.36));
+}
 const total=k=>data.walks.reduce((v,row)=>v+row[k],0);
 data.summary={walks:data.walks.length,blockers:data.barriers.length,samples:data.heights.reduce((s,r)=>s+r.count,0),
   frames:total('frames'),air:total('air'),miss:total('miss'),drift:Math.max(...data.walks.map(r=>r.drift)),issues:data.issues.length};
