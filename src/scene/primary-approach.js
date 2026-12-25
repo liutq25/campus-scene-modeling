@@ -64,7 +64,6 @@ const primaryApproach=(()=>{
   anchor('西北浅色大屋面场馆',y0);
   anchor('西侧内院回形楼',y0);
   anchor('西侧图书馆',grade(46));
-  anchor('西北条纹小球场',P.paving);
   box('体育馆低侧基脚',0,y0-.215,-A.gym.depth/2,41.05,.43,A.gym.depth,edge);
   // 南面弯道看台基，16.mp4 14.97 秒所见的红瓦檐下不再高悬一层。
   box('馆右墙根石带',20.607,P.paving+.247,-27.88,.18,.494,51.20,edge);

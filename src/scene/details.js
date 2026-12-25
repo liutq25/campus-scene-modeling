@@ -389,7 +389,7 @@ addLampPost(70, -40, 6);
   const spots = [
     // 1 号片 46 秒，笼式球场外的乔木位于弧形树池内，侧路留出净空。
     PRIMARY_APPROACH.world(-30.97,6.31),[-150,42],[-118,44],[71,96],
-    [-105,110],[55,140],[-164,-116],[99.7,-96]
+    [-105,110],[55,140],PRIMARY_APPROACH.smallPitch.point(-21.81,-15.97),[99.7,-96]
   ];
   const n = spots.length;
   const trunk = new THREE.InstancedMesh(

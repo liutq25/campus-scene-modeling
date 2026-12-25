@@ -357,12 +357,14 @@ const primaryLinks=(()=>{
   }
   const midZ=(join+leave)/2,groundY=z=>base+(.078-base)*(z-foot)/(gateRun.apron-foot);
   routes.gate=[[gate,roof,head-1],[gate,mid,midZ],[gate,groundY(foot+1),foot+1]];
-  const footSlope=Math.atan2(.066,1.45);
+  // 坡脚对齐高度为 -0.02 的实体校园地面。树下投影不计入落脚高度。
+  const footY=-.02,topY=.078,drop=topY-footY;
+  const footSlope=Math.atan2(drop,1.45);
   const landingApron=campusBox(group,'校门侧平廊与门前铺地短斜接',-32.275-.052*Math.sin(footSlope),
-    .045-.052*Math.cos(footSlope),91.58,Math.hypot(1.45,.066),.104,2.76,stone);
+    (footY+topY)/2-.052*Math.cos(footSlope),91.58,Math.hypot(1.45,drop),.104,2.76,stone);
   landingApron.rotation.z=-footSlope;
   routes.lobby=[...routes.gate,[-51,groundY(foot+2.8),foot+2.8],[-51,groundY(79),79],
-    [-51,.078,91.3],[-31.12,.012,91.3]];
+    [-51,.078,91.3],[-31.12,footY,91.3]];
   // 校门上层通廊在横栏前结束。场内绿带与之分层，分别可步行。
   routes.hall=[routes.gate[1],[-51,mid,midZ],[-51,mid,45.5],[-51,mid,43.75]];
   routes.apron=[[-51,.092,33.60],[-51,.092,39.81],[-51,.092,42.52],[-49.73,.092,42.52]];

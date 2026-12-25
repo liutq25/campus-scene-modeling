@@ -173,6 +173,15 @@ const short=sample('馆右下行短坡铺装',1,7.3-90)[0];
 tops.slope={head:short.hi[1],foot:short.lo[1],gradeDifference:round(short.hi[1]-short.lo[1])};near(tops.slope.gradeDifference,.35);
 const curb=sample('圆池白石基座',1,7.3-90)[0];
 near(curb.size[0],19.46);near(curb.size[2],19.46);
+near(sample('西北小足球场',1,7.3)[0].hi[1],-4.925);
+for(const [k,n]of [['西北小场门柱',4],['球门倾斜后撑',4],['小足球门拦网',2],['条纹球场长边铁网',4],
+ ['条纹球场端部拦网',2],['条纹球场训练门上杆',2],['小球场侧篮板',0],['彩阶两边浅砖墙',2],
+ ['临场彩梯踢面',18],['临路楼上廊口白色柱',9],['西北屋顶红色环形跑道',1]])sample(k,n);
+const colorSteps=sample('临场彩梯石踏面',18,7.3).sort(order);
+colorSteps.forEach((p,i)=>{near(p.hi[1],-4.945+.151*(i+1));near(p.size[2],5.361);});
+near(sample('临路楼梯口进深平台',1,7.3)[0].hi[1],colorSteps.at(-1).hi[1]);
+const shortLink=sample('校门侧平廊与门前铺地短斜接',1)[0];
+near(shortLink.hi[1],.078);
 sample('年级门厅进深平台',1);sample('小学部门柱圆身',2);
 const posts=sample('校门铜质雕花球芯',2);
 const plan=(p,q)=>Math.hypot(p[0]-q[0],p[2]-q[2]);near(plan(...posts.map(p=>p.center)),10.16);

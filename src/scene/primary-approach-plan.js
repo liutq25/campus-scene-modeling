@@ -20,8 +20,14 @@ const PRIMARY_APPROACH=(()=>{
   // 接缝藏在建筑基脚下。两个地面共用同一包络，保留小场北梯平台和夹层球场原边界。
   const seam=[[P.west,westStop],[-155.49,westStop],[-155.49,-31.25],world(32,106),world(14,106),world(12,118),
     world(-12,118),world(-21,106),world(-28,92),world(-36,76),world(-36,16),
-    world(-45,14),world(-47,-4),world(-82,-5),world(-82,-39),world(-36,-39),
+    world(-45,14),world(-47,1.09),world(-86.79,.5),world(-86.79,-50.874),world(-36,-50.874),
     world(-36,-55.32),[P.pocketSide,P.northPocket]];
+  const smallPitch={
+    // 1 号片首帧分开以大小跑道定标。以相邻路口和球场角点约束到馆门原点。
+    point:(x,z)=>world(z-50.87,-22.07-x),grass:.020,
+    outlet:[18.678,21.761],stairGate:[12.488,16.524],
+    stair:{start:15.726,step:.309,rise:.151,steps:18,axis:14.482,width:5.361}
+  };
   const edge=[...seam,[P.pocketSide,P.north],[P.west,P.north]];
   function inside(x,z){
     if(x< -291||x> -99||z< -170||z> -5)return false;
@@ -33,5 +39,5 @@ const PRIMARY_APPROACH=(()=>{
     return on;
   }
   return {a,c,s,x0,y0,z0,world,local,grade,at,inside,bend,foot,split,gate,rise,bands,seam,edge,westStop,
-    gym,pool:28.36,radius:9.73,main:7.60,pillarAxis:5.08,door:[30.49165,29.42081],alley:25.02};
+    gym,smallPitch,pool:28.36,radius:9.73,main:7.60,pillarAxis:5.08,door:[30.49165,29.42081],alley:25.02};
 })();

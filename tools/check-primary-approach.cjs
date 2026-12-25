@@ -130,6 +130,40 @@ for(const s of [-1,1]){
  block('门廊方柱 '+s,at(s*3.748,4.968,1.55),at(s*3.748,3.17,1.55));
  block('池前分级花台 '+s,at(s*13.17,10.58),at(s*13.17,7.36));
 }
+// 1 号片侧向航拍，8、10、16 号片从网内、网外复核。用固定尺寸独立检查两扇开口。
+const F=A.smallPitch;
+function yard(x,z,level){
+ const [u,w]=F.point(x,z);
+ const y=level===undefined?A.grade(A.local(u,w)[1]):-4.945+level;
+ return V(u,y,w);
+}
+const grass=(x,z)=>yard(x,z,.02);
+assert.equal(F.stair.steps,18);
+for(const offset of [-1.35,-.637,0,.645,1.368]){
+ const z=14.482+offset;
+ const pts=[grass(11.67,z),yard(15.2,z),yard(24.12,z,.151*18)];
+ for(const speed of [2.9,4,6.98])walk('球场彩梯 '+offset,pts,18,speed,60);
+ for(let i=0;i<18;i++){
+   const p=yard(15.726+.309*(i+.5),z,.151*(i+1));
+   issue(Math.abs(pointHeight(p)-p.y)<.0024,'彩梯第 '+(i+1)+' 级',precis(p),pointHeight(p));
+ }
+}
+const before=[[0,13.57],[-13.66,13.58],[-20.87,13.22],[-24.13,10.35],[-24.68,-2.64],[-26.13,-5.28],[-30.79,-7.22]].map(a=>at(...a));
+for(const k of [-.97,-.41,0,.422,1.009]){
+ const through=[...before,yard(-14.861,20.111+k),grass(-12.393,20.111+k),grass(-3,8),grass(0,0),grass(12,14.3+k),
+   yard(15.11,14.39+k),yard(24.213,14.382+k,.151*18)];
+ for(const speed of [3.96,6.922])walk('馆左至彩阶 '+k,through,18,speed,50);
+}
+for(const side of [-1,1]){
+ walk('球门前横穿 '+side,[grass(-11.18,19.846*side),grass(-.44,19.846*side),grass(10.827,19.846*side)],0,4);
+ for(const x of [-9,-6,6,9])block('底线端网',grass(x,19.97*side),yard(x,24.81*side));
+ for(const z of [-20.36,-14.06,-5.33,-2.17,3.11,7.82,10.95])block('球场边网',grass(11.38*side,z),yard(15.13*side,z));
+ for(const x of [-2.46,2.46])block('球门立柱',grass(x,20.26*side),grass(x,22.796*side));
+ block('球门背网',grass(0,20.26*side),grass(0,23.399*side));
+ block('彩阶侧墙',yard(18.224,14.482,.151*9),yard(18.224,14.482+side*3.981,.151*9));
+}
+checkPoints('北侧球道及网内',Array.from({length:39*23},(_,i)=>grass(i%23-11,-19+Math.floor(i/23))));
+for(const z of [13.43,14.371,15.623])block('彩阶廊内玻璃门',yard(24.06,z,2.718),yard(27.72,z,2.718));
 const total=k=>data.walks.reduce((v,row)=>v+row[k],0);
 data.summary={walks:data.walks.length,blockers:data.barriers.length,samples:data.heights.reduce((s,r)=>s+r.count,0),
   frames:total('frames'),air:total('air'),miss:total('miss'),drift:Math.max(...data.walks.map(r=>r.drift)),issues:data.issues.length};

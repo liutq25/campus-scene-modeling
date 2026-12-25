@@ -20,7 +20,8 @@ const treeList = [
   ...[[-17.54,75.79,1.26],[-17.92,70.28,1.128],[-18.15,65.8,1.19],[-18.23,60.41,1.139],
       [-19.6,36.42,.997],[-19.94,30.72,1.085],[-22.27,21.43,.865],[-29.67,8.27,.964],[-30.45,3.96,.922]]
     .map(([u,v,s])=>[...PRIMARY_APPROACH.world(u,v),s,PRIMARY_APPROACH.grade(v)]),
-  ...[-114,-120,-126,-132,-138].map((z,i)=>[-131.31+.13*(z+125),z,.875+i*.054,CAMPUS_PLAN.primary.paving]),
+  ...[[-18.468,1.449],[-12.32,.906],[-6.38,.97],[-1.49,.962],[3.811,1.04]]
+    .map(([z,s])=>[...PRIMARY_APPROACH.smallPitch.point(16.731,z),s,CAMPUS_PLAN.primary.paving]),
 
   // 8 号片球门轴右侧为连续乔木带，左侧透过棕榈仍可看到贴墙球架。
   ...[[19.83,18.27,1.01],[25.71,21.74,1.28],[17.98,46.34,1.24],[-27.99,12.48,.882],
@@ -42,7 +43,9 @@ const treeList = [
   ...Array.from({length:18},(_,i)=>[57.8+3.64*Math.sin(i*.41),238+i*6,1.31+.26*Math.cos(i)]),
   ...Array.from({length:18},(_,i)=>[11+4.94*Math.sin(i*.41),285+i*6,1.26+.36*Math.cos(i*2.9)]),
   ...Array.from({length:20},(_,i)=>[-4+4.54*Math.cos(i*.89),289+i*6,1.74+.33*Math.sin(i*2.9)]),
-  ...Array.from({length:14},(_,i)=>[120+2*Math.cos(i*.69),346+i*4.6,1.29+.29*Math.cos(i*.75)])
+  ...Array.from({length:14},(_,i)=>[120+2*Math.cos(i*.69),346+i*4.6,1.29+.29*Math.cos(i*.75)]),
+  ...[[8.826,.956],[21.472,1.274],[-21.94,1.119]].map(([z,s])=>[
+    ...PRIMARY_APPROACH.smallPitch.point(17.11,z),s,CAMPUS_PLAN.primary.paving])
 ];
 
 {
@@ -86,11 +89,12 @@ const treeList = [
     const baseY = PRIMARY_APPROACH.inside(x,z)?PRIMARY_APPROACH.grade(PRIMARY_APPROACH.local(x,z)[1]):(treeList[i][3]||0);
     const ry = branchRand() * Math.PI * 2;
     const gateTree=baseY<0&&x> -59&&x< -58;
-    const broad=gateTree?1.42:baseY<0?(x< -63&&x> -65?1.04:1.26):1.12;
+    const row=baseY<0&&x< -125&&x> -138&&z> -147&&z< -98;
+    const broad=row?.85:gateTree?1.42:baseY<0?(x< -63&&x> -65?1.04:1.26):1.12;
     // 树干
     dummy.position.set(x, baseY + 1.5 * s, z);
     dummy.rotation.set(0, ry, 0);
-    dummy.scale.set(s, s, s);
+    dummy.scale.set(s*(row?.631:1), s, s*(row?.631:1));
     dummy.updateMatrix();
     trunkMesh.setMatrixAt(i, dummy.matrix);
     // 两根斜枝
@@ -148,6 +152,8 @@ const treeList = [
     dummy.updateMatrix();
     shMesh.setMatrixAt(i, dummy.matrix);
   }
+  // 投在地板上的透明圆片无厚度，不作为高 12 mm 的实体路面。
+  shMesh.name='树荫投影';shMesh.userData.noCollision=true;
   shMesh.instanceMatrix.needsUpdate = true;
   scene.add(shMesh);
 }

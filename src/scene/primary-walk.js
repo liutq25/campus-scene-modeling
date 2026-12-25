@@ -7,7 +7,12 @@ const primaryWalk=(()=>{
   const school=scene.getObjectByName('西侧内院回形楼');
   // 直接采用临场校舍坐标，落脚在门前及门廊内，最深至画面可辨的内墙。
   const walkIn=(x,y,z)=>v(x,y,z).applyQuaternion(school.quaternion).add(school.position);
+  const F=PRIMARY_APPROACH.smallPitch,base=CAMPUS_PLAN.primary.paving;
+  const pitch=(x,z,h=F.grass)=>{const [u,w]=F.point(x,z);return v(u,base+h,w);};
+  const {axis,rise,steps:colors}=F.stair;
   const paths={
+    'school-pitch':[pitch(-11.4,17.577),pitch(-.23,2.48),pitch(.31,-13.95),pitch(0,-20.437)],
+    'school-color':[pitch(8.22,axis),pitch(15.068,axis,0),pitch(23.77,axis,rise*colors)],
     'school-white':[walkIn(60,-.325,6.33),walkIn(52.18,-.35,6.33),walkIn(47.384,0,6.33)],
     'school-bend':[walkIn(59,-.325,-1.18),walkIn(52.5,-.35,-1.18),walkIn(47,.7925,-1.18)],
     'court-apron':L.routes.apron,
@@ -19,6 +24,8 @@ const primaryWalk=(()=>{
     'court-upper':C.routes.toRoof.slice(5).reverse()
   };
   const labels={
+    'school-pitch':['小学部 · 条纹球场',.024],
+    'school-color':['小学部 · 球场彩阶',.162],
     'school-white':['小学部操场 · 白楼门廊',.054],
     'school-bend':['小学部操场 · 转角廊下',.045],
     'court-apron':['小路口 · 绿带通行',-.12],
@@ -48,7 +55,7 @@ const primaryWalk=(()=>{
     hall:{start:'court-side',list:C.routes.toGallery,levels:21}
   };
   for(const [key,list]of Object.entries(paths)){
-    const levels=({'school-white':2,'school-bend':6,'court-corner':branchSteps,'court-field':branchSteps,'court-side':rises,'court-lower':rises})[key]||0;
+    const levels=({'school-color':colors,'school-white':2,'school-bend':6,'court-corner':branchSteps,'court-field':branchSteps,'court-side':rises,'court-lower':rises})[key]||0;
     walks[key]={start:key,list,levels};
   }
   for(const key of ['north','south']){
