@@ -93,7 +93,11 @@ near(sample('会议室吸音吊顶',1,-2.8)[0].lo[1],nominal[4]-.308);
 tops.eastUpper=upper.map(t=>t.hi[1]);
 sample('通风孔梯间水磨石踏步',96);
 // 旧精简版湖岸轴距较短。新公开版沿用完整平面，不能用照片数量推断几何。
-sample('首层食堂四座餐桌与凳',detailed?51:45);
+sample('首层食堂四座餐桌与凳',0);
+const dining=sample('首层食堂不锈钢长桌连凳',detailed?51:45);
+sample('食堂梁间白色吊扇',22);
+assert(dining.every(o=>o.size[1]>.71&&o.size[1]<.8));
+assert(dining.filter(o=>Math.max(o.size[0],o.size[2])>1.63).length>=20);
 sample('南岸洗碗槽排水口',detailed?11:10);
 const mainStairs=sample('中央连廊西侧梯踏步',120,-2.8).sort((a,b)=>a.hi[1]-b.hi[1]);
 const tripZ=([x,y,z])=>Math.sin(-2.8*Math.PI/180)*(x+3.2)+Math.cos(-2.8*Math.PI/180)*(z-132);

@@ -21,7 +21,7 @@ const classroomKit=(()=>{
   glass.userData.campusSurfaceHint='glass';
   const mats={
     catering:lit('tile',0x777671,.38),trough:lit('tile',0x646258,.36),
-    kitchen:lit('paint',0x685d51,.34),slate:lit('tile',0x463e39,.35),stone:lit('tile',0x3a342f,.32),
+    kitchen:lit('paint',0x685d51,.34),slate:lit('polishedStone',0x635f59,.325),stone:lit('tile',0x3a342f,.32),
     masonry:lit('tile',0x827d72,.4),plaster:lit('paint',0x858079,.41),
     trim:lit('paint',0x494941,.35),frame:lit('paint',0x686a64,.42),
     veneer:lit('paint',0x473121,.36),glass,

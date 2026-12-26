@@ -3,7 +3,8 @@
 const diningHall=(()=>{
   const V=(x,y,z)=>new THREE.Vector3(x,y,z);
   const tile=0xeeeae0,metal=0xa9aca7,edge=0x737b7b;
-  const tables={width:1.48,length:1.22,back:.61,height:.753};
+  // 两段实拍有长条钢凳、桌边翻沿、窄搁架。长度受柱跨和湖边弧墙限制，按连续通道复核。
+  const tableLengths={north:[1.746,1.642,1.531,1.83],south:[1.83,1.83,1.37,1.83],round:[1.22,1.22,1.22]};
   const halls=[],wash=[],starts={};
   // 数组按柱跨定位桌椅，每项均属于同一餐厅。按两翼可用空间和门位单独布置。s 沿廊，d 指向售饭台。南翼最东间沿弯墙收窄。
   const layouts={
@@ -55,42 +56,78 @@ const diningHall=(()=>{
     m.position.copy(o).addScaledVector(inside,.021);m.rotation.y=Math.atan2(inside.x,inside.z);
     m.name='食堂每周食谱与公告栏';m.userData.noCollision=true;section.group.add(m);
   }
-  function furniture(){
+  // 两个角度都拍到连凳与桌面同色，搁条和方管连接到地脚。长度按通道逐跨留量。
+  const stations=new Map(),tableMat=classroomKit.lit('metal',0x706e69,.302);
+  function furniture(length){
+    if(stations.has(length))return stations.get(length);
     const faces=new classroomKit.Faces(),box=classroomPhotoFit.prism(faces,V);
-    box(0,.731,0,.697,.044,1.218,0xe2dfd6);
-    box(0,.691,0,.68,.05,1.194,edge);
+    const bright=0xdee0dd,steel=0xbabcb9,shade=0x858989,leg=length*.5-.195;
+    box(0,.731,0,.731,.044,length,steel);
+    box(0,.691,0,.713,.043,length-.036,shade);
     for(const s of [-1,1]){
+      box(s*.36,.726,0,.019,.051,length+.003,bright);
+      box(0,.718,s*(length-.008)/2,.71,.053,.021,0xa5a9a5);
+      box(s*.575,.435,0,.299,.051,length-.064,steel);
+      box(s*.714,.434,0,.023,.047,length-.063,bright);
+      box(s*.578,.402,0,.28,.019,length-.089,shade);
+      box(s*.246,.073,0,.055,.049,length-.232,0x929798);
       for(const t of [-1,1]){
-        const z=t*.326,x=s*.555;
-        box(s*.225,.353,z,.043,.682,.04,metal);
-        box(x,.235,z,.053,.38,.054,metal);
-        box(x,.434,z,.35,.044,.358,0x86a8a3);
-        box(x,.411,z,.321,.03,.319,edge);
-        box(x,.034,z,.085,.062,.105,0x43494b);
-        box((x+s*.224)/2,.128,z,.38,.055,.055,metal);
+        const z=t*leg,x=s*.571;
+        box(s*.243,.355,z,.045,.682,.046,metal);
+        box(x,.224,z,.049,.387,.051,metal);
+        box(x,.033,z,.073,.058,.083,0x363839);
+        box((x+s*.241)/2,.129,z,.381,.049,.047,steel);
+        box(s*.245,.039,z,.073,.078,.079,edge);
       }
-      box(0,.165,s*.326,.48,.065,.053,metal);
-      box(s*.225,.042,0,.065,.061,.935,metal);
+      box(0,.153,s*leg,.491,.054,.053,metal);
+      box(0,.493,s*(leg-.043),.512,.038,.037,steel);
     }
-    return faces.geometry();
+    for(let j=-2;j<=2;j++)box(j*.09,.518,0,.022,.018,2*leg-.052,bright);
+    const item={table:faces.geometry(),bounds:new THREE.BoxGeometry(1.46,.76,length+.014).translate(0,.38,0)};
+    stations.set(length,item);return item;
   }
-  const table=furniture(),tableMat=classroomKit.lit('paint',0x645952,.32);
-  const bounds=new THREE.BoxGeometry(tables.width,.76,tables.length).translate(0,.38,0);
-  function placeTables(room,layout){
+  function placeTables(room,layout,tables){
     const {section,point}=room,plan=[],instances=[];
     for(const d of layout.d)for(const s of layout.s){
       const center=point(s,.009,d);
       // 刚性桌椅保持直角，弧形一跨也不能随外墙扭斜。
       const axis=point(s,0,d+.12).sub(point(s,0,d)),a=Math.atan2(axis.x,axis.z);
       instances.push(new THREE.Matrix4().makeRotationY(a).setPosition(center));
-      section.shade.patch(center,a,.93,.83,.52);
+      section.shade.patch(center,a,.926,tables.length*.636,.55);
       plan.push([center.x,center.z,a]);
     }
+    const {table,bounds}=furniture(tables.length-.014);
     const mesh=new THREE.InstancedMesh(table,tableMat,instances.length);
-    mesh.name='首层食堂四座餐桌与凳';mesh.userData.noBatch=true;mesh.userData.collisionGeometry=bounds;
+    mesh.name='首层食堂不锈钢长桌连凳';mesh.userData.noBatch=true;mesh.userData.collisionGeometry=bounds;
     instances.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.instanceMatrix.needsUpdate=true;
-    mesh.frustumCulled=false;section.group.add(mesh);
+    section.group.add(mesh);
     return plan;
+  }
+  // 另一段餐厅近景可见梁间的白色三叶吊扇。叶面高于 2.8 m，不遮窗洞和灯带。
+  const fanMaterial=classroomKit.lit('paint',0x737269,.49);
+  const fan=(()=>{
+    const shape=new classroomKit.Faces(),box=classroomPhotoFit.prism(shape,V);
+    box(0,.161,0,.039,.327,.039,0xb6b4a6);
+    box(0,.303,0,.138,.046,.138,0xd8dbd6);
+    for(let k=0;k<3;k++){
+      const a=Math.PI*2*k/3;
+      box(0,.019,0,.205,.094,.206,0xd3d3c9,a);
+      const axis=(r,h,width,depth,color)=>box(Math.cos(a)*r,h,-Math.sin(a)*r,width,.019,depth,color,a,.046);
+      axis(.136,-.014,.136,.059,0xb4afa5);
+      axis(.388,-.003,.446,.112,0xe3e1d8);
+      axis(.62,-.003,.059,.094,0xdfdfd5);
+    }
+    return shape.geometry();
+  })();
+  function ceilingFans({section,W,D,H,point}){
+    const mesh=new THREE.InstancedMesh(fan,fanMaterial,2);
+    mesh.name='食堂梁间白色吊扇';mesh.userData.noCollision=true;
+    for(const [i,v] of [D*.342,D*.68].entries()){
+      const p=point(W/2,H-.332,v);
+      mesh.setMatrixAt(i,new THREE.Matrix4().makeRotationY(W+.431*i).setPosition(p));
+    }
+    mesh.instanceMatrix.needsUpdate=true;
+    section.group.add(mesh);
   }
   function servery(room,n){
     const {box,W,D,H}=room,z=D-1.93,lo=.2,hi=W-1.49,bay=(hi-lo)/n;
@@ -144,9 +181,9 @@ const diningHall=(()=>{
     for(const slot of slots)if(slot.door)doors.push({l:slot.l,r:slot.r,z:0,open:true,openBay:true});
   }
   function floorAndLights({W,D,H,box,fullEnds}){
-    box('slate',W/2,.004,D/2,W,.008,D-.16,0x717273);
-    for(let x=.61;x<W-.15;x+=.61)box('slate',x,.009,D/2,.008,.002,D-.2,0x4c4d4e);
-    for(let z=.61;z<D-.15;z+=.61)box('slate',W/2,.009,z,W-.2,.002,.008,0x494b4e);
+    box('slate',W/2,.004,D/2,W,.008,D-.16,0x99978e);
+    for(let x=.61;x<W-.15;x+=.61)box('slate',x,.009,D/2,.005,.002,D-.2,0x6f6d68);
+    for(let z=.61;z<D-.15;z+=.61)box('slate',W/2,.009,z,W-.2,.002,.005,0x6e6c68);
     for(const s of [W*.29,W*.71]){
       box('trim',s,H-.092,D/2,.255,.184,D-.19,0xd5d5cb);
       for(const z of [D*.22,D*.55,D*.85]){
@@ -221,6 +258,17 @@ const diningHall=(()=>{
     const lining=new THREE.Mesh(floor,graniteMat);lining.name='南岸洗碗槽斑石衬面';
     lining.userData.noCollision=true;section.group.add(lining);
     tube(a+.13,.256,-.217,b-.13,.256,-.217,.041);
+    // 窗下可见浅色通管和短阀，横向管径按方砖估算。台下横管是独立排水。
+    tube(a+.069,1.098,-.18,b-.069,1.098,-.18,.022);
+    for(let i=0;i<=n;i++){
+      const x=a+.083+(L-.166)*i/n;
+      tube(x-.025,1.098,-.18,x+.025,1.098,-.18,.032);
+      basin('kitchen',x,1.067,-.157,.063,.117,.039,0x777b78);
+    }
+    basin('kitchen',m,.745,-.623,L,.034,.017,0xd7d2c9);
+    basin('kitchen',m,.683,-.623,L,.013,.018,0x848077);
+    for(let i=0;i<Math.floor(L/1.36);i++)
+      basin('kitchen',a+1.36*(i+1),.766,-.624,.008,.188,.018,0x787776);
     for(let i=0;i<=n;i++){
       const x=a+.076+i*(L-.152)/n;
       if(!(i%2)||i===n)basin('trough',x,.295,-.331,.123,.602,.44,0xa29e95);
@@ -229,7 +277,8 @@ const diningHall=(()=>{
       tube(u,.81,-.184,u,1.107,-.184,.018);
       tube(u,1.097,-.184,u,1.097,-.353);
       tube(u,1.105,-.353,u,1.012,-.353,.021);
-      tube(u-.041,1.13,-.19,u+.052,1.13,-.19,.012);
+      tube(u-.031,1.13,-.19,u+.102,1.174,-.241,.012);
+      tube(u+.065,1.161,-.227,u+.110,1.177,-.242,.017);
       tube(u,1.039,-.181,u,1.111,-.181,.032);
       tube(u,1.04,-.351,u,1.009,-.351,.025);
       tube(u,.968,-.184,u,.987,-.184,.031);
@@ -251,7 +300,9 @@ const diningHall=(()=>{
   function build(room,wing,index,bankWall){
     const area=layouts[wing][index],{W,doors,point}=room;
     floorAndLights(room);
-    const plan=placeTables(room,area),counter=servery(room,area.windows);
+    ceilingFans(room);
+    const length=tableLengths[wing][index],tables={width:1.46,length,back:length*.5,height:.753};
+    const plan=placeTables(room,area,tables),counter=servery(room,area.windows);
     const side=bankWall||room,door=side.doors[0];
     if(wing==='north'&&index===0||wing==='south'&&index===0)notice(room,-1);
     if(wing==='round'&&index===2)notice(room,1);

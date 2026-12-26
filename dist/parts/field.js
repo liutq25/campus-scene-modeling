@@ -4880,10 +4880,10 @@ function buildEastInnerCourt(parent,white,stone,blue,metal){
   rail([77.70,3.62,63.54],[80.90,3.62,71.50],'桥角斜岸球头金属护栏',group,true);
   rail([80.9,3.62,71.5],[95.7,3.62,71.5],'高二南岸球头金属护栏',group,true);
   const canopyUndersideTex=makeTex(256,256,(g,w,h)=>{
-    g.fillStyle='#3b4346';g.fillRect(0,0,w,h);
-    for(let y=0;y<h;y+=16){g.fillStyle='#4a5357';g.fillRect(0,y,w,4);g.fillStyle='#2a3033';g.fillRect(0,y+11,w,3);}
+    g.fillStyle='#b6b7ae';g.fillRect(0,0,w,h);
+    for(let y=0;y<h;y+=16){g.fillStyle='#d2d1c8';g.fillRect(0,y,w,4);g.fillStyle='#858681';g.fillRect(0,y+11,w,3);}
   },[8,2]);
-  const canopy=new THREE.MeshLambertMaterial({map:canopyUndersideTex,color:0x8a9294});
+  const canopy=new THREE.MeshLambertMaterial({map:canopyUndersideTex,color:0xc8c8c5,emissive:0x5b5c59,emissiveIntensity:.57});
   box('高二沿湖步道薄钢雨棚',103.85,6.26,75.5,2.3,.06,2.2,canopy);
   for(const z of [74.6,76.3]){
     box('沿湖雨棚细钢柱',104.65,4.9,z,.065,2.56,.065,metal);
@@ -4892,8 +4892,8 @@ function buildEastInnerCourt(parent,white,stone,blue,metal){
   // 蓝棚的实体上面见 east-entry-bridge.js。下表面与其同坡、同进深。
   const southCanopy=box('高二南岸沿湖连续钢雨棚',89.475,6.273,72.985,22.75,.056,2.27,canopy);
   southCanopy.rotation.x=-Math.atan2(.14,2.27);
-  // 23 号照片。边柱在靠湖一侧，三角花梁穿插在上下弦杆之间。留出两米以上净空。
-  const steelShade=new THREE.MeshLambertMaterial({color:0x6d6865});
+  // 实拍沿湖窗口方向，雨棚背面为浅灰波纹板。边柱在靠湖一侧，三角花梁穿插在上下弦杆之间。留出两米以上净空。
+  const steelShade=new THREE.MeshLambertMaterial({color:0xa9aaa5,emissive:0x434848,emissiveIntensity:.48});
   steelShade.userData.campusSurfaceHint='paint';
   const truss=(x0,x1,z,y)=>{
     for(const yy of [y,y-.23])campusBeam(group,'南岸雨棚通长弦杆',[x0,yy,z],[x1,yy,z],.045,steelShade);
