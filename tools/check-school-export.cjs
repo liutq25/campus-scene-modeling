@@ -238,7 +238,16 @@ near(west,-98);
 const front=sample('小场临场白瓷砖墙',1)[0];
 near(front.hi[1],-1.245);near(front.lo[0],west+.083);
 near(sample('两梯间白色栏板压顶',1)[0].lo[0],west);
-sample('小学部临场浅色展板',17);sample('小场下层凹窗后衬',19);
+sample('小学部临场浅色展板',16);sample('小场下层凹窗后衬',16);
+near(front.hi[2],39.12);
+sample('小场展板间红印',0);
+const blueWall=sample('小场梯下彩色弧墙',1)[0];
+assert(blueWall.lo[2]>front.hi[2]&&blueWall.hi[2]<44.83);
+for(const [i,label]of '举止文明 严于律己 知荣明耻 终身学习 为人师表 教书育人 关爱学生 爱岗敬业 爱国守法 富强民主 文明和谐 自由平等 公正法治 爱国敬业 诚信友善'.split(' ').entries()){
+ const letter=sample('小场竖字 · '+label,1)[0];
+ near(letter.center[2],i<6?-32.24+33.28*i/6:1.04+38.08*(i-6)/8);
+ near(letter.center[0],west+.027);
+}
 for(const key of ['小场侧外廊白柱','小场侧廊下窗间柱','小学部侧长廊板梁','小场柱廊白檐','外侧略斜段托梁立柱'])sample(key,0);
 assert(!meshNodes.some(o=>/^小学部南梯(落地段|小场转向平台|转角内衬墙|转角止步栏板|转角栏板压顶)/.test(o.name)));
 function deckTriangles(key){

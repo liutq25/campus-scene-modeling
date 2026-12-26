@@ -1,5 +1,5 @@
 {
-  "app": "20c5fe1ee099c5acf216da3de5788befe183836c4e402b5305457c9427752347",
+  "app": "8c4966639b5841bf1b6a771fc1dc673969bcd1fcea2f84480a192181eb985620",
   "files": [
     {
       "id": "engine",
@@ -112,8 +112,8 @@
       "id": "path",
       "title": "连接小学部与场地",
       "file": "dist/parts/path.js",
-      "sha256": "8c57ec5fa882b442292098f254c11972d31dd2a5d1a9156a3ab01e9fbdde25cc",
-      "bytes": 270273,
+      "sha256": "567b840e1e667b644f471618bf545a18666be60ebe4c4f0027ca52b37e71899a",
+      "bytes": 273299,
       "prefix": "'use strict';\n",
       "modules": [
         "scene/details.js",
