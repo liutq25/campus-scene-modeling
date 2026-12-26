@@ -35,11 +35,23 @@ async function limitToWebGL1(page){
 }
 function checkUploads(){
   const gl=renderer.getContext(),maps=new Set(),dimensions=[],mismatched=[];
-  scene.traverse(o=>{for(const m of [].concat(o.material||[]))if(m?.map)maps.add(m.map);});
+  const tiled=new Set(),materials=new Set(),invalid=[],sizes=[];
+  scene.traverse(o=>{
+    for(const m of [].concat(o.material||[])){
+      if(!m?.map)continue;
+      maps.add(m.map);
+      if(m.customProgramCacheKey().endsWith('|campusTile')){
+        materials.add(m);tiled.add(m.map);
+      }
+    }
+  });
   // 强制上传也覆盖楼梯视野外的贴图。比较实际 texImage2D 参数，不能只查原始画布。
   for(const t of maps){
     const {width:w,height:h}=legacyMapSizes.get(t.source)||t.image;
     if(!(w&(w-1))&&!(h&(h-1)))continue;
+    if(tiled.has(t))sizes.push(w+'x'+h);
+    if(t.wrapS!==THREE.ClampToEdgeWrapping||t.wrapT!==THREE.ClampToEdgeWrapping||
+       t.minFilter!==THREE.LinearFilter||t.generateMipmaps)invalid.push([w,h]);
     const n=window.sizesUploaded.length;
     t.needsUpdate=true;renderer.initTexture(t);
     const pair=window.sizesUploaded[n];
@@ -49,7 +61,7 @@ function checkUploads(){
   return {version:gl.getParameter(gl.VERSION),webgl2:renderer.capabilities.isWebGL2,maxTexture:renderer.capabilities.maxTextureSize,
     instancing:!!gl.getExtension('ANGLE_instanced_arrays'),uint32:!!gl.getExtension('OES_element_index_uint'),
     prepared:campusPerformance.webgl1,checked:dimensions.length,dimensions,mismatched,gl:gl.getError(),
-    held:proceduralMaps.held,peak:proceduralMaps.peak};
+    tiled:sizes.sort(),materials:materials.size,invalid,held:proceduralMaps.held,peak:proceduralMaps.peak};
 }
 function checkTileEdges(){
   // 在同一上下文中抽查负坐标、边界两侧及多个周期。CPU 端按循环索引进行双线性插值。
@@ -162,7 +174,15 @@ function checkTileEdges(){
   if(legacy){
     const v=result.webgl1=await p.evaluate(checkUploads);
     assert.equal(v.webgl2,false);assert.equal(v.maxTexture,4096);assert.equal(v.gl,0);
-    assert.equal(v.prepared.tiled,6);assert.equal(v.held,0);assert(v.peak<=5505024);
+    // 校对材质实际使用的循环采样路径，包含共用贴图的两种材质。
+    // 尺寸清单按完整 GLB 的两个方向都设置 REPEAT 的非二次幂图像复验。
+    const tiled=['256x96','512x96','48x48','48x48','1536x192','384x384',
+      '768x768','768x768','768x768','768x192'].sort();
+    assert.deepEqual(v.tiled,tiled);
+    assert.equal(v.prepared.tiled,tiled.length);
+    assert.equal(v.prepared.materials,v.materials);assert.equal(v.materials,11);
+    assert.deepEqual(v.invalid,[]);
+    assert.equal(v.held,0);assert(v.peak<=5505024);
     assert(v.checked>90);assert.deepEqual(v.mismatched,[]);
     for(const [w,h] of [[1536,3456],[1152,3456],[3584,224],[48,48]])
       assert(v.dimensions.some(([x,y])=>x===w&&y===h));
