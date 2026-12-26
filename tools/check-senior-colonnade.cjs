@@ -65,11 +65,22 @@ record('高三首层与二排走廊全联通且无下沉隧道侧墙阻挡',()=>
   const westEdge=reaches(directBridge,-20.6,10.52);
   const alongEdge=reaches(directBridge,-20.6,14.36);
   const backToDoor=reaches(directBridge,-20.6,10.52);
-  const door=reaches(directBridge,-23.23,10.52);
+  // 十二级首跑贴近门垛。门口红垫、上行第三步和第十步要分开核实。
+  const door=reaches(directBridge,-21.906,10.52);
   for(const p of [westEdge,alongEdge,backToDoor,door])
     assert(Math.abs(p.high-floorY)<.05&&Math.abs(p.low-floorY)<.05,JSON.stringify(p));
-  const rightIntoStair=reaches(directBridge,-26,10.52);
-  assert(rightIntoStair.high>floorY+.8&&rightIntoStair.high<floorY+1.2,JSON.stringify(rightIntoStair));
+  const third=reaches(directBridge,-23.23,10.52),rightIntoStair=reaches(directBridge,-26,10.52);
+  const rise=(5.05-floorY)/24;
+  for(const [r,n]of [[third,3],[rightIntoStair,10]]){
+    assert(Math.abs(r.local[1]-floorY-n*rise)<.004&&Math.abs(r.high-r.local[1])<.004,JSON.stringify(r));
+  }
+  // 左跑下方，走过投影范围后沿内院方向折出，原路退回。两段必须全程保持首层标高。
+  const left=bodyAt(-19.92,floorY,13.14),passage=[];
+  for(const [x,z]of [[-24.792,13.14],[-24.792,21.76],[-24.792,13.14],[-19.92,13.14]]){
+    const r=reaches(left,x,z);
+    assert(left.grounded&&Math.max(Math.abs(r.high-floorY),Math.abs(r.low-floorY))<.018,JSON.stringify(r));
+    passage.push(r);
+  }
   const backToBridge=reaches(directBridge,-18.0,10.52),toJunction=reaches(directBridge,-18.0,26.3);
   assert(Math.abs(directBridge.position.y-floorY)<.05,JSON.stringify({backToBridge,toJunction}));
   const rearBay=reaches(directBridge,-11.95,26.3);
@@ -77,7 +88,7 @@ record('高三首层与二排走廊全联通且无下沉隧道侧墙阻挡',()=>
   assert(stop.remaining>1.85&&Math.abs(stop.local[2]-30.4)<.075&&Math.abs(stop.high-floorY)<.05,JSON.stringify(stop));
   const backFlat=reaches(directBridge,-11.95,26.3);
   assert(directBridge.grounded&&Math.abs(directBridge.position.y-floorY)<.01,JSON.stringify(backFlat));
-  return {cross,eastWalk,toSecondRow,corridor,toCenterBridge,toJunction,westEdge,alongEdge,door,rightIntoStair,backToBridge,rearBay,stop,backFlat};
+  return {cross,eastWalk,toSecondRow,corridor,toCenterBridge,toJunction,westEdge,alongEdge,door,third,rightIntoStair,passage,backToBridge,rearBay,stop,backFlat};
 });
 record('二排一楼走廊东端拐角可左右双向通行且左转经花坛边缘直达医务室',()=>{
   const body=bodyAt(30,floorY,26.3);
