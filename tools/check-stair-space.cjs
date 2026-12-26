@@ -68,7 +68,7 @@ function cast(p,dir,max){
     }
   return {d:nearest,obj};
 }
-function measure(p,axis,heights){
+function measure(p,axis,heights,open=false){
   const span=[1,-1].map(sign=>{
     const dir=axis.clone().multiplyScalar(sign);
     let near={d:9,obj:null};
@@ -78,7 +78,9 @@ function measure(p,axis,heights){
     }
     return near;
   });
-  return {width:span.some(s=>!s.obj)?null:r3(span[0].d+span[1].d),sides:span.map(q=>[q.obj?r3(q.d):null,q.obj]),location:p.toArray().map(r3)};
+  // 两边都命中才有精确宽度。临街厅拆除旧柱后，未命中侧只记已测到的净空下限。
+  const missing=span.some(s=>!s.obj);
+  return {width:!open&&missing?null:r3(span[0].d+span[1].d),...(open?{lowerBound:missing}:{}),sides:span.map(q=>[q.obj?r3(q.d):null,q.obj]),location:p.toArray().map(r3)};
 }
 const summary={},limit=[],errors=[];
 function stairCheck(id,pt,axis,floor,index){
@@ -199,7 +201,7 @@ for(const f of stair.flights.filter(t=>t.lane===1)){
   if(drift>.045||lowest!==null&&lowest<world.height+.04)errors.push({key:f.id,level:f.floor,drift,lowest});
   landings.push({id:f.id,floor:f.floor,y:r3(y),samples:n+1,head:lowest===null?null:r3(lowest),drift:r3(drift)});
 }
-// 核对最低弧台外圈与花坛边石。另由 check-senior-colonnade 复核斜向进出与两侧行走。
+// 核对东端最低弧台和临街开敞厅与花坛的间距。另由 check-senior-colonnade 复核斜向进出与两侧行走。
 for(const side of [-1,1]){
   // 东端弧台回到最后柱跨，整段复核弧台与花带之间的小路。
   const axisX=side*46.8;
@@ -208,7 +210,7 @@ for(const side of [-1,1]){
   let narrow=null;
   for(let k=0;k<=168;k++){
     const pos=a.clone().lerp(b,k/168);
-    const span=measure(pos,axis,[.135,.55,1.08,1.4,1.65]);
+    const span=measure(pos,axis,[.135,.55,1.08,1.4,1.65],true);
     if(span.width!==null&&span.width<(narrow?.width??Infinity))narrow=span;
   }
   const ok=route('庭院侧廊 '+side,[a,b]);

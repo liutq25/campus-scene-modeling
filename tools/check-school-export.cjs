@@ -95,7 +95,13 @@ sample('通风孔梯间水磨石踏步',96);
 // 旧精简版湖岸轴距较短。新公开版沿用完整平面，不能用照片数量推断几何。
 sample('首层食堂四座餐桌与凳',detailed?51:45);
 sample('南岸洗碗槽排水口',detailed?11:10);
-sample('中央连廊西侧梯踏步',120,-2.8);
+const mainStairs=sample('中央连廊西侧梯踏步',120,-2.8).sort((a,b)=>a.hi[1]-b.hi[1]);
+const tripZ=([x,y,z])=>Math.sin(-2.8*Math.PI/180)*(x+3.2)+Math.cos(-2.8*Math.PI/180)*(z-132);
+for(let k=0;k<120;k++)near(tripZ(mainStairs[k].center),k%20<10?10.52:13);
+near(tripZ(sample('西主楼梯一楼门上过梁墙',1,-2.8)[0].center),10.52);
+sample('五楼饮水柜柜身',2);sample('五楼梯侧红色灭火器箱',1);
+sample('中轴梯层号 5F',1);sample('饮水柜水嘴',10);sample('主梯磨石斜压顶',24);
+sample('主梯半层瓷面矮栏',6);sample('主梯半层磨石压顶',6);
 if(index.has('高一二楼廊口齐平休息板')||read(path.join(root,'src/manifest.json')).scripts.includes('ui/plan-tools.js')){
   const y=sample('高一二楼廊口齐平休息板',1)[0].hi[1];
   near(y,6.2);

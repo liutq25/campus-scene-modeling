@@ -75,7 +75,7 @@ for(const [i,f]of main.entries()){
    }
  }
 }
-for(const z of [7.42,8.38,9.38,15.50,18.20]){
+for(const z of [7.42,8.38,13.0,15.50,18.20]){
   const p=toWorld(-18.0,y,z),edge=toWorld(-22.23,y,z);
   push('入口侧墙 Z='+z,p,edge,p.distanceTo(edge)-world.radius-.16,p.distanceTo(edge)-world.radius+.035);
 }

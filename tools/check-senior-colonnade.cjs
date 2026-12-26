@@ -60,17 +60,17 @@ record('高三首层与二排走廊全联通且无下沉隧道侧墙阻挡',()=>
   assert(Math.abs(body.position.y-floorY)<.05,JSON.stringify(cross));
   const eastWalk=reaches(body,46.8,2.0),toSecondRow=reaches(body,46.8,26.3),corridor=reaches(body,-18,26.3);
   assert(Math.abs(body.position.y-floorY)<.05,JSON.stringify({eastWalk,toSecondRow,corridor}));
-  const directBridge=bodyAt(-18.0,floorY,2.0),toCenterBridge=reaches(directBridge,-18.0,13.00);
+  const directBridge=bodyAt(-18.0,floorY,2.0),toCenterBridge=reaches(directBridge,-18.0,10.52);
   assert(Math.abs(directBridge.position.y-floorY)<.05,JSON.stringify(toCenterBridge));
-  const westEdge=reaches(directBridge,-20.6,13.00);
-  const alongEdge=reaches(directBridge,-20.6,8.50);
-  const backToDoor=reaches(directBridge,-20.6,13.00);
-  const door=reaches(directBridge,-23.23,13.00);
+  const westEdge=reaches(directBridge,-20.6,10.52);
+  const alongEdge=reaches(directBridge,-20.6,14.36);
+  const backToDoor=reaches(directBridge,-20.6,10.52);
+  const door=reaches(directBridge,-23.23,10.52);
   for(const p of [westEdge,alongEdge,backToDoor,door])
     assert(Math.abs(p.high-floorY)<.05&&Math.abs(p.low-floorY)<.05,JSON.stringify(p));
-  const rightIntoStair=reaches(directBridge,-26,13.00);
+  const rightIntoStair=reaches(directBridge,-26,10.52);
   assert(rightIntoStair.high>floorY+.8&&rightIntoStair.high<floorY+1.2,JSON.stringify(rightIntoStair));
-  const backToBridge=reaches(directBridge,-18.0,13.00),toJunction=reaches(directBridge,-18.0,26.3);
+  const backToBridge=reaches(directBridge,-18.0,10.52),toJunction=reaches(directBridge,-18.0,26.3);
   assert(Math.abs(directBridge.position.y-floorY)<.05,JSON.stringify({backToBridge,toJunction}));
   const rearBay=reaches(directBridge,-11.95,26.3);
   const stop=walkTo(directBridge,-11.95,32.4,175);

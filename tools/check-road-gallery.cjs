@@ -10,7 +10,8 @@ function inspect(folder){
  for(const {id,count} of get('schoolStairs.flights'))counts[id]=(counts[id]||0)+count;
  const names={Aold:'高三楼西端连接楼梯间',A:'高三临街同层连廊',B:'高三中央连廊西侧主楼梯间',
    east:'高三楼东端连接楼梯间',bridge:'高三前后排中央连廊天桥',front:'高三楼弧形入口台阶'};
- const data={frontier:[],app:digest(path.join(folder,'dist/campus.js')),counts,groups:{},west:[],former:[],obstructions:[],barriers:[]};
+ const center=get('schoolStairs.flights').filter(f=>f.id==='senior-center');
+ const data={center: center.map(f=>[f.floor,f.lane,...f.start,...f.end]),frontier:[],app:digest(path.join(folder,'dist/campus.js')),counts,groups:{},west:[],former:[],obstructions:[],barriers:[]};
  for(const [id,n]of Object.entries(names)){
    const a=[];
    scene.traverse(o=>{if(o.name===n)a.push(o)});
@@ -171,6 +172,12 @@ function inspect(folder){
 }
 function validate(s,old){
  assert(s.groups.A&&!s.groups.Aold&&s.groups.B&&s.groups.east);
+ assert.equal(s.center.length,12);
+ s.center.forEach(([floor,lane,x,y,z,toX,toY,toZ],i)=>{
+   assert.equal(floor,1+Math.floor(i/2));assert.equal(lane,i%2);
+   assert.equal(z,lane?13:10.52);assert.equal(z,toZ);
+   assert.equal(x,lane?-27.49:-24.01);assert.equal(toX,lane?-24.01:-27.49);assert(toY>y);
+ });
  assert(!s.counts['senior-west']&&!s.counts['senior-south']);
  assert.equal(s.counts['senior-center'],120);
  assert(s.extensions&&s.room);
@@ -201,7 +208,9 @@ function validate(s,old){
    assert(!p.gaps&&p.miss>1&&Math.abs(p.end[0]-edge)<.69&&p.vertical<.004,JSON.stringify(p));
  }
  if(old){
-   for(const id of ['front','B','east','bridge']){
+   // 对照换向前的旧记录时，中轴和邻接门洞为本次修改目标。东端梯和正门弧阶必须逐顶点相同。
+   const beforeTurn=!old.center||old.center[0][4]===13;
+   for(const id of (beforeTurn?['front','east']:['front','B','east','bridge'])){
      assert(old.groups[id]&&s.groups[id],id);
      assert.equal(old.groups[id].relative,s.groups[id].relative,'保留原网格 '+id);
    }

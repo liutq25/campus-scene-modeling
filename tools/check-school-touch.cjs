@@ -31,11 +31,11 @@ function start(r){
  if(r.back)points.push(...points.slice(0,-1).reverse().map(({to})=>({to})));
  return {p,points};
 }
-function walk(to){
- const c=walkClock,p=c.body.position,world=firstPerson.getWorld();
+function walk({to,canSteer}){
+ const c=walkClock,p=c.body.position,world=firstPerson.getWorld(),origin=p.clone();
  const gap=()=>Math.hypot(to[0]-p.x,to[2]-p.z),max=Math.ceil(gap()/.04);
  const len0=gap();
- let ticks=0,metres=0,up=0,down=0,peak=0,drift=0;
+ let ticks=0,metres=0,up=0,down=0,peak=0,drift=0,side=0;
  for(;ticks<max&&gap()>.0005;ticks++){
    const old=p.clone(),d=Math.min(.04,gap(),len0-.04*ticks);
    // 整数步长相除可能让 ceil 多取一次。余量小于浮点时钟分辨率时，不生成零时长的一帧。
@@ -48,9 +48,13 @@ function walk(to){
      throw Error('触控落脚异常 '+JSON.stringify({old,p,d,len,dy,to,ticks}));
    metres+=len;peak=Math.max(peak,Math.abs(dy));drift=Math.max(drift,Math.abs(d-len));
    if(dy>.11)up++;if(dy<-.11)down++;
+   // 擦到侧柱时，按真实行走中途松手后重新推杆。记录偏离，保持原落脚和最终误差限制。
+   side=Math.max(side,Math.abs((p.x-origin.x)*(to[2]-origin.z)-(p.z-origin.z)*(to[0]-origin.x))/len0);
+   if(canSteer&&side>.019&&gap()>.23)
+     return {ticks:ticks+1,metres,up,down,peak,drift,offset:side,remaining:gap(),steer:true,...c.read()};
  }
- if(gap()>.05||Math.abs(p.y-to[1])>.048)throw Error('目的地偏离 '+JSON.stringify({p,to,gap:gap()}));
- return {ticks,metres,up,down,peak,drift,offset:gap(),...c.read()};
+ if(gap()>.05||Math.abs(p.y-to[1])>.048)throw Error('目的地偏离 '+JSON.stringify({p,to,origin,len0,drift,metres,ticks,gap:gap(),yaw:camera.rotation.y}));
+ return {ticks,metres,up,down,peak,drift,offset:gap(),side,...c.read()};
 }
 function rest(){
  const c=walkClock,b=c.body.position.clone();
@@ -85,7 +89,7 @@ async function test(p,cdp,r){
      assert.deepEqual(await p.evaluate(rest),before);
    }
    // 长直段发生侧滑时，允许松开后再推一次摇杆微调，并单独记下实走偏差。
-   for(let pass=0;pass<2;pass++){
+   for(let pass=0;pass<5;pass++){
      const pos=(await p.evaluate(rest)).feet;
      const dx=to[0]-pos[0],dz=to[2]-pos[2],gap=Math.hypot(dx,dz);
      if(gap>.0005){
@@ -103,18 +107,18 @@ async function test(p,cdp,r){
        const q=await p.locator('#walkPad').boundingBox();
        await touch('touchStart',q.x+q.width*(.5+.38*right),q.y+q.height/2+q.width*.38*back);
      }
-     try{legs.push({id,to,pass,...await p.evaluate(walk,to)})}
+     try{legs.push({id,to,pass,...await p.evaluate(walk,{to,canSteer:pass<3})})}
      finally{if(gap>.0005)await touch('touchEnd')}
      await p.evaluate(rest);
-     if(legs.at(-1).offset<.002)break;
+     if(!legs.at(-1).steer&&legs.at(-1).offset<.002)break;
    }
-   assert(legs.at(-1).offset<.012,'停步位置偏离');
+   assert(!legs.at(-1).steer&&legs.at(-1).offset<.012,'停步位置偏离');
    if(id&&['half2','landing2','upper5','interior','hinge','west','level2','street'].includes(id)){
      await p.screenshot({path:path.join(out,r.id+'-'+id+'.jpg'),type:'jpeg',quality:91,scale:'css'});
    }
  }
  const sum=k=>legs.reduce((a,b)=>a+b[k],0),max=k=>Math.max(...legs.map(v=>v[k]));
- Object.assign(report,{ticks:sum('ticks'),metres:sum('metres'),up:sum('up'),down:sum('down'),maxStep:max('peak'),maxOffset:max('offset'),corrections:sum('pass'),
+ Object.assign(report,{ticks:sum('ticks'),metres:sum('metres'),up:sum('up'),down:sum('down'),maxStep:max('peak'),maxOffset:max('offset'),corrections:legs.filter(q=>q.pass>0).length,steering:legs.filter(q=>q.steer).length,
    closure:Math.hypot(...legs.at(-1).feet.map((v,j)=>v-origin[j]))});
  assert(r.back&&report.closure<.018&&report.turns>0&&report.rotations===2);
  assert.equal(report.up,r.count);assert.equal(report.down,r.count);

@@ -17,12 +17,24 @@ assert(E.centerX>C.bridgeX0+.6&&E.centerX<C.bridgeX1-.6);
 assert.equal(C.stairX1,-22.6);assert.equal(C.stairX0,-29.2);
 assert.equal(C.stairX1,C.bridgeX0);
 assert.equal((C.bridgeX0+C.bridgeX1)/2,E.centerX);
-assert.equal(stairsAt[0].start[2],13);
+assert.equal(stairsAt[0].start[2],10.52);
 assert.equal(stairs.flights.find(f=>f.id==='senior-east').start[0],54.16);
 assert.equal(counts['西主楼梯外墙宣传栏'],3);
 assert.equal(counts['中央连廊西侧梯踏步'],120);
 assert.equal(counts['西侧主楼梯层间平台'],6);
 assert.equal(counts['西侧主楼梯半层休息平台'],6);
+assert.equal(counts['主梯半层磨石压顶'],6);
+assert.equal(counts['主梯半层瓷面矮栏'],6);
+assert.equal(counts['西侧楼梯间西口竖向红砖栏板']||0,0);
+// 从连廊站位到两跑中点做相机投影，所有中间层都应是右上左下，不依赖局部 Z 符号。
+for(let i=1;i<6;i++){
+ const y=stairsAt[i*2].start[1],eye=s(-18.56,y+1.62,11.76);
+ const ahead=s(-24.01,y+1.62,11.76).sub(eye).normalize();
+ const right=ahead.clone().cross(eye.clone().set(0,1,0)).normalize();
+ const rise=stairs.point(stairsAt[i*2],.5).sub(eye);
+ const drop=stairs.point(stairsAt[i*2-1],.5).sub(eye);
+ assert(rise.dot(right)>1.20&&drop.dot(right)<-1.20&&rise.y>-1&&drop.y<-2.30,'五楼相同视向 '+(i+1));
+}
 assert.equal(counts['二排一楼内侧实墙'],11);
 assert(!parts.some(n=>/二排南侧楼梯|二排梯井|二排楼梯口安全出口牌|二排南梯/.test(n)));
 assert.deepEqual([...new Set(stairs.flights.map(t=>t.id).filter(n=>n.startsWith('senior-')))].sort(),['senior-center','senior-east']);
@@ -31,7 +43,7 @@ for(const id of ['senior-center','senior-east']){
  assert.equal(runs.length,12);
  for(let i=0;i<runs.length;i+=2){
   const [a,b]=runs.slice(i,i+2);
-  assert(a.start[0]>a.end[0]&&b.start[0]<b.end[0]&&a.start[2]>b.start[2]);
+  assert(a.start[0]>a.end[0]&&b.start[0]<b.end[0]&&(id==='senior-center'?a.start[2]<b.start[2]:a.start[2]>b.start[2]));
   assert.equal(a.end[1],b.start[1]);
  }
 }
@@ -74,7 +86,7 @@ function pathTest(label,nodes,steps){
 }
 const y=E.landingY;
 for(const offset of [0,.18,-.18]){
- const near=-23.24,turn=-28.235,corridor=-18.0,first=13.0+offset,last=10.52+offset;
+ const near=-23.24,turn=-28.235,corridor=-18.0,first=10.52+offset,last=13.0+offset;
  const pts=[s(E.centerX,y,1.85),s(corridor,y,2.42),s(corridor,y,first),s(near,y,first)];
  for(let j=0;j<6;j++){
   const a=stairsAt[2*j],b=stairsAt[2*j+1],m=a.end[1],t=b.end[1];

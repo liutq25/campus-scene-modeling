@@ -21,7 +21,8 @@ const marks=[
  ['east-upper',0,21.92,1021,275,1115,318],['east-upper',1,21.92,1103,347,995,286],
  ['east-west',0,25.6,242,710,249,820],['east-west',1,25.6,267,811,257,701],
  ['east-south',0,25.6,757,557,800,672],['east-south',1,25.6,817,657,782,543],
- ['senior-center',1,25.4,461,509,560,481],['senior-center',0,25.4,564,518,472,539],
+ // 中轴保留原两条标注轴线。按校友对五楼的确认，箭尾和箭头对调，只有中轴换向。
+ ['senior-center',0,25.4,560,481,461,509],['senior-center',1,25.4,472,539,564,518],
  ['senior-east',1,25.4,964,433,1130,403],['senior-east',0,25.4,1130,442,966,461]
 ];
 // 梯轴在同一标高投影，避免把上升高度造成的视差误判为梯段偏转。
@@ -40,7 +41,7 @@ assert.equal(wells['east-north'].halfLevels.length,0);
 assert.deepEqual(Array.from(wells['east-upper'].vacancies),[4,5]);
 assert.deepEqual(Array.from(wells['east-upper'].halfLevels,n=>+n.toFixed(3)),[12.62,16.22]);
 assert.deepEqual(Array.from(flights('east-upper'),r=>r.floor),[3,3,4,4]);
-const seniorAnchors={'senior-center':[[-24.01,13],[-27.49,10.52]],'senior-east':[[54.16,11.635],[50.76,9.365]]};
+const seniorAnchors={'senior-center':[[-24.01,10.52],[-27.49,13]],'senior-east':[[54.16,11.635],[50.76,9.365]]};
 for(const id of Object.keys(seniorAnchors))for(const f of flights(id)){
  const [x,z]=seniorAnchors[id][f.lane];
  assert(Math.abs(x-f.start[0])<.001&&Math.abs(z-f.start[2])<.001,id+' 起步轴线');
@@ -71,7 +72,7 @@ for(const [id,lane,h,x0,z0,x1,z1]of marks){
    const distance=((v+z-z0-z1)*tx-(u+x-x0-x1)*tz)/(2*L);
    const angle=Math.atan2(Math.abs(dx*tz-dz*tx),dx*tx+dz*tz)*180/Math.PI;
    const record={id,lane,floor:f.floor,angle,offset:distance,center:[(x+u)/2,(z+v)/2]};
-   // 高三现以门洞和柱跨检验位置；旧俯视手绘箭头只定义两跑的先后和分侧，仍记录横距。
+   // 高三现以门洞和柱跨检验位置；主梯按校友确认检查右上左下，东端按原图，仍记录横距。
    if(back)assert(dx*tx+dz*tz>0&&angle<5.6,JSON.stringify(record));
    else if(id==='east-upper')assert(angle<3&&Math.abs(distance)<5,JSON.stringify(record));
    else assert(angle<2&&Math.abs(distance)<(id==='east-north'?27:9),JSON.stringify(record));
@@ -80,7 +81,7 @@ for(const [id,lane,h,x0,z0,x1,z1]of marks){
  }
 }
 assert.equal(report.axes.length,runs.length);
-for(const [id,k,side]of [['east-vent',0,1],['east-upper',1,1],['east-west',0,1],['east-south',0,1],['senior-east',1,-1],['senior-center',1,-1]]){
+for(const [id,k,side]of [['east-vent',0,1],['east-upper',1,1],['east-west',0,1],['east-south',0,1],['senior-east',1,-1],['senior-center',1,1]]){
  for(const r of report.axes.filter(r=>r.id===id&&r.lane===0)){
   const other=report.axes.find(w=>w.id===id&&w.floor===r.floor&&w.lane===1);
   assert((other.center[k]-r.center[k])*side>12,id+' 梯段分侧不符');

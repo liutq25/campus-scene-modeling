@@ -2216,6 +2216,11 @@ const schoolStairs=(()=>{
       }
       if(solidBase===undefined)
         rake('梯段两侧封边梁',sign*(width/2-.047),.105,-rise-.118,.012,white);
+      // 有整幅磨石扶手的实心栏板，在同一斜率上做压顶，不另叠管扶手。
+      if(config.solidCoping&&parapet){
+        rake('主梯磨石斜压顶',x,.198,parapet-.003,1.016+rise*.5,config.solidCoping).userData.noSupport=true;
+        continue;
+      }
       if(config.polished){
         const tube=new THREE.Mesh(new THREE.CylinderGeometry(.031,.031,delta.length(),12),polished);
         tube.name='临湖斜梯不锈钢圆扶手';
