@@ -231,7 +231,7 @@ const method={unit:'m',radius:world.radius,height:world.height,headOffsets:[-.18
   note:'净宽取沿通道相对两侧的几何交点，按多个高度取最近值。踏面中心上方 5.03 米内无遮挡、未量到双侧或为弧阶时，相应字段为 null。开敞端不以搜索上限充当尺寸。'};
 if(out)fs.writeFileSync(path.resolve(base,out),JSON.stringify({app,method,totals,summary,landings,bridge,doors,courtPaths,limit,errors},null,2)+'\n');
 if(prior)assert.equal(app,'4e542dda296f301506b23fcc14dec9fff128bc80727619fe46737a91c991420a');
-assert.equal(totals.treads,prior?805:747);assert.equal(totals.head,prior?2415:2241);assert.equal(totals.landings,prior?34:30);
+assert.equal(totals.treads,prior?805:749);assert.equal(totals.head,prior?2415:2247);assert.equal(totals.landings,prior?34:30);
 assert.equal(world.radius,.27);assert.equal(world.height,1.74);
 if(!prior){
   assert.equal(limit.length+errors.length,0);

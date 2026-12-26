@@ -75,16 +75,17 @@ for(const [i,f]of main.entries()){
    }
  }
 }
-for(const z of [7.42,8.38,13.0,15.50,18.20]){
-  const p=toWorld(-18.0,y,z),edge=toWorld(-22.23,y,z);
-  push('入口侧墙 Z='+z,p,edge,p.distanceTo(edge)-world.radius-.16,p.distanceTo(edge)-world.radius+.035);
+// 门垛外是架空展板。门垛之间的左侧可穿过，转入庭院，已在 check-senior-main 双向走完。
+for(const z of [7.42,8.38,9.132,14.418,15.50,18.20]){
+  const p=toWorld(-18.0,y,z),edge=toWorld(z===9.132||z===14.418?-21.946:-22.15,y,z);
+  push('门垛和展板 Z='+z,p,edge,p.distanceTo(edge)-world.radius-.16,p.distanceTo(edge)-world.radius+.035);
 }
 for(const x of [-12.35,-11.95,-11.3,-10.5,-9.75,-9,-8.1,-7.2]){
   const p=toWorld(x,y,27.8),edge=toWorld(x,y,30.69);
   push('二排原梯口 X='+x,p,edge,p.distanceTo(edge)-world.radius-.045,p.distanceTo(edge)-world.radius+.02);
 }
 for(const offset of [-.8,0,.8])flat(entry.centerX+offset);
-assert.equal(report.barriers.length,85);assert.equal(report.routes.length,3);
+assert.equal(report.barriers.length,86);assert.equal(report.routes.length,3);
 if(process.argv[3])fs.writeFileSync(process.argv[3],JSON.stringify(report,null,1)+'\n');
 console.log('护栏与墙面',report.barriers.length,'中轴往返',report.routes.length,'问题',report.issues.length);
 if(report.issues.length)console.log(report.issues.slice(0,3));

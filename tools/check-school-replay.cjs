@@ -69,7 +69,7 @@ function check(root, campus, west, walk, manifest) {
   for (const [i,{summary:s,frames}] of result.routes.entries()) {
     const spec = routes[i];
     assert.equal(s.up,s.down);
-    if (spec.main) assert([131,134].includes(s.up),'主梯 120 级和本版门阶');
+    if (spec.main) assert([133,136].includes(s.up),'主梯 122 级和本版门阶');
     else assert.equal(s.up,spec.count);
     assert(s.closure<.018 && s.maxStep<.221 && s.distance>0 && s.ticks>0);
     assert.equal(frames.reduce((a,f)=>a+f.ticks,0),s.ticks);

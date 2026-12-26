@@ -23,7 +23,7 @@ function itinerary(start){
    add(d(-18.0,3.81),'approach',d(-18.0,10.52));
    add(d(-18.0,10.52),'jamb',d(-28.23,10.52),.018);
  }else add(body.position,'start',d(-28.23,10.52));
- add(d(-23.24,10.52));
+ add(d(-21.906,10.52));
  const n=start==='senior'?6:1;
  for(let i=0;i<n;i++){
    const a=c[i*2],b=c[i*2+1],m=a.end[1],t=b.end[1],q=i===0||i===5;
@@ -44,7 +44,7 @@ function itinerary(start){
    const last=dest.slice(-4);
    steps.push(...last,...last.slice(0,-1).reverse().map(({p})=>({p})),{p:d(-18.0,10.52).toArray()},...entry);
  }
- return {steps,arc:start==='senior'?e.steps:0,count:n*20};
+ return {steps,arc:start==='senior'?e.steps:0,count:c.slice(0,n*2).reduce((sum,f)=>sum+f.count,0)};
 }
 function hallItinerary(start){
  const actor=firstPerson.getBody();window.student=actor;

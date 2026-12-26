@@ -99,12 +99,18 @@ sample('食堂梁间白色吊扇',22);
 assert(dining.every(o=>o.size[1]>.71&&o.size[1]<.8));
 assert(dining.filter(o=>Math.max(o.size[0],o.size[2])>1.63).length>=20);
 sample('南岸洗碗槽排水口',detailed?11:10);
-const mainStairs=sample('中央连廊西侧梯踏步',120,-2.8).sort((a,b)=>a.hi[1]-b.hi[1]);
+const mainStairs=sample('中央连廊西侧梯踏步',122,-2.8).sort((a,b)=>a.hi[1]-b.hi[1]);
 const tripZ=([x,y,z])=>Math.sin(-2.8*Math.PI/180)*(x+3.2)+Math.cos(-2.8*Math.PI/180)*(z-132);
-for(let k=0;k<120;k++)near(tripZ(mainStairs[k].center),k%20<10?10.52:13);
-near(tripZ(sample('西主楼梯一楼门上过梁墙',1,-2.8)[0].center),10.52);
+for(let k=0;k<122;k++){
+ const m=mainStairs[k];near(tripZ(m.center),k<12||(k-2)%20<10?10.52:13);
+ if(k<12)near(m.hi[1],2.035+(3.5425-2.035)*(k+1)/12);
+}
+sample('主梯首层回跑下挡墙',0);sample('主梯首层入口收口',0);sample('主梯左侧梯下封边',0);
+sample('楼梯入口枣红门垛',2);sample('梯口门垛下段',2);sample('金字 · 法古今完人',1);sample('金字 · 养天地正气',1);
+sample('主梯首级枣红垫',1);sample('展板落地窄脚',6);sample('首层小幅字画',2);
+near(tripZ(sample('西主楼梯一楼门上过梁墙',1,-2.8)[0].center),11.782);
 sample('五楼饮水柜柜身',2);sample('五楼梯侧红色灭火器箱',1);
-sample('中轴梯层号 5F',1);sample('饮水柜水嘴',10);sample('主梯磨石斜压顶',24);
+sample('中轴梯层号 5F',1);sample('饮水柜水嘴',10);sample('主梯磨石斜压顶',23);
 sample('主梯半层瓷面矮栏',6);sample('主梯半层磨石压顶',6);
 if(index.has('高一二楼廊口齐平休息板')||read(path.join(root,'src/manifest.json')).scripts.includes('ui/plan-tools.js')){
   const y=sample('高一二楼廊口齐平休息板',1)[0].hi[1];

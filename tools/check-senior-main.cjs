@@ -20,7 +20,14 @@ assert.equal((C.bridgeX0+C.bridgeX1)/2,E.centerX);
 assert.equal(stairsAt[0].start[2],10.52);
 assert.equal(stairs.flights.find(f=>f.id==='senior-east').start[0],54.16);
 assert.equal(counts['西主楼梯外墙宣传栏'],3);
-assert.equal(counts['中央连廊西侧梯踏步'],120);
+assert.equal(counts['中央连廊西侧梯踏步'],122);
+assert.equal(counts['主梯首层右侧实墙'],1);
+for(const name of ['主梯首层回跑下挡墙','主梯左侧梯下封边','主梯首层入口收口','楼梯入口木雕横匾','西主楼梯一楼门南侧实墙','西主楼梯一楼门北侧实墙'])
+ assert(!counts[name],name+' 仍有残件');
+assert.equal(counts['楼梯入口枣红门垛'],2);
+assert.equal(counts['金字 · 法古今完人'],1);assert.equal(counts['金字 · 养天地正气'],1);
+assert.equal(counts['展板落地窄脚'],6);
+assert.equal(stairsAt[0].start[0],-22.54);
 assert.equal(counts['西侧主楼梯层间平台'],6);
 assert.equal(counts['西侧主楼梯半层休息平台'],6);
 assert.equal(counts['主梯半层磨石压顶'],6);
@@ -52,7 +59,7 @@ const app=createHash('sha256').update(fs.readFileSync(path.join(root,'dist/campu
 const report={app,entrance:E.centerX,height:E.landingY,observed:{},samples:0,issues:[],checks:[]};
 for(const f of stairs.flights)if(f.id.startsWith('senior-'))report.observed[f.id]=(report.observed[f.id]||0)+f.count;
 for(const [i,f]of stairsAt.entries()){
- assert.deepEqual([f.lane,f.floor,f.count],[i%2,Math.floor(i/2)+1,10]);
+ assert.deepEqual([f.lane,f.floor,f.count],[i%2,Math.floor(i/2)+1,i?10:12]);
  for(const offset of [-.53,0,.53])for(let j=0;j<f.count;j++){
   const a=stairs.point(f,(j+.5)/f.count,offset),y=f.start[1]+(f.end[1]-f.start[1])*(j+1)/f.count;
   const support=w.support(a.x,a.z,y+.35,y-.20);report.samples++;
@@ -87,13 +94,15 @@ function pathTest(label,nodes,steps){
 const y=E.landingY;
 for(const offset of [0,.18,-.18]){
  const near=-23.24,turn=-28.235,corridor=-18.0,first=10.52+offset,last=13.0+offset;
- const pts=[s(E.centerX,y,1.85),s(corridor,y,2.42),s(corridor,y,first),s(near,y,first)];
+ const pts=[s(E.centerX,y,1.85),s(corridor,y,2.42),s(corridor,y,first),s(-21.906,y,first)];
  for(let j=0;j<6;j++){
   const a=stairsAt[2*j],b=stairsAt[2*j+1],m=a.end[1],t=b.end[1];
   pts.push(s(turn,m,first),s(turn,m,last),s(near,t,last),s(corridor,t,last),s(corridor,t,first));
   if(j!==5)pts.push(s(near,t,first));
  }
- pathTest('中轴至屋面 '+offset,pts,120);
+ pathTest('中轴至屋面 '+offset,pts,122);
+ const z=13.14+offset,x=-24.77+offset;
+ pathTest('梯下走廊 '+offset,[s(-18.02,y,z),s(x,y,z),s(x,y,16.89),s(x,y,22.11)],0);
 }
 pathTest('二排原错误梯口前平廊',[s(-19.6,y,26.17),s(-11.95,y,26.17),s(-11.95,y,29.36)],0);
 if(process.argv[3])fs.writeFileSync(process.argv[3],JSON.stringify(report,null,1)+'\n');

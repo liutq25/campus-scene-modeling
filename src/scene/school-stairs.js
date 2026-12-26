@@ -53,7 +53,8 @@ const schoolStairs=(()=>{
     };
     const addY=(p,h)=>p.clone().setY(p.y+h);
     const exterior=style==='entry',senior=space==='senior';
-    const topColor=exterior?amber:stone;
+    const trim=config.finish;
+    const topColor=trim?.top||(exterior?amber:stone);
     const info={id,floor,lane,space,start,end,count,width,name,outer,parapet};
     // 后综合楼采用自己的标高表和路线记录，同样生成逐级踏面、斜板和可碰撞扶手。
     (config.registry||flights).push(info);
@@ -66,10 +67,10 @@ const schoolStairs=(()=>{
       if(kind)step.userData[kind]=kind==='courtStair'?{...data,flight:lane}:data;
       // 前缘与立面压在真踏步上，侧视可见板厚。细条不改变人物落脚高度。
       const lip=section((i+.14)/count).setY(topY+.0018);
-      const band=shape('水磨石踏步防滑条',lip,width-.052,.003,.032,exterior?bronze:edge);
+      const band=shape('水磨石踏步防滑条',lip,width-.052,.003,.032,trim?.nose||(exterior?bronze:edge));
       band.userData.noCollision=true;
       const riser=section(i/count).setY(topY-rise*.54);
-      shape('楼梯踢面',riser,width-.034,rise*.9,.009,exterior?bronze:ash).userData.noCollision=true;
+      shape('楼梯踢面',riser,width-.034,rise*.9,.009,trim?.face||(exterior?bronze:ash)).userData.noCollision=true;
     }
     // 只剪切沿坡一轴，两个端面保持铅垂，落在转台板边。旋转厚长方体会穿过平台。
     function rake(label,x,w,lo,hi,mat){
@@ -91,7 +92,7 @@ const schoolStairs=(()=>{
       const wall=flank?(parapet||(exterior?.86:.234)):0;
       if(flank){
         const w=parapet?.145:.119;
-        const m=rake(parapet?'梯段连续斜栏板':'楼梯斜侧瓷砖挡板',x,w,-.086,wall-.04,parapet?panel:white);
+        const m=rake(parapet?'梯段连续斜栏板':'楼梯斜侧瓷砖挡板',x,w,-.086,wall-.04,trim?.side||(parapet?panel:white));
         if(parapet)m.userData.stairPanel={id,floor,lane};
         const coping=rake('楼梯侧边压顶',x,w+.035,wall-.043,wall+.006,exterior?cap:white);
         // 斜栏板自身参加碰撞，只有下部矮挡板与横杆之间的细栅需要补足间隙。

@@ -13,7 +13,7 @@ const W=get('createWalkingWorld()'),stairs=get('schoolStairs');
 const wells=get('eastMarked.wells'),starts=get('firstPerson.starts');
 const full=get('typeof classroomLayout!=="undefined"');
 const gallery=get(full?'classroomLayout.rooms':'eastDining.rooms');
-const expected={'east-vent':96,'east-north':22,'east-upper':48,'east-west':120,'east-south':120,'senior-center':120,'senior-east':132};
+const expected={'east-vent':96,'east-north':22,'east-upper':48,'east-west':120,'east-south':120,'senior-center':122,'senior-east':132};
 // 每对坐标均从箭尾指向箭头，lane 按真实上行先后编号。高三的第一跑位于图下侧。
 const marks=[
  ['east-vent',0,22,292,366,262,235],['east-vent',1,22,296,244,323,366],
@@ -43,7 +43,7 @@ assert.deepEqual(Array.from(wells['east-upper'].halfLevels,n=>+n.toFixed(3)),[12
 assert.deepEqual(Array.from(flights('east-upper'),r=>r.floor),[3,3,4,4]);
 const seniorAnchors={'senior-center':[[-24.01,10.52],[-27.49,13]],'senior-east':[[54.16,11.635],[50.76,9.365]]};
 for(const id of Object.keys(seniorAnchors))for(const f of flights(id)){
- const [x,z]=seniorAnchors[id][f.lane];
+ const [x,z]=id==='senior-center'&&f.floor===1&&f.lane===0?[-22.54,10.52]:seniorAnchors[id][f.lane];
  assert(Math.abs(x-f.start[0])<.001&&Math.abs(z-f.start[2])<.001,id+' 起步轴线');
  assert.equal(f.start[2],f.end[2]);
 }
@@ -174,6 +174,6 @@ report.shore=[trace('南岸沿湖卷闸',[73.07,74.5,75.21].map(service))];
 assert.equal(report.meals.reduce((s,t)=>s+t.tables,0),full?51:45);
 assert.equal(report.meals.reduce((s,t)=>s+t.windows,0),26);
 for(const k of ['stair-center','stair-side','stair-g2n','stair-g2s','stair-g2w','stair-vent','stair-deck5','dining-round','dining-south','dining-north','dining-wash','court-lower'])assert(k in starts,k);
-assert.equal(report.treads,658);
+assert.equal(report.treads,660);
 if(process.argv[3])fs.writeFileSync(process.argv[3],JSON.stringify(report,null,1)+'\n');
 console.log(report.mode,app.slice(0,16),report.treads,report.contacts,report.doors.length,'OK');

@@ -68,7 +68,7 @@ if(!base&&!quick){
   const {flights,point}=get('schoolStairs');
   const stairs=Object.groupBy(flights,f=>f.id);
   const expected={'east-entry':20,'east-vent':96,'east-north':22,'east-upper':48,'east-west':120,'east-south':120,'east-round':48,
-    'senior-east':132,'senior-center':120,link:10};
+    'senior-east':132,'senior-center':122,link:10};
   assert(!stairs['senior-west'],'临街天台不得恢复梯跑');
   assert.deepEqual(Object.keys(stairs).sort(),Object.keys(expected).sort());
   const seen={},supports={};
@@ -92,6 +92,8 @@ if(!base&&!quick){
     '年级门厅低阶':1,'年级门厅高阶':1,'年级门厅进深平台':1,
     '小场白楼门廊平台':1,'白楼两级踏台外级':1,'白楼两级踏台内级':1,'白楼首层回折外廊基座':1,'白楼右廊六级踏面':6,
     '临场彩梯石踏面':18,'临路楼梯口进深平台':1,
+    '内场看台短阶':108,'台口六级短阶':6,
+    '池后高段步道':1,'池沿环形步面':1,'环道侧边短阶':4,'馆侧池口第一步':1,
     '体育馆双层入口平台':1,'体育馆广场宽阶':10,'直梯第一步前沿':1,
     '高一二楼廊口齐平休息板':1,'高一二楼至平台实体踏步':16,
     '高一平台东侧贴边石阶踏步':24,'高一平台东侧贴边石阶防滑踏面':24,
@@ -174,10 +176,13 @@ if(!base&&!quick){
     if(i===2||i===3)for(const front of [true,false]){
       const z=front?1.1:21.42,d=front?2.97:18.51;
       link((front?'前排':'后排')+'分离挑台'+(i+1),mapped([[-38,z],[-44,z],[-44,d],[-53,d]]));
-      for(const x of [-55,-48,-44,-40])
+      // 会议室和院侧廊已经连通。在实墙上查拦挡，原先的开口位置改查双向整段。
+      for(const x of i===2?[-51.66,-43.53,-40]:[-40])
+        link('临街跨翼 '+(i+1)+' / '+x,mapped([[x,d],[x,front?18.51:2.97]]));
+      for(const x of [-55,-48,-44.98,i===2?-46.52:-44])
         blocked('分离挑台尽头'+i+'/'+x,senior(x,y,front?4.54:17.0),senior(x,y,front?6:15).sub(senior(x,y,d)));
     }
-    link('中央连廊至梯口第'+(i+1)+'层',mapped([[-18,10.52],[-23.24,10.52],...(i?[[-23.24,13],[-18,13]]:[])]));
+    link('中央连廊至梯口第'+(i+1)+'层',mapped([[-18,10.52],[i?-23.24:-21.906,10.52],...(i?[[-23.24,13],[-18,13]]:[])]));
     link('保留中央直通轴线第'+(i+1)+'层',[[-18,1.88],[-18,10.75],[-18,20.2]]
       .map(([x,z])=>senior(x,y,z)));
   }

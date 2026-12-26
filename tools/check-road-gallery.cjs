@@ -176,10 +176,10 @@ function validate(s,old){
  s.center.forEach(([floor,lane,x,y,z,toX,toY,toZ],i)=>{
    assert.equal(floor,1+Math.floor(i/2));assert.equal(lane,i%2);
    assert.equal(z,lane?13:10.52);assert.equal(z,toZ);
-   assert.equal(x,lane?-27.49:-24.01);assert.equal(toX,lane?-24.01:-27.49);assert(toY>y);
+   assert.equal(x,i===0?-22.54:lane?-27.49:-24.01);assert.equal(toX,lane?-24.01:-27.49);assert(toY>y);
  });
  assert(!s.counts['senior-west']&&!s.counts['senior-south']);
- assert.equal(s.counts['senior-center'],120);
+ assert.equal(s.counts['senior-center'],122);
  assert(s.extensions&&s.room);
  assert.equal(s.groups.east.innerLining,12);
  assert.equal(s.west.length,2);
@@ -210,12 +210,15 @@ function validate(s,old){
  if(old){
    // 对照换向前的旧记录时，中轴和邻接门洞为本次修改目标。东端梯和正门弧阶必须逐顶点相同。
    const beforeTurn=!old.center||old.center[0][4]===13;
-   for(const id of (beforeTurn?['front','east']:['front','B','east','bridge'])){
+   const beforePortal=old.counts['senior-center']===120;
+   if(beforePortal&&!beforeTurn)assert.deepEqual(Array.from(s.center.slice(1),v=>Array.from(v)),old.center.slice(1),'只延长首层第一跑');
+   if(beforePortal)assert.equal(s.counts['senior-center'],old.counts['senior-center']+2);
+   for(const id of (beforeTurn?['front','east']:beforePortal?['front','east','A']:['front','B','east','bridge'])){
      assert(old.groups[id]&&s.groups[id],id);
      assert.equal(old.groups[id].relative,s.groups[id].relative,'保留原网格 '+id);
    }
    for(const id of ['senior-center','senior-east','east-round','east-entry']){
-     if(id in old.counts)assert.equal(s.counts[id],old.counts[id],id);
+     if(id in old.counts&&!(id==='senior-center'&&beforePortal))assert.equal(s.counts[id],old.counts[id],id);
    }
  }
 }
