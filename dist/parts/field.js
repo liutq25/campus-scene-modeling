@@ -928,7 +928,7 @@ const WF = CAMPUS_PLAN.hall;
   const roofPale=prepareSpeckle(24500,.095,true),roofDark=prepareSpeckle(24500,.1,false);
   const roofTex=makeRecipe(1152,3456,(g,cw,ch)=>{
     g.save();g.scale(cw/(w+2),ch/(d+2));g.translate(-WF.x0+1,-WF.z0+1);
-    g.fillStyle='#259565';g.fillRect(WF.x0-1,WF.z0-1,w+2,d+2);
+    g.fillStyle='#17816e';g.fillRect(WF.x0-1,WF.z0-1,w+2,d+2);
     const T=FIELD_PLAN.roofTennis;
     g.save();g.translate(T.x,T.z);
     g.fillStyle='#31a56d';g.fillRect(-25,-17.6,50,35.2);
@@ -942,13 +942,25 @@ const WF = CAMPUS_PLAN.hall;
     g.save();g.translate(P.x,P.z);
     const half=P.depth/2,edge=P.width/2;
     for(let i=0;i<12;i++){
-      g.fillStyle=i%2?'#1b561f':'#438724';
-      g.fillRect(-25,-half-1.2+i*5,50,5.02);
+      g.fillStyle=i%2?'#123d24':'#278332';
+      g.fillRect(-25,-30.30+i*5.061,50,5.087);
     }
     g.strokeStyle='#e5efcf';g.lineWidth=.115;
     g.strokeRect(-edge,-half,P.width,P.depth);
     g.beginPath();g.moveTo(-edge,0);g.lineTo(edge,0);g.stroke();
+    // 纵向大场叠两块横场。按斜俯拍同时核对三个中圈和两侧四个禁区。
     g.beginPath();g.arc(0,0,6.1,0,Math.PI*2);g.stroke();
+    g.beginPath();g.moveTo(0,-half);g.lineTo(0,half);g.stroke();
+    for(const sign of [-1,1]){
+      g.beginPath();g.arc(0,sign*13.64,2.93,0,Math.PI*2);g.stroke();
+      for(const side of [-1,1]){
+        g.save();g.scale(side,sign);
+        g.beginPath();g.arc(-edge,-half,.834,0,Math.PI/2);g.stroke();
+        g.beginPath();g.arc(-edge,-13.64,5.78,-Math.PI/2,Math.PI/2);g.stroke();
+        g.fillStyle='#eef5da';g.fillRect(-edge+5.91,-13.73,.18,.18);
+        g.restore();
+      }
+    }
     for(const sign of [-1,1]){
       g.save();g.scale(1,sign);g.translate(0,-half);
       g.strokeRect(-12.4,0,24.8,9.6);g.strokeRect(-6.2,0,12.4,3.3);
@@ -958,7 +970,7 @@ const WF = CAMPUS_PLAN.hall;
     }
     g.restore();
     for(const c of FIELD_PLAN.roofBasket){
-      g.fillStyle='#239968';g.fillRect(c.x-7.85,c.z-15,15.7,30);
+      g.fillStyle='#16827b';g.fillRect(c.x-7.94,c.z-15.17,15.88,30.34);
       paintBasketCourt(g,c.x,c.z,c.w,c.d,'#bb2836');
     }
     g.restore();

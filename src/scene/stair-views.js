@@ -19,6 +19,7 @@ function schoolStairViews(){
   // 初始朝向保持在第一跑可通行的范围内，按住 W 便能走到休息平台。
   add('vent','高二 · 方孔端梯间',(...p)=>new THREE.Vector3(...p),[59.3334,3.64,43.85],[59.3334,3.64,38.34],.04);
   const world=(...v)=>new THREE.Vector3(...v);
+  add('cage','风雨场 · 屋顶球场网门',world,[-48.266,9.02,-9.3],[-48.266,9.02,-21.18],-.118);
   for(const [id,k,label] of [
     ['upper','east-upper','高二 · 短桥折返梯 3 → 5 楼'],
     ['g2n','east-north','高二 · 林端直梯 4 → 5 楼'],

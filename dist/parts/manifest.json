@@ -1,5 +1,5 @@
 {
-  "app": "61d1f4621a404f6ff261f75d54d23c538db383893c00b967ba745b0064e23b63",
+  "app": "68897dd8b4787a50dc667cb453adbb1a838d631779d11356b50db09cb0572f98",
   "files": [
     {
       "id": "engine",
@@ -31,8 +31,8 @@
       "id": "field",
       "title": "搭建操场与高一楼",
       "file": "dist/parts/field.js",
-      "sha256": "89347c52933f1ca23391fd5cd5ccf77edcf9e8311791b767707762e36083ecbe",
-      "bytes": 307844,
+      "sha256": "a6a801248aa0bed441e4a371684014759e7109f230ed88748067ce793bc0f363",
+      "bytes": 308440,
       "prefix": "'use strict';\n",
       "modules": [
         "scene/grounds.js",
@@ -93,8 +93,8 @@
       "id": "rooms",
       "title": "布置教室与食堂",
       "file": "dist/parts/rooms.js",
-      "sha256": "cac7c114a99695c2fd934719488c05af3f420569109dd962192e0ee5d6100e0e",
-      "bytes": 107987,
+      "sha256": "5e5c88412d827c216092dc58bfc5f2f947d18c407e733233e4b6e79fc4fd0540",
+      "bytes": 108090,
       "prefix": "'use strict';\n",
       "modules": [
         "scene/courtyard-video.js",
@@ -130,8 +130,8 @@
       "id": "plants",
       "title": "布置山坡和树木",
       "file": "dist/parts/plants.js",
-      "sha256": "7dc4aadf81bb2b589e9449c2a48ceedb90ff95d423c918b3f485be6d887afa3e",
-      "bytes": 46097,
+      "sha256": "67c3282f92a456dbc432fe375e3e7109d60e43341946e821066fb27a5b1f1f0a",
+      "bytes": 51782,
       "prefix": "'use strict';\n",
       "modules": [
         "scene/trees.js",
