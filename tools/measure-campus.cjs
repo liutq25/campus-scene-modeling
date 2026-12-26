@@ -311,7 +311,62 @@ async function measure(browser,n){
  report.complete=!report.errors.length&&app===hash(path.join(root,'dist/campus.js'));write();
  assert(report.complete);console.log(report.medians);
 }
+// Windows 进程计量单独执行，避免取样改变常规的启动计时。浏览器只报告自己的进程。
+// 入口见 check-campus-memory.py。每项用新浏览器，相同视口和相同起点，不同时打开。
+async function windowsSamples(rounds){
+ assert.equal(process.platform,'win32');
+ assert(Number.isInteger(rounds)&&rounds>0&&rounds<=16);
+ const keys=['whole','bundled','split','phone'];
+ const emit=(kind,record)=>console.log(JSON.stringify({kind,...record}));
+ let scene=null,first=null;
+ for(let i=0;i<rounds;i++){
+  // 四轮内每个入口轮流占据四种次序，余下的顺序也各不相同。
+  for(const k of [0,1,3,2]){
+   const key=keys[(i+k)%4],browser=await launch();
+   let timer,pending,failure=null,info;
+   const events={errors:[],warnings:[]};
+   try{
+    const p=await browser.newPage(mob());bind(p,events);p.setDefaultTimeout(160000);
+    const cd=await p.context().newCDPSession(p);info=await browser.newBrowserCDPSession();
+    let stage='idle';
+    const read=async tag=>{
+     const {processInfo}=await info.send('SystemInfo.getProcessInfo');
+     emit('sample',{tag,ms:Math.round(performance.now()),pids:processInfo.map(t=>[t.type,t.id])});
+    };
+    const mark=async tag=>{await pending;if(failure)throw failure;stage=tag;await read(tag)};
+    emit('start',{key,round:i+1,app,version:browser.version()});
+    await read(stage);
+    timer=setInterval(()=>{
+     if(!pending&&!failure)pending=read(stage).catch(e=>{failure=e}).finally(()=>{pending=null});
+    },100);
+    await mark('loading');
+    const boot=await ready(p,key);checkSettings(scene??=boot,boot);
+    assert.equal(boot.tier,key!=='whole');await mark('ready');
+    await p.selectOption('#walkStart','wind-route');await guard(p);await mark('enter');
+    await p.tap('#walkButton');await p.waitForFunction(()=>firstPerson.active&&document.body.classList.contains('touch-walk'));
+    await deltas(p,8);await mark('walk');
+    const pose=await p.evaluate(()=>({
+      camera:new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).toArray(),
+      point:firstPerson.getBody().position.toArray(),grounded:firstPerson.getBody().grounded,
+      lock:_lockRequests,gl:renderer.getContext().getError()
+    }));
+    assert(!pose.lock&&!pose.gl&&pose.grounded);assert.deepEqual(pose,first??=pose);
+    // 不在启动及入场前强制回收，另在同一位置留一份主动回收后的读数。
+    await deltas(p,16);await read('walk');
+    const js=await cd.send('Runtime.getHeapUsage');await mark('collect');
+    const after=await heap(cd);await deltas(p,8);clearInterval(timer);await mark('collected');
+    assert.equal(events.errors.length,0);
+    emit('end',{key,boot,pose,js,after,events});
+   }finally{
+    clearInterval(timer);await pending;
+    await browser.close();
+   }
+  }
+ }
+}
+
 (async()=>{
+ if(process.argv[3]==='windows')return windowsSamples(Number(process.argv[2]));
  const browser=await launch();
  try{
   if(process.argv[3]==='fidelity')await quality(browser);
