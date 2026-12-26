@@ -3013,7 +3013,7 @@ const schoolStairs=(()=>{
     // 贴墙的一侧沿坡嵌一条同向的瓷面墙裙。长墙的斜拼缝留在墙裙背面，
     // 避免持续侧推时胶囊顺拼缝滑向下一级。墙裙只挡侧面，不承重。
     if(config.wallSkirt){
-      rake('中轴梯贴墙裙板',-width/2+.005,.131,-.152,.779,config.wallSkirt).userData.noSupport=true;
+      rake('中轴梯贴墙裙板',-width/2-.023,.058,-.152,.50,config.wallSkirt).userData.noSupport=true;
     }
     for(const sign of railSides){
       const flank=outer.includes(sign),x=sign*(width/2-.042);
@@ -10270,7 +10270,7 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:2.45,z1:19.05,
   });
   const caution=new THREE.MeshLambertMaterial({map:stairNotice,emissive:0x39291f,emissiveIntensity:.31});
   // 4F 依据 503–530 秒下楼近景，5F 依据另一条 218–221 秒转向片段。
-  function fixtures(n,y){
+  function fixtures(n,y,below,mid,near,far){
     const fixture=(k,x,v,z,w,h,d,m)=>{
       const p=campusBox(bridgeGroup,k,x,y+v,z,w,h,d,m);
       return p;
@@ -10291,14 +10291,17 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:2.45,z1:19.05,
     }
     for(const j of [0,1]){
       const x=-24.051-1.731*j,v=1.524-.795*j;
-      skin('中轴梯左墙画框',x,v,14.108,.798,.535,.042,timber);
-      frame('中轴梯左墙枝叶画心',x,v,14.082,.742,.49,Math.PI,galleryImages[j]);
-      // 回跑外墙与左墙相反。画框从半层起随旁边踏面升高。
+      skin('中轴梯左墙画框',x,v,14.114,.798,.535,.042,timber);
+      frame('中轴梯左墙枝叶画心',x,v,14.088,.742,.49,Math.PI,galleryImages[j]);
       if(n===2)continue; // 首层右墙已有门边字画
-      skin('中轴梯转角画框',x,v-1.636,9.409,.794,.536,.042,timber);
-      frame('中轴梯转角扇面',x,v-1.636,9.434,.741,.49,0,galleryImages[j?2:1]);
+      // 511–513 秒从半层回看，右墙两画朝下一层门口降低。按右跑的踏面标高定位，
+      // 不套用左跑的降序，避免下方画框在整层楼板和梯口边梁中露头。
+      const step=j?8:3,px=near+(far-near)*(step-.5)/10;
+      const h=below+(mid-below)*step/10+1.584-y;
+      skin('中轴梯转角画框',px,h,9.406,.794,.536,.042,timber);
+      frame('中轴梯转角扇面',px,h,9.431,.741,.49,0,galleryImages[j?2:1]);
     }
-    if(n>2)frame('半层梯转角红绿提示',-26.886,-.25,9.409,.59,.514,0,caution);
+    if(n>2)frame('半层梯转角红绿提示',far-.544,mid+1.592-y,9.391,.59,.514,0,caution);
     if(n!==4&&n!==5)return;
     const sat=(color,emissive,kind='paint')=>{
       const m=new THREE.MeshPhongMaterial({color,emissive,emissiveIntensity:.42,shininess:56,specular:0xbbc2c4});
@@ -10401,7 +10404,7 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:2.45,z1:19.05,
       const pst=new THREE.Mesh(new THREE.PlaneGeometry(.582,.485),posterMatA);
       pst.position.set(C.stairX1+.029,nextY+1.62,14.58);pst.rotation.y=Math.PI/2;westStairGroup.add(pst);
     }
-    fixtures(f+2,nextY);
+    fixtures(f+2,nextY,fy,mid,near,far);
     const lamp=new THREE.Mesh(new THREE.CylinderGeometry(.142,.151,.049,14),white);
     lamp.name='西主梯半层转台灯';lamp.position.set(-28.27,mid-.25,11.76);westStairGroup.add(lamp);
   }

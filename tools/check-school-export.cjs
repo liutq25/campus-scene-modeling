@@ -115,7 +115,25 @@ sample('中轴梯层号 5F',1);sample('饮水柜水嘴',20);sample('主梯磨石
 sample('中轴梯贴墙裙板',10);
 for(const side of ['梯段连续斜栏板','梯段斜栏板内侧踢脚','白压顶下缘滴水线'])sample(side,29);
 sample('中轴梯层号 4F',1);sample('四楼饮水柜柜身',2);
-sample('中轴梯左墙枝叶画心',12);sample('中轴梯转角扇面',10);sample('半层梯转角红绿提示',5);
+sample('中轴梯左墙枝叶画心',12);sample('中轴梯左墙画框',12);
+// 按导出实体核对右墙画心、木框和对应踏步。单数画框曾穿过整层平台，单看数量发现不了。
+const tripX=([x,y,z])=>(Math.cos(-2.8*Math.PI/180)*(x+3.2)-Math.sin(-2.8*Math.PI/180)*(z-132))/.90;
+const frames=sample('中轴梯转角画框',10,-2.8).sort(order);
+const prints=sample('中轴梯转角扇面',10,-2.8).sort(order);
+const notices=sample('半层梯转角红绿提示',5,-2.8).sort(order);
+tops.stairArt=frames.map((frame,i)=>{
+ const level=Math.floor(i/2),which=i%2?8:3;
+ const tread=mainStairs[22+level*20+which-1],art=prints[i],notice=notices[level];
+ near(tripX(frame.center),tripX(tread.center));near(tripZ(frame.center),9.406);
+ near(frame.center[1]-tread.hi[1],1.584);
+ near(tripX(art.center),tripX(frame.center));near(art.center[1],frame.center[1]);
+ near(tripZ(art.center)-tripZ(frame.center),.025);
+ assert(art.lo[1]>frame.lo[1]&&art.hi[1]<frame.hi[1]);
+ const entrance=mainStairs[21+level*20],landing=mainStairs[31+level*20];
+ assert(frame.lo[1]>entrance.hi[1]+1.5&&frame.hi[1]<entrance.hi[1]+3.25);
+ near(notice.center[1]-landing.hi[1],1.592);near(tripX(notice.center),-28.034);
+ return {floor:level+2,step:which,height:round(frame.center[1]-tread.hi[1]),center:frame.center};
+});
 sample('主梯半层瓷面矮栏',6);sample('主梯半层磨石压顶',6);
 if(index.has('高一二楼廊口齐平休息板')||read(path.join(root,'src/manifest.json')).scripts.includes('ui/plan-tools.js')){
   const y=sample('高一二楼廊口齐平休息板',1)[0].hi[1];

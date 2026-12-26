@@ -1,5 +1,5 @@
 {
-  "app": "a1c8c2e434d908f364f625f347bbb7ef84671347734357880e06d35b5dc77810",
+  "app": "7809febb1712e4f457767f3b433c907ab572d18648a639626ddf3489181b5ce2",
   "files": [
     {
       "id": "engine",
@@ -31,8 +31,8 @@
       "id": "field",
       "title": "搭建操场与高一楼",
       "file": "dist/parts/field.js",
-      "sha256": "93778f451e4c412dac6c3aa55e0693973927ea2fea5a05d70d8f028e55f68527",
-      "bytes": 316673,
+      "sha256": "532e09f8654097e995a6d527c9705fb894ec641f90d1038c788faa5e0d45c247",
+      "bytes": 316672,
       "prefix": "'use strict';\n",
       "modules": [
         "scene/grounds.js",
@@ -75,8 +75,8 @@
       "id": "court",
       "title": "布置内院与连廊",
       "file": "dist/parts/court.js",
-      "sha256": "7a5e8fffe65d071575dd61d5742e501139c01e763deb9f5b13810569e3bdb013",
-      "bytes": 199301,
+      "sha256": "f4f1f372aa03b3ed1b09601ac22ade9f3c4a486e1bfc63a53a857aaf7239e867",
+      "bytes": 199567,
       "prefix": "'use strict';\n",
       "modules": [
         "scene/senior-ginkgo.js",
