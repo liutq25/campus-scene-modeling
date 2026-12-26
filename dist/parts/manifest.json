@@ -1,5 +1,5 @@
 {
-  "app": "68897dd8b4787a50dc667cb453adbb1a838d631779d11356b50db09cb0572f98",
+  "app": "f05aa70f5b7d5cc10c3c768a083433b3181f73b6d89db6c906e81f844e83d46d",
   "files": [
     {
       "id": "engine",
@@ -158,8 +158,8 @@
       "id": "walk",
       "title": "连接步行路线",
       "file": "dist/parts/walk.js",
-      "sha256": "f80fa30c899e0e9393906a5fd4bf90e9cd124d5a82bbebcaad5d618467d285f2",
-      "bytes": 52289,
+      "sha256": "cf2ceb1ace55152e0a218db329332a5ca51a8e95f4dba6d66ae8277f49709103",
+      "bytes": 55706,
       "prefix": "'use strict';\n",
       "modules": [
         "walking/entrances.js",

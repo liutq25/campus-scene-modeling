@@ -82,6 +82,24 @@ if(process.argv.includes('--school')){
  }
  proof.school={routes:routes.length,speeds:[4,7],steps:proof.steps-start};
 }
+// 同一栋楼上下切换、垂直长射线、跨格边界和细台阶。先查询低层再查询高层，反向再来一次。
+// 比较身体挤出后的全部坐标和天花板命中，避免只核对脚下的高度。
+proof.vertical=0;proof.responses=0;
+let seed=78013;
+const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+for(const [name,[p]] of Object.entries(starts)){
+ const x=p.x+1.3*(rnd()-.5),z=p.z+1.3*(rnd()-.5);
+ for(const shift of [0,-.95,-3.60,-7.0,3.36,7.2,15.1,3.36,0]){
+   const h=p.y+shift;
+   for(const [lo,hi,only] of [[h-.44,h+.4,false],[h-.012,h+.12,true],[-100,h+.33,false],[-100,h+20,false]]){
+     const a=full.support(x,z,hi,lo,only),b=near.support(x,z,hi,lo,only);
+     assert.equal(a,b,name+' 不同高度脚掌支撑 '+[x,z,lo,hi,only]);proof.vertical++;
+   }
+   const a=V([x,h,z]),b=a.clone();
+   assert.equal(full.resolve(a),near.resolve(b),name+' 顶部响应');
+   assert.deepEqual(a.toArray(),b.toArray(),name+' 挤出 '+[x,h,z]);proof.responses++;
+ }
+}
 assert.equal(sha('dist/campus.js'),proof.app);
 assert(near.stats.peak<full.stats.triangles/3);assert(near.stats.loads>100);
 proof.blockTimes.sort((a,b)=>a-b);

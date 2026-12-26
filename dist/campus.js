@@ -19136,25 +19136,38 @@ function createWalkingWorld(local=campusRenderCache) {
   const cellSize=6,cells=new Map(),triangles=[];
   const v=new THREE.Vector3(),im=new THREE.Matrix4(),bounds=new THREE.Box3();
   const unitBox=new THREE.BoxGeometry(1,1,1);
-  // 分区模式保存构件索引，人物走近才按原顺序展开该区的真实面。每个区包含整栋楼高度。
-  // 查询半径最大 0.295 m。跨缝时多保留 1.25 m，来回探测脚掌无需反复重建。
+  // 分区只记录构件。脚掌、身体、视角落点都按调用方的实际查询范围展开真实三角面。
+  // 留有前后脚和楼梯起伏的余量。与全校模式使用同一 6 米格和遍历顺序。
   const border=1.25,blocks=new Map(),box=new THREE.Box3(),composed=new THREE.Matrix4();
   const stats={mode:local?'nearby':'campus',triangles:0,cells:0,objects:0,loads:0,peak:0,sharedInstances:0};
   let indexing=local,west=Infinity,east=-Infinity,north=Infinity,south=-Infinity;
+  let lowY=Infinity,highY=-Infinity;
+  // 按 1/16 米向外取整。这里只能排除肯定不相交的对象，无法表示的远处也要保留。
+  // 每个对象占 12 字节的粗筛数据。三角面仍保留原始精度。
+  const extents=[],items=[];
+  const limit=a=>Math.max(-32768,Math.min(32767,a));
+  const lower=x=>limit(Math.floor(x*16)),upper=x=>limit(Math.ceil(x*16));
   function register(item,b){
-    stats.objects++;
+    const id=stats.objects++,slot=(id&4095)*6;
+    if(!slot)extents.push(new Int16Array(4096*6));
+    const row=extents[id>>12],fill=item.part?.guardFill||0;
+    items.push(item);
+    row[slot]=lower(b.min.y+Math.min(0,fill));row[slot+1]=upper(b.max.y+Math.max(0,fill));
+    row[slot+2]=lower(b.min.x);row[slot+3]=upper(b.max.x);
+    row[slot+4]=lower(b.min.z);row[slot+5]=upper(b.max.z);
     const minX=Math.floor((b.min.x-border)/cellSize),maxX=Math.floor((b.max.x+border)/cellSize);
     const minZ=Math.floor((b.min.z-border)/cellSize),maxZ=Math.floor((b.max.z+border)/cellSize);
     for(let ix=minX;ix<=maxX;ix++)for(let iz=minZ;iz<=maxZ;iz++){
       const key=ix+','+iz;let list=blocks.get(key);
       if(!list)blocks.set(key,list=[]);
-      list.push(item);
+      list.push(id);
     }
   }
   function addTriangle(a,b,c,name,noSupport=false,tread=false) {
     // 内湖和池沿的独立三角形也按其原始遍历次序加入空间索引。
     if(indexing){register({a,b,c,name,noSupport,tread},box.makeEmpty().expandByPoint(a).expandByPoint(b).expandByPoint(c));return;}
-    if(local&&(Math.max(a.x,b.x,c.x)<west||Math.min(a.x,b.x,c.x)>east||
+    if(local&&(Math.max(a.y,b.y,c.y)<lowY||Math.min(a.y,b.y,c.y)>highY||
+        Math.max(a.x,b.x,c.x)<west||Math.min(a.x,b.x,c.x)>east||
         Math.max(a.z,b.z,c.z)<north||Math.min(a.z,b.z,c.z)>south))return;
     const n=new THREE.Vector3().subVectors(b,a).cross(new THREE.Vector3().subVectors(c,a));
     if(n.lengthSq()<1e-14)return;n.normalize();
@@ -19177,7 +19190,8 @@ function createWalkingWorld(local=campusRenderCache) {
       return;
     }
     const p=geometry.attributes.position;if(!p)return;
-    const points=Array.from({length:p.count},(_,i)=>new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(matrix));
+    const points=new Array(p.count);
+    for(let i=0;i<p.count;i++)points[i]=new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(matrix);
     // 沿原压顶的内侧面向上封至护栏下横杆。只影响碰撞，踏步、渲染和导出保持原样。
     if(part?.guardFill)for(let i=0;i<p.count;i++)if(p.getY(i)>0)points[i].y+=part.guardFill;
     const ix=geometry.index;const length=ix?ix.count:p.count;
@@ -19252,20 +19266,74 @@ function createWalkingWorld(local=campusRenderCache) {
   });
   indexing=false;
   if(!local)unitBox.dispose();
+  stats.boundsBytes=extents.length*4096*12;stats.rangesBytes=0;
   let stamps=new Uint32Array(triangles.length),stamp=0;
   stats.triangles=stats.peak=triangles.length;stats.cells=cells.size;
-  function focus(x,z,r){
-    if(x-r>=west&&x+r<=east&&z-r>=north&&z+r<=south)return;
+  // 林坡、楼翼和地坪的外包范围常覆盖整个街区。只在第一次走近时
+  // 按源文件中连续 32 个三角面建一组界限。分组不对顶点排序或取整。
+  const sectionSize=32*3;
+  function sections(o,p,ix,length){
+    const data=new Float64Array(Math.ceil(length/sectionSize)*6),m=o.matrix;
+    const fill=o.part?.guardFill||0,point=new THREE.Vector3();
+    for(let j=0,slot=0;j<length;j+=sectionSize,slot+=6){
+      const end=Math.min(j+sectionSize,length);
+      box.makeEmpty();
+      for(let i=j;i<end;i++){
+        const k=ix?ix.getX(i):i;
+        point.fromBufferAttribute(p,k).applyMatrix4(m);
+        if(fill&&p.getY(k)>0)point.y+=fill;
+        box.expandByPoint(point);
+      }
+      box.min.toArray(data,slot);box.max.toArray(data,slot+3);
+    }
+    stats.rangesBytes+=data.byteLength;
+    return data;
+  }
+  // 只在本构件、本次展开中共享同一顶点。跨构件即使索引相同，也要重新进行世界变换。
+  const activePoints=[],activeMarks=[];
+  let serial=0;
+  function expand(o){
+    const {geometry,matrix,name,part}=o,p=geometry.attributes.position,ix=geometry.index;
+    if(!p)return;
+    const length=ix?ix.count:p.count;
+    if(length<384){addGeometry(geometry,matrix,name,part);return;}
+    const bounds=o.ranges||(o.ranges=sections(o,p,ix,length));
+    const tread=!!(part?.flightTread||part?.stair?.topY);
+    serial++;
+    function vertex(i){
+      const k=ix?ix.getX(i):i;
+      if(activeMarks[k]!==serial){
+        const point=new THREE.Vector3().fromBufferAttribute(p,k).applyMatrix4(matrix);
+        if(part?.guardFill&&p.getY(k)>0)point.y+=part.guardFill;
+        activeMarks[k]=serial;activePoints[k]=point;
+      }
+      return activePoints[k];
+    }
+    for(let j=0,slot=0;j<length;j+=sectionSize,slot+=6){
+      if(bounds[slot]>east||bounds[slot+3]<west||bounds[slot+1]>highY||bounds[slot+4]<lowY||
+         bounds[slot+2]>south||bounds[slot+5]<north)continue;
+      const end=Math.min(j+sectionSize,length);
+      for(let i=j;i<end;i+=3)addTriangle(vertex(i),vertex(i+1),vertex(i+2),name,part?.noSupport,tread);
+    }
+  }
+  function focus(x,z,r,minY,maxY){
+    if(x-r>=west&&x+r<=east&&z-r>=north&&z+r<=south&&minY>=lowY&&maxY<=highY)return;
     const ix=Math.floor(x/cellSize),iz=Math.floor(z/cellSize);
-    west=ix*cellSize-border;east=(ix+1)*cellSize+border;
-    north=iz*cellSize-border;south=(iz+1)*cellSize+border;
+    west=x-border;east=x+border;north=z-border;south=z+border;
+    // support 也能查询直至地面的整条铅垂线，禁止截断 minY。
+    lowY=minY-.895;highY=Math.max(maxY+.876,minY+3.1);
     cells.clear();triangles.length=0;
-    for(const o of blocks.get(ix+','+iz)||[]){
+    const lo=a=>limit((a-.00001)*16),hi=a=>limit((a+.00001)*16);
+    const l=lo(west),h=hi(east),f=lo(north),g=hi(south),u=lo(lowY),v=hi(highY);
+    for(const id of blocks.get(ix+','+iz)||[]){
+      const row=extents[id>>12],j=(id&4095)*6;
+      if(row[j]>v||row[j+1]<u||row[j+2]>h||row[j+3]<l||row[j+4]>g||row[j+5]<f)continue;
+      const o=items[id];
       if(o.batch){
         const {world,instances,geometry}=o.batch;
         composed.multiplyMatrices(world,im.fromArray(instances,o.index*16));
         addGeometry(geometry,composed,o.name,o.part);
-      }else if(o.geometry)addGeometry(o.geometry,o.matrix,o.name,o.part);
+      }else if(o.geometry)expand(o);
       else addTriangle(o.a,o.b,o.c,o.name,o.noSupport,o.tread);
     }
     stamps=new Uint32Array(triangles.length);stamp=0;
@@ -19273,7 +19341,7 @@ function createWalkingWorld(local=campusRenderCache) {
     stats.peak=Math.max(stats.peak,triangles.length);
   }
   function query(x,z,r,minY,maxY) {
-    if(local)focus(x,z,r);
+    if(local)focus(x,z,r,minY,maxY);
     const found=[];stamp=(stamp+1)>>>0;if(!stamp){stamps.fill(0);stamp=1;}
     for(let cx=Math.floor((x-r)/cellSize);cx<=Math.floor((x+r)/cellSize);cx++)
       for(let cz=Math.floor((z-r)/cellSize);cz<=Math.floor((z+r)/cellSize);cz++){
