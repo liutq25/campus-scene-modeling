@@ -17,7 +17,8 @@ function build(){
   writeChanged(path.join(root,'dist/styles.css'),source('styles.css'));
   // 文件入口与“启动校园”取同一个内容指纹。切换版本不需要清浏览器缓存。
   const rev=require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,'dist/campus.js'))).digest('hex');
-  const html=source('index.html');
+  const engine=require('./build-renderer.cjs').buildRenderer(root,writeChanged);
+  const html=source('index.html').replace('vendor/three-r147.min.js',engine);
   if(!html.includes('__SCENE_REV__'))throw Error('入口缺少场景版本号');
   const split=path.join(__dirname,'build-parts.cjs');
   const index=fs.existsSync(split)?require(split).publish(root,code,manifest.scripts,rev,writeChanged):'[]';

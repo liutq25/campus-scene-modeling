@@ -21423,6 +21423,21 @@ function optimizeStaticScene() {
  */
 function prepareDisplayCache(){
   const stats={sharedAttributes:0,savedBytes:0,instanceGroups:0,outside:0,mainFrames:0};
+  // 浏览器支持并行编译时，待首个主相机列表确定后再预备程序。
+  // 定制材质仅纳入此项目已有的纯着色器替换。使用原版引擎仍可正常渲染。
+  const programBatch=stats.programBatch={queued:0,checked:0};
+  if(renderer.capabilities?.isWebGL2&&renderer.extensions?.has?.('KHR_parallel_shader_compile')&&
+     !/[?&]compile=serial(?:&|$)/.test(location.search)){
+    const basic=THREE.Material.prototype;
+    renderer.campusFirstView={scene,camera,stats:programBatch,accepts(material,object){
+      if(material.envMap||!material.visible||material.isShaderMaterial||material.precision||material.onBuild!==basic.onBuild||
+          object.isSkinnedMesh||object.geometry?.morphAttributes?.position||material.clippingPlanes)return false;
+      if(material.onBeforeCompile===basic.onBeforeCompile)return true;
+      if(typeof material.customProgramCacheKey!=='function')return false;
+      const key=material.customProgramCacheKey();
+      return key==='campus-planar-water-v3'||key==='campus-foliage-v4'||key.startsWith('campus-pbr-v4');
+    }};
+  }
   const seen=new Set(),buffers=new Map();
   function share(geo,key,attr){
     if(!attr||!attr.isBufferAttribute||attr.isInterleavedBufferAttribute||attr.isInstancedBufferAttribute||attr.usage!==THREE.StaticDrawUsage||

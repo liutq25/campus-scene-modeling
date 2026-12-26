@@ -10,6 +10,7 @@
 /校园运动场场景还原.html text eol=lf
 /tools/routes-school/marked-levels.json text eol=lf
 /tools/review-dependencies.cjs text eol=lf
+/dist/three-campus.js text eol=lf
 /dist/parts/*.js text eol=lf
 /dist/parts/manifest.json text eol=lf
 /vendor/three-r147.min.js text eol=lf

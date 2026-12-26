@@ -77,7 +77,7 @@ async function main(){
   if(needs('network'))await check(browser,'network-parts',mobile,async(p,q)=>{
     // 由浏览器路由模拟有延迟的 HTTP，不开放额外监听端口。检查并发下载和串行执行。
     const initial=JSON.parse(read('dist/parts/manifest.json')).files.filter(f=>!f.defer);
-    const required=[appFile,'dist/styles.css','vendor/three-r147.min.js',...initial.map(f=>f.file)];
+    const required=[appFile,'dist/styles.css',...(read(appFile).includes('dist/three-campus.js')?['dist/three-campus.js']:['vendor/three-r147.min.js']),...initial.map(f=>f.file)];
     const origin='http://127.0.0.1/';
     let pending=0;q.overlap=0;q.assets=[];q.delayMs=80;
     await p.route('**/*',async route=>{
