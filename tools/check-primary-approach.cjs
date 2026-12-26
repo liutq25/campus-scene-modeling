@@ -212,9 +212,18 @@ for(const x of [11.858,14.249,16.761,20.039,23.619]){
 }
 // 馆内地面水平。下方地坪从广场向红道缓降，不能拿它给看台做落脚面。
 const hall=(u,v,dy=0)=>{const q=at(u,v);q.y=A.y0+1.55+dy;return q;};
-for(const u of [-1.844,0,1.846]){
- const main=[at(u,13.57),hall(u,2.049),hall(u,-6.68),hall(u,-16.016),hall(u,-37.201),hall(u,-45.25,.99)];
- for(const hz of [30,60,144])for(const speed of [2.25,4,7])walk('馆前至台上 '+u,main,16,speed,hz);
+// 台前中央完整，正面顶住台基。左右端沿木梯横向上行，折回后再从门厅下广场。
+for(const u of [-7.35,-1.844,0,1.846,7.35])block('台口正面 '+u,hall(u,-38.712),hall(u,-40.766));
+for(const s of [-1,1])for(const u of [-1.844,0,1.846]){
+ const v=-40.291+u*.207;
+ const main=[at(u,13.57),hall(u,2.049),hall(u,-6.68),hall(u,-16.016),hall(u,-35.375),
+   hall(s*10.58,-35.375),hall(s*10.58,-38.954),hall(s*12.946,-38.954),
+   hall(s*12.946,v),hall(s*8.443,v,.99),hall(0,v,.99),hall(0,-45.25,.99)];
+ for(const hz of [30,60,144])for(const speed of [2.25,4,7])walk('馆前至台侧 '+s+' '+u,main,16,speed,hz);
+}
+for(const s of [-1,1])for(let j=0;j<6;j++)for(const dz of [-.477,0,.477]){
+ const p=hall(s*(9.95+.348*(5.5-j)),-40.291+dz,.165*(j+1));
+ assert(Math.abs(pointHeight(p)-p.y)<.003,'舞台侧梯第 '+(j+1)+' 级 '+s);
 }
 for(const s of [-1,1]){
  for(const u of [3.554,5.34,7.27])block('门廊展板',hall(s*u,-1.347),hall(s*u,-4.577));
@@ -232,7 +241,7 @@ for(const s of [-1,1]){
      assert(Math.abs(pointHeight(b)-b.y)<.003,'看台第 '+(j+1)+' 级 '+s);
    }
  }
- walk('看台高位通道 '+s,[-14.086,-20.1,-30.46,-37.51,-38.44].map(z=>hall(s*19.172,z,3.06)),0);
+ walk('看台高位通道 '+s,[-14.086,-20.1,-30.46,-37.51,-38.082].map(z=>hall(s*19.172,z,3.06)),0);
  walk('木地板两侧通道 '+s,[hall(0,-14.37),hall(s*10.125,-14.37),hall(s*10.125,-38.076),hall(0,-38.076)],0);
 }
 checkPoints('馆内中场及浅色通道',Array.from({length:47*53},(_,i)=>hall((i%47-23)*.472,-13.744-.461*Math.floor(i/47))));

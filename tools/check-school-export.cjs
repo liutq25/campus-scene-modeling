@@ -199,10 +199,21 @@ for(const [k,n]of [['馆前浅色石阶',0],['图书馆连贯门前石板',1],['
  ['年级门厅蓝白弧面宣传板',1],['年级门额红色三角嵌片',1]])sample(k,n);
 sample('宽阶防滑槽',10);
 for(const [k,n]of [['大屋面场馆低楼',0],['门厅竖框',0],['体育馆门厅深处',0],['馆前展板分栏',2],
- ['内场看台短阶',108],['后看台上层梯座',8],['内场阶梯看台',72],['体育馆内开双门',2],['台口六级短阶',6],
+ ['内场看台短阶',108],['后看台上层梯座',8],['内场阶梯看台',54],['体育馆内开双门',2],['台口六级短阶',0],
+ ['台口整幅前台',1],['主台两侧显示屏',0],['侧屏黑边',0],['台侧短阶三角帮',2],['台口墙侧深色木门',2],
+ ['台口卷幕托耳',4],['台口侧墙卷幕盒',2],['台口音箱面网',10],
  ['内场后看台支柱',4],['台口扩音箱',10],['馆内三角桁架',180],['舞台侧绒幕',28]])sample(k,n);
 near(sample('体育馆首层基台',1)[0].hi[1],-3.045);
 near(sample('舞台主台面',1)[0].hi[1],-2.055);
+const sideSteps=sample('台口两端木短阶',12,7.3).sort(order);
+for(const [k,p]of sideSteps.entries()){
+ near(p.hi[1],-3.045+.165*(Math.floor(k/2)+1));
+ near(p.size[0],1.652);near(p.size[2],.349);
+}
+for(let j=0;j<12;j+=2){
+ const [p,q]=sideSteps.slice(j,j+2);
+ near(Math.hypot(p.center[0]-q.center[0],p.center[2]-q.center[2]),2*(9.95+.348*(5.5-j/2)));
+}
 sample('校门至体育馆和红跑道连续铺地',1);
 const short=sample('馆右下行短坡铺装',1,7.3-90)[0];
 tops.slope={head:short.hi[1],foot:short.lo[1],gradeDifference:round(short.hi[1]-short.lo[1])};near(tops.slope.gradeDifference,.35);
