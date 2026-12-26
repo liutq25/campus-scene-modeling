@@ -127,7 +127,9 @@ async function assets(p){
       maps,pixels,read:maps.filter(m=>m.sha256).length,allMaps:await hashData(maps)};
  });
 }
-const poses=['home','junior-upper','junior-return','wind-route','court-corner','lake','dining-north','gallery','class-junior'];
+const poses=['home','junior-upper','junior-return','wind-route','court-corner','lake','dining-north','gallery','class-junior',
+  'stair-round','stair-upper','stair-center','stair-main4','stair-main5','stair-g3w','stair-meeting',
+  'gym-steps','gym-hall','gym-stage','school-middle','school-color','primary-north','stair-cage'];
 async function frame(p,pose,reference,repeats=0){
  const {data,range,...stats}=await p.evaluate(({pose,reference,repeats})=>{
    let shot=reference;
