@@ -21181,7 +21181,15 @@ if(typeof document.querySelector==='function'){
   }
   const videoMatch=/^#(?:video|wipe)-(\d+)$/.exec(location.hash);
   if(!sceneOnly&&videoMatch&&!location.search.includes('compareCamera='))openVideo(Math.max(0,Number(videoMatch[1])-1));
-  // 先显示与步行相同的眼高。只有点击“进入第一人称”才请求锁定鼠标。
+  // 旧的 #gate、#lake 等已有全景镜头。只同步对应的下拉框，不改取景，也不自动进入行走。
+  // 在同一文件切换短键时，保留当前相机。行走中收到短键不改变人物和“继续上次位置”。
+  function selectWalkAnchor(){
+    const key=location.hash.slice(1);
+    if(!firstPerson.active&&Object.hasOwn(firstPerson.starts,key))byId('walkStart').value=key;
+  }
+  window.addEventListener('hashchange',selectWalkAnchor);
+  if(!location.search.includes('compareCamera='))selectWalkAnchor();
+  // 专用机位显示相应的入口或剖视。只有点击进入后才开始行走。
   const roomKey=location.hash.slice(1);
   if(Object.hasOwn(campusUpdateStops,roomKey)&&!location.search.includes('compareCamera=')){
     const [p,q]=firstPerson.starts[roomKey],tilt=campusUpdateStops[roomKey][1];

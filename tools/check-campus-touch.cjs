@@ -14,10 +14,13 @@ fs.mkdirSync(out,{recursive:true});
   page.setDefaultTimeout(60000);
   const errors=[],report={};
   page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
-  await page.goto(pathToFileURL(path.resolve(__dirname,'..',entry)).href);
+  await page.goto(pathToFileURL(path.resolve(__dirname,'..',entry)).href+'#gate');
   await page.waitForFunction(()=>document.getElementById('campusLoading').hidden);
   await require('./walk-senior-main.cjs').guard(page);
   report.entry=entry;
+  report.direct=await page.locator('#walkStart').inputValue();
+  assert.equal(report.direct,'gate');assert(!await page.evaluate(()=>firstPerson.active));
+  await page.tap('#viewHome');
   report.revision=await page.getAttribute('#campusSource','data-scene-rev');
   const cdp=await page.context().newCDPSession(page);
   const touch=(type,...pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,y],id)=>({x,y,id,radiusX:1,radiusY:1}))});
@@ -100,6 +103,23 @@ fs.mkdirSync(out,{recursive:true});
   });
   assert.deepEqual(Object.keys(labels).sort(),starts.slice().sort());
   report.walkStops=Object.fromEntries(starts.map(k=>[k,labels[k]]));
+  // 在同一个 HTML 中逐一切换锚点。检查预选成功，再用原下拉框和触控按钮实际行走。
+  report.anchors=await page.evaluate(async keys=>{
+    const select=document.getElementById('walkStart'),result=[];
+    for(const key of keys){
+      if(location.hash==='#'+key)throw Error('测试没有实际切换锚点 '+key);
+      const changed=new Promise((resolve,reject)=>{
+        const timer=setTimeout(()=>reject(Error('等待锚点超时 '+key)),2500);
+        addEventListener('hashchange',()=>{clearTimeout(timer);resolve();},{once:true});
+      });
+      location.replace('#'+key);
+      await changed;
+      if(select.value!==key||firstPerson.active)throw Error('漫游短键未预选 '+key+' '+select.value);
+      result.push(key);
+    }
+    return result;
+  },starts);
+  assert.deepEqual(report.anchors,starts);
   for(const name of starts){
    await page.selectOption('#walkStart',name);await tapWalk(true);
    const p=await body(),expected=await page.evaluate(k=>firstPerson.starts[k][0].toArray(),name);
