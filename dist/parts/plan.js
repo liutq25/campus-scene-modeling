@@ -2,8 +2,9 @@
 
 // ---------- src/ui/plan-tools.js ----------
 /* 对照时取当前场景的真实几何投影。浏览校园不需要读取视频或卫星图。 */
-function captureCampusPlan(pixelsPerMetre=5) {
-  const bounds={x:-170,z:-218,width:328,depth:449};
+function captureCampusPlan(pixelsPerMetre=5,whole=false,tiled=campusTouchDevice) {
+  // 历史截面输出保留原坐标范围。交互地图向西延伸到校门外沿，原有配准坐标不变。
+  const bounds=whole?{x:-292,z:-218,width:450,depth:449}:{x:-170,z:-218,width:328,depth:449};
   const {x,z,width,depth}=bounds;
   const cam=new THREE.OrthographicCamera(x,x+width,-z,-z-depth,.1,1100);
   cam.position.set(0,305,0);cam.up.set(0,0,-1);cam.lookAt(0,0,0);cam.updateMatrixWorld(true);
@@ -15,13 +16,20 @@ function captureCampusPlan(pixelsPerMetre=5) {
   try{
     for(const o of batches.children){vis.push(o.visible);o.visible=true;}
     scene.fog=null;people.visible=false;
-    renderer.setPixelRatio(1);renderer.setSize(canvas.width,canvas.height,false);
-    renderer.render(scene,cam);
-    canvas.getContext('2d').drawImage(renderer.domElement,0,0);
+    // 触屏模式按像素格覆盖四块正交视口，分辨率仍为每米五像素。最后一块裁掉不足整块的余边。
+    const parts=whole&&tiled?2:1,ctx=canvas.getContext('2d');
+    const w=Math.ceil(canvas.width/parts),h=Math.ceil(canvas.height/parts);
+    renderer.setPixelRatio(1);renderer.setSize(w,h,false);
+    for(let v=0;v<canvas.height;v+=h)for(let u=0;u<canvas.width;u+=w){
+      if(parts>1)cam.setViewOffset(canvas.width,canvas.height,u,v,w,h);
+      renderer.render(scene,cam);
+      ctx.drawImage(renderer.domElement,u,v);
+    }
     return {bounds,canvas};
   }finally{
     batches.children.forEach((o,i)=>o.visible=vis[i]);people.visible=hadPeople;scene.fog=fog;
-    renderer.setPixelRatio(ratio);renderer.setSize(size.x,size.y);
+    // 先恢复原视口再恢复像素倍率，避免把整张底图再按高倍率分配一遍。
+    renderer.setSize(size.x,size.y);renderer.setPixelRatio(ratio);
     dirty=true;
   }
 }
@@ -71,20 +79,31 @@ function createCampusPlanPanel({byId,closeFilm,setMenu,sceneOnly}){
   byId('layerSat').onclick=()=>selectLayer('sat');
   byId('layerSat2').onclick=()=>selectLayer('sat2');
   byId('layerFlight').onclick=()=>selectLayer('video');
+  const A=PRIMARY_APPROACH;
   const controls={
+    '体育馆':A.world(0,-A.gym.depth/2),'小学校门':A.world(0,A.gate),
+    '小学部':[PRIMARY_WELLS.cx,PRIMARY_WELLS.cz],
+    '环池':A.world(0,A.pool),'图书馆':[-212,-91],'条纹球场':A.smallPitch.point(0,0),
+    '夹层球场':PRIMARY_COURT.point(0,0),
     '高一楼': [23,-147],'前平台':[46,-112],'风雨操场':[-74,-29],
     '沿街白楼':[-42,-143],'东白楼':[115,-172],
     '小运动场':[-124,0],'主席台':[52,0],'高二楼':[85,38],
     '内湖':[79,57],'天井':[-41,105],'校史馆':[24,108],
     '高三楼':[-9,125],'后综合楼':[0,191],'教学内院':[8,143]
   };
-  const ratio=()=>Math.min(canvas.clientWidth/310,canvas.clientHeight/440)*zoom;
+  const ratio=()=>Math.min(canvas.clientWidth/model.bounds.width,canvas.clientHeight/model.bounds.depth)*zoom;
+  function clampCentre(){
+    const b=model.bounds;
+    cx=THREE.MathUtils.clamp(cx,b.x,b.x+b.width);
+    cz=THREE.MathUtils.clamp(cz,b.z,b.z+b.depth);
+  }
   const pointOf=e=>{
     const rect=canvas.getBoundingClientRect(),s=ratio();
     return [cx+(e.clientX-rect.x-rect.width/2)/s,cz+(e.clientY-rect.y-rect.height/2)/s];
   };
   function redraw(){
     if(!review.open||!model)return;
+    clampCentre();
     const w=canvas.clientWidth,h=canvas.clientHeight,k=Math.min(devicePixelRatio||1,2);
     if(!w||!h)return;
     canvas.width=Math.round(w*k);canvas.height=Math.round(h*k);
@@ -104,9 +123,11 @@ function createCampusPlanPanel({byId,closeFilm,setMenu,sceneOnly}){
     }
     if(byId('planGrid').checked){
       g.lineWidth=1/s;
-      for(let j=-220;j<=220;j+=10){
+      for(let j=Math.ceil(Math.min(b.x,b.z)/10)*10;j<=Math.max(b.x+b.width,b.z+b.depth);j+=10){
         g.strokeStyle=j%50===0?'#ffe691aa':'#e8f4ff4f';g.beginPath();
-        g.moveTo(b.x,j);g.lineTo(b.x+b.width,j);g.moveTo(j,b.z);g.lineTo(j,b.z+b.depth);g.stroke();
+        if(j>=b.z&&j<=b.z+b.depth){g.moveTo(b.x,j);g.lineTo(b.x+b.width,j);}
+        if(j>=b.x&&j<=b.x+b.width){g.moveTo(j,b.z);g.lineTo(j,b.z+b.depth);}
+        g.stroke();
       }
     }
     g.restore();
@@ -118,9 +139,16 @@ function createCampusPlanPanel({byId,closeFilm,setMenu,sceneOnly}){
       g.fillStyle=primary?'#283c36':'#f2faf4';g.fillText(label,x,y+.5);
     }
     if(byId('planLabels').checked){
-      for(const [label,[x,z]] of Object.entries(controls)){
-        if(s<2.1&&['内湖','教学内院','前平台','小运动场','沿街白楼','东白楼'].includes(label))continue;
-        tag(xScreen(x),zScreen(z),label);
+      const occupied=[[w-34,34,29],[98,h-27,86]];
+      // 优先显示三栋教学楼。小屏幕放不下次级地标时，放大后再显示。
+      const priority=['高一楼','高二楼','高三楼','小学部','体育馆','小学校门'];
+      const order=k=>priority.includes(k)?priority.indexOf(k):priority.length;
+      for(const [key,[x,z]] of Object.entries(controls).sort(([a],[b])=>order(a)-order(b))){
+        const label=key==='小学校门'&&s<.75?'校门':key;
+        const u=xScreen(x),v=zScreen(z),r=g.measureText(label).width/2+8;
+        if(u-r<1||v<12||u+r>w-1||v>h-12)continue;
+        if(occupied.some(([a,b,c])=>Math.abs(u-a)<r+c+5&&Math.abs(v-b)<26))continue;
+        occupied.push([u,v,r]);tag(u,v,label);
       }
     }
     const line=points.length===1&&hover?[points[0],hover]:points;
@@ -138,12 +166,27 @@ function createCampusPlanPanel({byId,closeFilm,setMenu,sceneOnly}){
     const step=[100,50,25,10,5,2,1].find(v=>v*s<164)||1;
     const ruler=byId('scaleBar');ruler.style.width=(step*s)+'px';ruler.textContent=step+' 米';
   }
-  const reset=()=>{cx=-6;cz=6;zoom=1;redraw();};
+  const reset=()=>{
+    const b=model.bounds;
+    cx=b.x+b.width/2;cz=b.z+b.depth/2;zoom=1;hover=null;redraw();
+  };
+  const primary=document.createElement('button');
+  primary.type='button';primary.id='planPrimary';primary.textContent='小学部';
+  primary.setAttribute('aria-label','定位小学部校门、体育馆与小场');
+  byId('planReset').after(primary);
+  review.querySelector('.planTools small').textContent='老校区 · 高中部和小学部';
+  // 全校与分区共用世界坐标。切换时保留两个测距端点与底图透明度。
+  primary.onclick=()=>{
+    cx=-172;cz=-49;zoom=1;hover=null;
+    const fit=Math.min(canvas.clientWidth/214,canvas.clientHeight/220);
+    if(fit>0)zoom=THREE.MathUtils.clamp(fit/ratio(),1,9);
+    redraw();
+  };
   function openPlan(video=false){
     if(review.open)return;
     if(video)layer=layers.video;
     closeFilm();setMenu(false);
-    if(!model)model=captureCampusPlan();
+    if(!model)model=captureCampusPlan(5,true);
     selectLayer(layer===layers.video?'video':layer===layers.sat2?'sat2':'sat');
     review.showModal();reset();
   }
@@ -172,7 +215,7 @@ function createCampusPlanPanel({byId,closeFilm,setMenu,sceneOnly}){
     if(pan&&e.pointerId===pan.id){
       const dx=e.clientX-pan.x,dy=e.clientY-pan.y;
       if(Math.hypot(dx,dy)>3)pan.dragged=true;
-      if(pan.dragged){cx=THREE.MathUtils.clamp(pan.cx-dx/ratio(),-150,135);cz=THREE.MathUtils.clamp(pan.cz-dy/ratio(),-190,218);}
+      if(pan.dragged){cx=pan.cx-dx/ratio();cz=pan.cz-dy/ratio();}
     }else if(points.length===1)hover=pointOf(e);
     else return;
     redraw();
@@ -188,7 +231,7 @@ function createCampusPlanPanel({byId,closeFilm,setMenu,sceneOnly}){
   window.addEventListener('resize',()=>{fingers.clear();pan=null;hover=null;});
   review.addEventListener('close',()=>{
     fingers.clear();pan=null;hover=null;
-    if(campusTouchDevice&&model){model.canvas.width=model.canvas.height=1;model=null;canvas.width=canvas.height=1;}
+    if(campusTouchDevice&&model&&!review.open){model.canvas.width=model.canvas.height=1;model=null;canvas.width=canvas.height=1;}
   });
   canvas.onpointerleave=()=>{hover=null;redraw();};
   canvas.onwheel=e=>{

@@ -1,5 +1,5 @@
 {
-  "app": "0b4e9120d4173b3b93c9fa844947782cdfb3cd120dff1d4804ed3582b410f38e",
+  "app": "a1c8c2e434d908f364f625f347bbb7ef84671347734357880e06d35b5dc77810",
   "files": [
     {
       "id": "engine",
@@ -197,8 +197,8 @@
       "id": "plan",
       "title": "载入地图与测距工具",
       "file": "dist/parts/plan.js",
-      "sha256": "a0c1470dc6ca37170d868247f6db99a40223094cda99475a93c754f2c72b9465",
-      "bytes": 10559,
+      "sha256": "4f6f6e15c6faae459584f2df2521b4cb9c6bacb0dd6129eadd904c1c49980cf4",
+      "bytes": 13057,
       "prefix": "'use strict';\n",
       "modules": [
         "ui/plan-tools.js"
