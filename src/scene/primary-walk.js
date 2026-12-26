@@ -10,7 +10,15 @@ const primaryWalk=(()=>{
   const F=PRIMARY_APPROACH.smallPitch,base=CAMPUS_PLAN.primary.paving;
   const pitch=(x,z,h=F.grass)=>{const [u,w]=F.point(x,z);return v(u,base+h,w);};
   const {axis,rise,steps:colors}=F.stair;
+  const middle=[walkIn(4.51,.067,4.997),walkIn(16.08,.067,4.997),walkIn(16.08,.067,-.649)];
+  for(let k=0;k<4;k++){
+    const y=k*3.4+.067;
+    middle.push(walkIn(9.428,y+1.7,-.649),walkIn(9.428,y+1.7,1.337),walkIn(16.08,y+3.4,1.337));
+    if(k<3)middle.push(walkIn(16.08,y+3.4,-.649));
+  }
+  middle.push(walkIn(16.08,13.667,-5.992));
   const paths={
+    'school-middle':middle,
     'school-pitch':[pitch(-11.4,17.577),pitch(-.23,2.48),pitch(.31,-13.95),pitch(0,-20.437)],
     'school-color':[pitch(8.22,axis),pitch(15.068,axis,0),pitch(23.77,axis,rise*colors)],
     'school-white':[walkIn(60,-.325,6.33),walkIn(52.18,-.35,6.33),walkIn(47.384,0,6.33)],
@@ -24,6 +32,7 @@ const primaryWalk=(()=>{
     'court-upper':C.routes.toRoof.slice(5).reverse()
   };
   const labels={
+    'school-middle':['小学部 · 中庭圆头楼梯',.082],
     'gym-hall':['体育馆 · 馆内看台',.092],
     'gym-stage':['体育馆 · 台口回望',.055],
     'school-library':['小学部 · 图书馆正门',.154],
@@ -59,7 +68,7 @@ const primaryWalk=(()=>{
     hall:{start:'court-side',list:C.routes.toGallery,levels:21}
   };
   for(const [key,list]of Object.entries(paths)){
-    const levels=({'school-color':colors,'school-white':2,'school-bend':6,'court-corner':branchSteps,'court-field':branchSteps,'court-side':rises,'court-lower':rises})[key]||0;
+    const levels=({'school-middle':80,'school-color':colors,'school-white':2,'school-bend':6,'court-corner':branchSteps,'court-field':branchSteps,'court-side':rises,'court-lower':rises})[key]||0;
     walks[key]={start:key,list,levels};
   }
   for(const key of ['north','south']){

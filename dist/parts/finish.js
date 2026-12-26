@@ -100,7 +100,7 @@ function eastWorldPoint(x,y,z) { return new THREE.Vector3(x,y,z).applyMatrix4(ea
 function standWorldPoint(x,y,z) { return new THREE.Vector3(x,y,z).applyMatrix4(standSite.matrix); }
 // 1.mp4 00:20–00:24 及 2.mp4 00:22：路面与天井在运动场之下。
 function belowSportsDeck(x,z){
-  if(PRIMARY_COURT.inside(x,z)||PRIMARY_APPROACH.inside(x,z))return true;
+  if(PRIMARY_COURT.inside(x,z)||PRIMARY_APPROACH.inside(x,z)||PRIMARY_WELLS.inside(x,z))return true;
   const {street:s,gate:g,primary:p}=CAMPUS_PLAN;
   const route=CAMPUS_PLAN.schoolPath;
   if(x>p.west&&x<p.east&&z>p.north&&z<p.south)return true;
@@ -124,6 +124,7 @@ function campusGroundGeometry(width,depth,cx,y){
     [r.end,endZ-r.half],[s.west,r.center-r.half],[s.west,v.south],[p.east,v.south],[p.east,p.south],
     [p.west,p.south],...PRIMARY_COURT.frame,...PRIMARY_APPROACH.seam,
     [p.east,p.northPocket],[p.east,v.north],[s.west,v.north]],THREE.Path));
+  for(const hole of PRIMARY_WELLS.holes)shape.holes.push(pointsToPath(hole,THREE.Path));
   const geo=new THREE.ShapeGeometry(shape);geo.rotateX(-Math.PI/2);geo.translate(0,y,0);
   const xyz=geo.attributes.position,uv=geo.attributes.uv;
   for(let i=0;i<xyz.count;i++)uv.setXY(i,(xyz.getX(i)-cx)/width+.5,.5-xyz.getZ(i)/depth);
@@ -257,4 +258,20 @@ const PRIMARY_APPROACH=(()=>{
   }
   return {a,c,s,x0,y0,z0,world,local,grade,at,inside,bend,foot,split,gate,rise,bands,seam,edge,westStop,
     gym,smallPitch,pool:28.36,radius:9.73,main:7.60,pillarAxis:5.08,door:[30.49165,29.42081],alley:25.02};
+})();
+
+/* 以体育馆侧的回形楼为局部坐标。原地面高于小场和校舍基脚，
+   两层地形及步行基面均沿天井四周墙体内缩切除，保留临馆门厅脚下的旧铺装。 */
+const PRIMARY_WELLS=(()=>{
+  const cx=-201,cz=-14,angle=6.5,rad=angle*Math.PI/180,c=Math.cos(rad),s=Math.sin(rad);
+  const spans=[[-49.5,-38.09],[-15.626,-9.461],[18.845,23.715],[40.78,49.5]];
+  const wells=spans.slice(1).map(([b],i)=>[spans[i][1],b]);
+  const at=(x,z)=>[cx+x*c+z*s,cz-x*s+z*c];
+  const holes=wells.map(([a,b])=>[[a-.081,-7.956],[b+.081,-7.956],[b+.081,7.956],[a-.081,7.956]].map(p=>at(...p)));
+  function inside(x,z){
+    if(x<cx-40||x>cx+43||z<cz-13||z>cz+13)return false;
+    const u=(x-cx)*c-(z-cz)*s,v=(x-cx)*s+(z-cz)*c;
+    return Math.abs(v)<7.956&&wells.some(([a,b])=>a-.081<u&&u<b+.081);
+  }
+  return {cx,cz,angle,spans,wells,at,holes,inside};
 })();

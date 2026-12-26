@@ -97,7 +97,7 @@ function eastWorldPoint(x,y,z) { return new THREE.Vector3(x,y,z).applyMatrix4(ea
 function standWorldPoint(x,y,z) { return new THREE.Vector3(x,y,z).applyMatrix4(standSite.matrix); }
 // 1.mp4 00:20–00:24 及 2.mp4 00:22：路面与天井在运动场之下。
 function belowSportsDeck(x,z){
-  if(PRIMARY_COURT.inside(x,z)||PRIMARY_APPROACH.inside(x,z))return true;
+  if(PRIMARY_COURT.inside(x,z)||PRIMARY_APPROACH.inside(x,z)||PRIMARY_WELLS.inside(x,z))return true;
   const {street:s,gate:g,primary:p}=CAMPUS_PLAN;
   const route=CAMPUS_PLAN.schoolPath;
   if(x>p.west&&x<p.east&&z>p.north&&z<p.south)return true;
@@ -121,6 +121,7 @@ function campusGroundGeometry(width,depth,cx,y){
     [r.end,endZ-r.half],[s.west,r.center-r.half],[s.west,v.south],[p.east,v.south],[p.east,p.south],
     [p.west,p.south],...PRIMARY_COURT.frame,...PRIMARY_APPROACH.seam,
     [p.east,p.northPocket],[p.east,v.north],[s.west,v.north]],THREE.Path));
+  for(const hole of PRIMARY_WELLS.holes)shape.holes.push(pointsToPath(hole,THREE.Path));
   const geo=new THREE.ShapeGeometry(shape);geo.rotateX(-Math.PI/2);geo.translate(0,y,0);
   const xyz=geo.attributes.position,uv=geo.attributes.uv;
   for(let i=0;i<xyz.count;i++)uv.setXY(i,(xyz.getX(i)-cx)/width+.5,.5-xyz.getZ(i)/depth);

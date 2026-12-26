@@ -1,5 +1,5 @@
 {
-  "app": "1f3207dd007bea86449421d7f6890e9230ba3cea8ee40d34aa3c1b1e1d024720",
+  "app": "48475bf1f700fcb7e2ae967eb3c98e96c3f2b8ad5e9e13cda87bf4168d3c7d66",
   "files": [
     {
       "id": "engine",
@@ -17,8 +17,8 @@
       "id": "finish",
       "title": "准备场地与建筑材质",
       "file": "dist/parts/finish.js",
-      "sha256": "6e9c2b6e9e941d5fd7f6abe51fcc37f05f3158390efccff0c9d881e6fd409127",
-      "bytes": 14599,
+      "sha256": "ab398a623439e79f974e37add54ea3f6f826b5b5adae6e9f2c6de34725863771",
+      "bytes": 15592,
       "prefix": "'use strict';\n",
       "modules": [
         "scene/campus-plan.js",
@@ -112,8 +112,8 @@
       "id": "path",
       "title": "连接小学部与场地",
       "file": "dist/parts/path.js",
-      "sha256": "567b840e1e667b644f471618bf545a18666be60ebe4c4f0027ca52b37e71899a",
-      "bytes": 273299,
+      "sha256": "e1773deeb27376b9eff9a4c43f32f7351ee5ed5199859d6582da3bb626e36eff",
+      "bytes": 290084,
       "prefix": "'use strict';\n",
       "modules": [
         "scene/details.js",
