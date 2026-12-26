@@ -24,6 +24,36 @@ if(campusDisplay){
   if(campusTouchDevice)window.campusPerformance.handheld=campusDisplay.stats;
 }
 
+/* Windows 版 WebKit 在 WebGL 画布重设像素尺寸后，合成层可能变为透明。
+ * 保留原渲染器和输入目标。只在该平台重设大小后，于主相机绘制完毕时
+ * 同步复制到等尺寸的显示层，避开清空的后缓冲区。其它平台不分配副本。
+ */
+const presentResizedView=(()=>{
+  const nav=typeof navigator!=='undefined'?navigator:null;
+  if(!nav||!/^Win/i.test(nav.platform)||!/AppleWebKit\//.test(nav.userAgent)||
+     /Chrom(e|ium)\/|Edg\/|OPR\//.test(nav.userAgent)||typeof MutationObserver!=='function')return null;
+  const source=renderer.domElement;
+  let ctx=null;
+  const observer=new MutationObserver(()=>{
+    observer.disconnect();
+    const copy=document.createElement('canvas');
+    ctx=copy.getContext('2d',{alpha:false});
+    if(!ctx)return;
+    copy.setAttribute('aria-hidden','true');
+    copy.style.cssText='position:absolute;top:0;left:0;pointer-events:none;z-index:1';
+    source.after(copy);dirty=true;
+  });
+  observer.observe(source,{attributes:true,attributeFilter:['width','height']});
+  return ()=>{
+    if(!ctx||!source.width||!source.height)return;
+    const dest=ctx.canvas;
+    if(dest.width!==source.width)dest.width=source.width;
+    if(dest.height!==source.height)dest.height=source.height;
+    dest.style.width=source.style.width;dest.style.height=source.style.height;
+    ctx.drawImage(source,0,0);
+  };
+})();
+
 /* ---------- 渲染循环：按需重绘 ---------- */
 let campusFirstFrame=true,lastWaterTick=-Infinity;
 function loop(time) {
@@ -39,6 +69,7 @@ function loop(time) {
     sceneOptimization.update();
     if(campusWaterReflection)campusWaterReflection.update(camera,cameraChanged);
     if(campusDisplay)campusDisplay.draw();else renderer.render(scene, camera);
+    if(presentResizedView)presentResizedView();
     if(campusFirstFrame){campusFirstFrame=false;if(typeof window.campusStartupDone==='function')window.campusStartupDone();}
   }
   requestAnimationFrame(loop);

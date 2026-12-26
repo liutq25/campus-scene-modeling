@@ -1,5 +1,5 @@
 {
-  "app": "7809febb1712e4f457767f3b433c907ab572d18648a639626ddf3489181b5ce2",
+  "app": "46649b616d0af46911d0f55e894e25d23cd7d9504856159bb90a857b8c2f67d1",
   "files": [
     {
       "id": "engine",
@@ -223,8 +223,8 @@
       "id": "draw",
       "title": "整理显示数据",
       "file": "dist/parts/draw.js",
-      "sha256": "228a3729d43818eed4445c331b7380ca74ea64a08b986abab287e7129c63d48e",
-      "bytes": 2469,
+      "sha256": "85f7e539065cabb1437d686e40d627e357685f86e7c9be1f106b150c7294d5da",
+      "bytes": 3918,
       "prefix": "'use strict';\n",
       "modules": [
         "core/start.js"
