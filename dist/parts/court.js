@@ -1656,7 +1656,7 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:2.45,z1:19.05,
   });
   const exitSignMat=new THREE.MeshBasicMaterial({map:exitSignTex});
   function makePillScreenMat(topChar,lines,plumCol){
-    const tex=makeTex(384,1024,(g,w,h)=>{
+    const tex=makeRecipe(384,1024,(g,w,h)=>{
       g.fillStyle='#221310';g.fillRect(0,0,w,h);
       g.fillStyle='#f7f6f0';g.fillRect(20,128,w-40,h-244);
       g.fillStyle='#ecece5';g.fillRect(20,18,w-40,96);g.fillRect(20,h-100,w-40,82);
@@ -1717,7 +1717,7 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:2.45,z1:19.05,
   const bridgeRoofMat=campusRoofFinish('dark'),bridgeRedMat=new THREE.MeshLambertMaterial({color:0xa76e62});
   const bridgeTopY=C.height;
   // 连廊是深灰方格磨石，坡口是浅磨石。纹理重复以实物比例控制，避免一块瓷砖铺满半层。
-  const slabMap=makeTex(768,768,(c,w,h)=>{
+  const slabMap=makeRecipe(768,768,(c,w,h)=>{
     c.fillStyle='#96928b';c.fillRect(0,0,w,h);
     let seed=59097;const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
     const colors=['#5e5954','#665d51','#4d4c4c','#eae6da','#c4b7a9','#a7a699'];
@@ -1803,7 +1803,7 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:2.45,z1:19.05,
     const lower=.904;
     foyer('梯口门垛下段',doorX,.5*lower,z,.784,lower,.50,timber);
     foyer('楼梯入口枣红门垛',doorX,(midCeilY-courtY+lower)/2,z,.784,midCeilY-courtY-lower,.50,timber);
-    const tex=makeTex(320,1536,(g,w,h)=>{
+    const tex=makeRecipe(320,1536,(g,w,h)=>{
       g.clearRect(0,0,w,h);g.textAlign='center';g.textBaseline='middle';
       g.font='bold 207px KaiTi,STKaiti,serif';
       Array.from(text).forEach((c,i)=>{
@@ -1821,7 +1821,7 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:2.45,z1:19.05,
   foyer('主梯首级枣红垫',-21.762,.009,10.531,1.51,.004,2.211,felt).userData.noCollision=true;
   // 2020 届影片里两旁为落地银框，展板下方透光。只复现版式，省去人像与个人信息。
   function foyerPanel(k){
-    return makeTex(1024,512,(g,w,h)=>{
+    return makeRecipe(1024,512,(g,w,h)=>{
       const sky=g.createLinearGradient(0,0,0,h);
       sky.addColorStop(0,'#ad2b21');sky.addColorStop(.22,'#f1c254');
       sky.addColorStop(.6,'#f3da87');sky.addColorStop(1,'#b73925');
@@ -2230,7 +2230,7 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:2.45,z1:19.05,
     }
   });
   // 二排一楼走廊东端文化墙（图三实拍：退后至 x = 51.8，在 x = 48.2 末柱后留出 3.6m 宽敞左右通行拐角，左转经花坛东缘直达医务室）
-  const mottoWallTex=makeTex(1024,512,(g,w,h)=>{
+  const mottoWallTex=makeRecipe(1024,512,(g,w,h)=>{
     g.fillStyle='#e5e6e0';g.fillRect(0,0,w,h);
     // 顶部天光漫射柔和渐变与底部干净灰白墙裙
     const grad=g.createLinearGradient(0,0,0,120);
@@ -2630,7 +2630,7 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:2.45,z1:19.05,
 
   // 每一个立柱内侧紧贴一座中式红木雕花格书法画屏（0间隙贴柱，高 2.12m 露出上方白柱与梁托；正面单幅宽卷，侧面双联竖屏）
   function makeColumnScreenTex(verses,plumColor,branchColor,dualPane=false){
-    return makeTex(384,1024,(g,w,h)=>{
+    return makeRecipe(384,1024,(g,w,h)=>{
       g.fillStyle='#221310';g.fillRect(0,0,w,h);
       const drawPane=(px,pw)=>{
         g.fillStyle='#f7f6f0';g.fillRect(px,128,pw,h-244);
@@ -2720,7 +2720,7 @@ const SENIOR_COURTYARD = { x0:-49.5,x1:49.5,z0:2.45,z1:19.05,
   });
 
   // 上方多道细钢丝密集悬挂五彩高考祈福卡片、拍立得连串照片与长丝穗（单网格合批零碰撞阻塞）
-  const cardAtlas=makeTex(1024,512,(g,w,h)=>{
+  const cardAtlas=makeRecipe(1024,512,(g,w,h)=>{
     g.clearRect(0,0,w,h);
     const palettes=[
       ['#cc2929','#fae094','#3a100e'],['#f4e5ca','#9e2f24','#2f1d15'],['#f7cad3','#8c283e','#361820'],['#d2ebd9','#2b6347','#1a3528'],

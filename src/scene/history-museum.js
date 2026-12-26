@@ -243,7 +243,7 @@ function buildHistoryMuseumGarden(parent){
     }
   });leaves.instanceMatrix.needsUpdate=true;leaves.instanceColor.needsUpdate=true;leaves.name='校史馆右侧放射状剑叶';group.add(leaves);
   // Hand-cradled Earth globe sculpture with vibrant ocean blue, white cloud swirls & bronze pedestal (photo 01 left)
-  const globeTex=makeTex(1024,512,(g,w,h)=>{
+  const globeTex=makeRecipe(1024,512,(g,w,h)=>{
     const ocean=g.createLinearGradient(0,0,0,h);
     ocean.addColorStop(0,'#4ca2e6');ocean.addColorStop(0.5,'#2374cc');ocean.addColorStop(1,'#1a5aa8');
     g.fillStyle=ocean;g.fillRect(0,0,w,h);

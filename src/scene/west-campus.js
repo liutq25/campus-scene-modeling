@@ -78,7 +78,7 @@
   {
     const g=blockAt('西侧小运动场',-124,0,0);
     g.position.y=CAMPUS_PLAN.primary.surface-.09;
-    const field=makeTex(1280,2304,(c,w,h)=>{
+    const field=makeRecipe(1280,2304,(c,w,h)=>{
       c.translate(w/2,h/2);c.scale(w/48,h/88);
       c.fillStyle='#a44340';c.fillRect(-24,-44,48,88);
       const oval=r=>{
@@ -231,7 +231,7 @@
     for(let k=-4;k<=4;k++)trim('馆门上方银色分格',k*.681,4.727,-3.523,.043,1.18,.058,white);
     for(let j=-8;j<=8;j++)trim('馆前挑檐纵向线脚',j*1.218,5.72,2.376,.082,.116,3.413,white);
     // 展板仅画版式，不移植照片、学生姓名或活动日期。
-    const notice=new THREE.MeshLambertMaterial({map:makeTex(1024,448,(ctx,W,H)=>{
+    const notice=new THREE.MeshLambertMaterial({map:makeRecipe(1024,448,(ctx,W,H)=>{
       ctx.fillStyle='#e0dfd8';ctx.fillRect(0,0,W,H);
       for(let i=0;i<3;i++){
         const x=23+i*331;
@@ -262,7 +262,7 @@
     }
     // 从浅灰条形通道过渡到拼木地面。两侧通道与木地面等高。
     function hallSurface(name,wood,scaleX,scaleY){
-      const map=makeTex(768,768,(ctx,w,h)=>{
+      const map=makeRecipe(768,768,(ctx,w,h)=>{
         let seed=7395;
         const rand=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
         const cols=wood?22:6,rows=wood?4:6,cw=w/cols,rh=h/rows;
@@ -860,7 +860,7 @@
         for(const offset of [-.642,0,.642])finish('白楼窄窗竖框',49.64,y,z+offset,.054,2.037,.042,grayFrame);
         finish('白楼窄窗沿',49.648,y-1.126,z,.336,.103,1.634,stone);
       }
-      const mural=makeTex(768,352,(c,w,h)=>{
+      const mural=makeRecipe(768,352,(c,w,h)=>{
         c.fillStyle='#3b9cc4';c.fillRect(0,0,w,h);
         for(const [x,y,r,shade]of [[60,83,217,'#125c8a'],[153,92,71,'#d54c63'],[75,220,73,'#ffc64b'],[314,349,146,'#ef793c'],[518,163,172,'#27458b'],[628,103,102,'#51b486'],[711,312,133,'#327ea0']]){
           c.fillStyle=shade;c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fill();
@@ -972,7 +972,7 @@ function roundedReturn(){
       const leaf=paint(0x628442),bush=paint(0x4b693a);
       const timber=paint(0x745c48),carbon=paint(0x383539);
       for(const m of [facade,cap,rail,porcelain,carbon,plinth,flat,seal,faded,leaf,bush])m.userData.campusSurfaceHint='paint';
-      const paving=makeTex(1024,1024,(c,w,h)=>{
+      const paving=makeRecipe(1024,1024,(c,w,h)=>{
         const random=(()=>{let s=79541;return ()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296);})();
         const tile=w/26;
         c.fillStyle='#a29d91';c.fillRect(0,0,w,h);
@@ -1450,7 +1450,7 @@ function roundedReturn(){
     }
     const g=makeBlock('西北条纹小球场',0,0);
     const B=(...a)=>campusBox(g,...a),T=(...a)=>trim(g,...a);
-    const turf=makeTex(1344,2240,(ctx,w,h)=>{
+    const turf=makeRecipe(1344,2240,(ctx,w,h)=>{
       ctx.fillStyle='#173820';ctx.fillRect(0,0,w,h);
       ctx.save();ctx.translate(w/2,h/2);ctx.scale(w/28.5,h/47);
       // 深浅交错草带共十二条。两对黄色弧线不附加虚构的篮板。
@@ -1682,7 +1682,7 @@ function roundedReturn(){
     box('临路红道下挑檐',19.85,height-.187,cz,.442,.337,len+.389,oxide);
     for(let j=0;j<=8;j++)box('临路楼上廊口白色柱',20.038,17.478,north+.22+(len-.44)*j/8,.377,2.231,.296,white);
     for(let j=0;j<12;j++)trimBox('临路楼上廊后窗',23.966,17.052,north+1.836+j*len/12,.118,2.32,2.794,ink);
-const track=makeTex(768,1536,(c,w,h)=>{
+    const track=makeRecipe(768,1536,(c,w,h)=>{
       c.translate(w/2,h/2);c.scale(w/23.52,h/45.68);
       c.fillStyle='#ae4042';c.fillRect(-12,-23,24,46);
       c.strokeStyle='#e9c3a8';c.lineWidth=.071;

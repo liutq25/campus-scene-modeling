@@ -306,7 +306,7 @@ const primaryLinks=(()=>{
   // 地面至展板的净高、墙厚、窗台和分格为照片比例推估。窗间墙从砖墙起，不向跑道另立小柱。
   const spans=[[front0,-32.24,2],[-32.24,1.04,6],[1.04,front1,8]];
   const art=[0,1,2,3].map(k=>{
-    const paper=makeTex(512,208,(c,w,h)=>{
+    const paper=makeRecipe(512,208,(c,w,h)=>{
       c.fillStyle=['#ebf5f7','#f1f6ef','#eaf2f6','#eef6f4'][k];c.fillRect(0,0,w,h);
       c.fillStyle='#94c4ce';c.fillRect(0,0,w,8);c.fillRect(0,h-10,w,10);
       const palette=['#849da9','#afc9c0','#aac4cf','#d9b997','#89998d','#e1cd9f'];
@@ -324,7 +324,7 @@ const primaryLinks=(()=>{
   // 暗处及被球架遮挡的三个字组按相邻帧补读，最北端没有可读字的地方留白。
   const headings=['举止文明','严于律己','知荣明耻','终身学习','为人师表','教书育人',
     '关爱学生','爱岗敬业','爱国守法','富强民主','文明和谐','自由平等','公正法治','爱国敬业','诚信友善'];
-  const ink=makeTex(1920,512,(c,w,h)=>{
+  const ink=makeRecipe(1920,512,(c,w,h)=>{
     c.clearRect(0,0,w,h);c.font='bold 107px "Microsoft YaHei",sans-serif';
     c.textAlign='center';c.textBaseline='middle';c.fillStyle='#a62631';
     headings.forEach((str,i)=>Array.from(str).forEach((ch,j)=>c.fillText(ch,(i+.5)*128,(j+.53)*128)));
@@ -338,7 +338,7 @@ const primaryLinks=(()=>{
     label.rotation.y=-Math.PI/2;label.name='小场竖字 · '+headings[id];label.userData.noCollision=true;group.add(label);
   }
   // 彩面在末块公告板之后，斜梯的内侧。不加横跨跑道的撞墙。
-  const arc=makeTex(672,576,(c,w,h)=>{
+  const arc=makeRecipe(672,576,(c,w,h)=>{
     c.fillStyle='#7d2d31';c.fillRect(0,0,w,h);
     for(const [r,col]of [[1.03,'#da4c53'],[.84,'#72ce79'],[.592,'#44c1cb'],[.377,'#319bd4']]){
       c.fillStyle=col;c.beginPath();c.ellipse(-w*.37,h*1.13,w*.994*r,h*1.41*r,-.29,0,Math.PI*2);c.fill();
@@ -349,7 +349,7 @@ const primaryLinks=(()=>{
   wrap.name='小场梯下彩色弧墙';wrap.rotation.y=-Math.PI/2;
   wrap.position.set(edge+.051,ground+1.813,front1+2.677);wrap.userData.noCollision=true;group.add(wrap);
   box('彩墙末端贴墙方垛',edge-.048,edge+.206,ground,hall,front1+5.074,front1+5.547,enamel);
-  const lastPage=makeTex(768,288,(c,w,h)=>{
+  const lastPage=makeRecipe(768,288,(c,w,h)=>{
     c.fillStyle='#ffefcd';c.fillRect(0,0,w,h);
     c.fillStyle='#a24931';c.font='bold 29px "Microsoft YaHei",sans-serif';
     c.fillRect(0,0,w,6);c.fillRect(0,h-8,w,8);
@@ -396,7 +396,7 @@ const primaryLinks=(()=>{
   // 9 号 56.83 的两亭外角作同面参照，左六字中心距约 5.2±0.3 m。
   // 10 号只有右半句，保留它原来的间距。外沿后退时不能把两行等比例缩放。
   for(const [str,start,pitch]of [['发展体育运动',-33.24,5.18],['增强人民体质',2.16,4.67]]){
-    const board=makeTex(3072,256,(g,w,h)=>{
+    const board=makeRecipe(3072,256,(g,w,h)=>{
       g.fillStyle='#eee9dc';g.fillRect(0,0,w,h);
       g.fillStyle='#9f2b39';g.font='bold 209px "Microsoft YaHei",sans-serif';
       g.textAlign='center';g.textBaseline='middle';

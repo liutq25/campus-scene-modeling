@@ -198,7 +198,7 @@
 
   // 长楼与右侧高层之间的三层白色横窗连接裙楼（对照 02 实拍中央偏右低层裙房）
   const cx2=84.1,cz2=-126.95,w2=44.2,d2=18,h2=10.8;
-  const podiumWinTex = makeTex(1024, 512, (g, w, h) => {
+  const podiumWinTex = makeRecipe(1024, 512, (g, w, h) => {
     g.fillStyle = '#dcded8'; g.fillRect(0, 0, w, h);
     for (let r = 0; r < 3; r++) {
       const fh = h / 3, y = r * fh;

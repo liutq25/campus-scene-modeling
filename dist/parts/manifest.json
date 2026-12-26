@@ -1,5 +1,5 @@
 {
-  "app": "f65beaddf38add3bf59bded98475cf8ed03a0eddf04c6e5e6c7de53b45f55d2a",
+  "app": "2b565a6534150e0e5feddbf2b88cd00e070a20eeac0394a48856002589f086e0",
   "files": [
     {
       "id": "engine",
@@ -31,8 +31,8 @@
       "id": "field",
       "title": "搭建操场与高一楼",
       "file": "dist/parts/field.js",
-      "sha256": "e6a18d032367b4e12324bcbe2573dd67d132e5ac59c81ac40f16322512adec61",
-      "bytes": 316661,
+      "sha256": "93778f451e4c412dac6c3aa55e0693973927ea2fea5a05d70d8f028e55f68527",
+      "bytes": 316673,
       "prefix": "'use strict';\n",
       "modules": [
         "scene/grounds.js",
@@ -58,8 +58,8 @@
       "id": "senior",
       "title": "搭建教学楼和校门",
       "file": "dist/parts/senior.js",
-      "sha256": "9bdc40e97902815fce8e9754ff3acab74ba1ec7447af1b4c3f7f8ed024a77841",
-      "bytes": 146347,
+      "sha256": "df2ebd6ea9282ec0ffc679324cb58c31a987ab89a4ae7de7d0aabfd57d4646ba",
+      "bytes": 146365,
       "prefix": "'use strict';\n",
       "modules": [
         "scene/senior-entry-details.js",
@@ -75,8 +75,8 @@
       "id": "court",
       "title": "布置内院与连廊",
       "file": "dist/parts/court.js",
-      "sha256": "ce65d58515cbb3d2bb119b8ef67b706f93fc9acfd9ba4c82e2c16989a89c6b30",
-      "bytes": 199280,
+      "sha256": "7a5e8fffe65d071575dd61d5742e501139c01e763deb9f5b13810569e3bdb013",
+      "bytes": 199301,
       "prefix": "'use strict';\n",
       "modules": [
         "scene/senior-ginkgo.js",
@@ -93,8 +93,8 @@
       "id": "rooms",
       "title": "布置教室与食堂",
       "file": "dist/parts/rooms.js",
-      "sha256": "7424481a8dff867948d888c9ef634ef83c4883de79f052bd92c52591d3ba514c",
-      "bytes": 108196,
+      "sha256": "511fa9608cb586681bf97bfa1932167c886c31b5393ef31d302027f1fef07a87",
+      "bytes": 108199,
       "prefix": "'use strict';\n",
       "modules": [
         "scene/courtyard-video.js",
@@ -112,8 +112,8 @@
       "id": "path",
       "title": "连接小学部与场地",
       "file": "dist/parts/path.js",
-      "sha256": "f16e205ef84e352869351ba6c865789f10187809e35b3fb479c1556524488168",
-      "bytes": 298214,
+      "sha256": "f57631b041b50da0e83cb20310e13a501e4f95962f8165635df787f31f28bcb7",
+      "bytes": 298263,
       "prefix": "'use strict';\n",
       "modules": [
         "scene/details.js",

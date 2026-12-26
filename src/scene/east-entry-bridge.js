@@ -281,7 +281,7 @@ function buildEastEntryBridge(parent,white,stone,blue,metal){
   // 西南转角之外的外机与白管属于端楼小平台，跟随通风孔端楼的平面变换。
   const pipeYellow=new THREE.MeshLambertMaterial({color:0xc9a13b});
   campusBeam(group,'二层桥檐下黄色管线',[77.18,6.52,52.2],[77.18,6.52,63.6],.045,pipeYellow);
-  const noticeTex=makeTex(1024,384,(g,w,h)=>{
+  const noticeTex=makeRecipe(1024,384,(g,w,h)=>{
     g.fillStyle='#5c5b55';g.fillRect(0,0,w,h);
     // Warm cream interior backing
     g.fillStyle='#cbc8bd';g.fillRect(10,12,w-20,h-24);

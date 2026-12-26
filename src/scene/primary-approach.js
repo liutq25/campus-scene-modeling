@@ -193,7 +193,7 @@ const primaryApproach=(()=>{
   // 顶面在水池处有实洞。水面、收边和人行区不会在同一高度发生深度冲突。
   tr('圆池内壁',innerR,innerR,.062,0,y0-.047,pool,slate,144);
   const pond=tr('浅绿圆池水面',innerR-.037,innerR-.037,.018,0,y0-.006,pool,
-    new THREE.MeshPhongMaterial({map:makeTex(512,512,(c,w,h)=>{
+    new THREE.MeshPhongMaterial({map:makeRecipe(512,512,(c,w,h)=>{
       let state=10165;
       const next=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
       const hue=c.createRadialGradient(w*.51,h*.27,0,w*.51,h*.51,w*.53);
@@ -513,7 +513,7 @@ const primaryApproach=(()=>{
       ring.position.set(u+Math.sin(t)*Math.cos(a)*.489,y+Math.sin(a)*.489,v+Math.cos(t)*Math.cos(a)*.489);
     }
     // 严守原片可辨字，门联后半段被强光和遮挡影响，保留留白。
-    const film=makeTex(256,1280,(c,w,h)=>{
+    const film=makeRecipe(256,1280,(c,w,h)=>{
       c.fillStyle='#b63851';c.fillRect(0,0,w,h);c.strokeStyle='#d69786';c.lineWidth=4;c.strokeRect(7,7,w-14,h-14);
       c.fillStyle='#f9edc5';c.font='bold 74px SimSun,serif';c.textBaseline='middle';c.textAlign='center';
       const letters=s<0?'平心育才':'立志树人';
@@ -641,7 +641,7 @@ const primaryApproach=(()=>{
   const scarlet=new THREE.Shape([new THREE.Vector2(-.341,3.849),new THREE.Vector2(.885,4.132),new THREE.Vector2(1.62,3.852)]);
   const flare=new THREE.Mesh(new THREE.ShapeGeometry(scarlet),letter);
   flare.position.z=1.574;flare.name='年级门额红色三角嵌片';entrance.add(spare(flare));
-  const hallFace=makeTex(1024,448,(c,w,h)=>{
+  const hallFace=makeRecipe(1024,448,(c,w,h)=>{
     c.fillStyle='#316280';c.fillRect(0,0,w,h);
     const arc=(r,color,width,a=Math.PI,b=2*Math.PI)=>{
       c.beginPath();c.arc(518,373,r,a,b);c.lineWidth=width;c.strokeStyle=color;c.stroke();

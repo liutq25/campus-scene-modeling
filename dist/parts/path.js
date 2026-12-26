@@ -519,7 +519,7 @@ addLampPost(70, -40, 6);
   {
     const g=blockAt('西侧小运动场',-124,0,0);
     g.position.y=CAMPUS_PLAN.primary.surface-.09;
-    const field=makeTex(1280,2304,(c,w,h)=>{
+    const field=makeRecipe(1280,2304,(c,w,h)=>{
       c.translate(w/2,h/2);c.scale(w/48,h/88);
       c.fillStyle='#a44340';c.fillRect(-24,-44,48,88);
       const oval=r=>{
@@ -672,7 +672,7 @@ addLampPost(70, -40, 6);
     for(let k=-4;k<=4;k++)trim('馆门上方银色分格',k*.681,4.727,-3.523,.043,1.18,.058,white);
     for(let j=-8;j<=8;j++)trim('馆前挑檐纵向线脚',j*1.218,5.72,2.376,.082,.116,3.413,white);
     // 展板仅画版式，不移植照片、学生姓名或活动日期。
-    const notice=new THREE.MeshLambertMaterial({map:makeTex(1024,448,(ctx,W,H)=>{
+    const notice=new THREE.MeshLambertMaterial({map:makeRecipe(1024,448,(ctx,W,H)=>{
       ctx.fillStyle='#e0dfd8';ctx.fillRect(0,0,W,H);
       for(let i=0;i<3;i++){
         const x=23+i*331;
@@ -703,7 +703,7 @@ addLampPost(70, -40, 6);
     }
     // 从浅灰条形通道过渡到拼木地面。两侧通道与木地面等高。
     function hallSurface(name,wood,scaleX,scaleY){
-      const map=makeTex(768,768,(ctx,w,h)=>{
+      const map=makeRecipe(768,768,(ctx,w,h)=>{
         let seed=7395;
         const rand=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
         const cols=wood?22:6,rows=wood?4:6,cw=w/cols,rh=h/rows;
@@ -1301,7 +1301,7 @@ addLampPost(70, -40, 6);
         for(const offset of [-.642,0,.642])finish('白楼窄窗竖框',49.64,y,z+offset,.054,2.037,.042,grayFrame);
         finish('白楼窄窗沿',49.648,y-1.126,z,.336,.103,1.634,stone);
       }
-      const mural=makeTex(768,352,(c,w,h)=>{
+      const mural=makeRecipe(768,352,(c,w,h)=>{
         c.fillStyle='#3b9cc4';c.fillRect(0,0,w,h);
         for(const [x,y,r,shade]of [[60,83,217,'#125c8a'],[153,92,71,'#d54c63'],[75,220,73,'#ffc64b'],[314,349,146,'#ef793c'],[518,163,172,'#27458b'],[628,103,102,'#51b486'],[711,312,133,'#327ea0']]){
           c.fillStyle=shade;c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fill();
@@ -1413,7 +1413,7 @@ function roundedReturn(){
       const leaf=paint(0x628442),bush=paint(0x4b693a);
       const timber=paint(0x745c48),carbon=paint(0x383539);
       for(const m of [facade,cap,rail,porcelain,carbon,plinth,flat,seal,faded,leaf,bush])m.userData.campusSurfaceHint='paint';
-      const paving=makeTex(1024,1024,(c,w,h)=>{
+      const paving=makeRecipe(1024,1024,(c,w,h)=>{
         const random=(()=>{let s=79541;return ()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296);})();
         const tile=w/26;
         c.fillStyle='#a29d91';c.fillRect(0,0,w,h);
@@ -1891,7 +1891,7 @@ function roundedReturn(){
     }
     const g=makeBlock('西北条纹小球场',0,0);
     const B=(...a)=>campusBox(g,...a),T=(...a)=>trim(g,...a);
-    const turf=makeTex(1344,2240,(ctx,w,h)=>{
+    const turf=makeRecipe(1344,2240,(ctx,w,h)=>{
       ctx.fillStyle='#173820';ctx.fillRect(0,0,w,h);
       ctx.save();ctx.translate(w/2,h/2);ctx.scale(w/28.5,h/47);
       // 深浅交错草带共十二条。两对黄色弧线不附加虚构的篮板。
@@ -2123,7 +2123,7 @@ function roundedReturn(){
     box('临路红道下挑檐',19.85,height-.187,cz,.442,.337,len+.389,oxide);
     for(let j=0;j<=8;j++)box('临路楼上廊口白色柱',20.038,17.478,north+.22+(len-.44)*j/8,.377,2.231,.296,white);
     for(let j=0;j<12;j++)trimBox('临路楼上廊后窗',23.966,17.052,north+1.836+j*len/12,.118,2.32,2.794,ink);
-const track=makeTex(768,1536,(c,w,h)=>{
+    const track=makeRecipe(768,1536,(c,w,h)=>{
       c.translate(w/2,h/2);c.scale(w/23.52,h/45.68);
       c.fillStyle='#ae4042';c.fillRect(-12,-23,24,46);
       c.strokeStyle='#e9c3a8';c.lineWidth=.071;
@@ -2612,7 +2612,7 @@ const primaryApproach=(()=>{
   // 顶面在水池处有实洞。水面、收边和人行区不会在同一高度发生深度冲突。
   tr('圆池内壁',innerR,innerR,.062,0,y0-.047,pool,slate,144);
   const pond=tr('浅绿圆池水面',innerR-.037,innerR-.037,.018,0,y0-.006,pool,
-    new THREE.MeshPhongMaterial({map:makeTex(512,512,(c,w,h)=>{
+    new THREE.MeshPhongMaterial({map:makeRecipe(512,512,(c,w,h)=>{
       let state=10165;
       const next=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
       const hue=c.createRadialGradient(w*.51,h*.27,0,w*.51,h*.51,w*.53);
@@ -2932,7 +2932,7 @@ const primaryApproach=(()=>{
       ring.position.set(u+Math.sin(t)*Math.cos(a)*.489,y+Math.sin(a)*.489,v+Math.cos(t)*Math.cos(a)*.489);
     }
     // 严守原片可辨字，门联后半段被强光和遮挡影响，保留留白。
-    const film=makeTex(256,1280,(c,w,h)=>{
+    const film=makeRecipe(256,1280,(c,w,h)=>{
       c.fillStyle='#b63851';c.fillRect(0,0,w,h);c.strokeStyle='#d69786';c.lineWidth=4;c.strokeRect(7,7,w-14,h-14);
       c.fillStyle='#f9edc5';c.font='bold 74px SimSun,serif';c.textBaseline='middle';c.textAlign='center';
       const letters=s<0?'平心育才':'立志树人';
@@ -3060,7 +3060,7 @@ const primaryApproach=(()=>{
   const scarlet=new THREE.Shape([new THREE.Vector2(-.341,3.849),new THREE.Vector2(.885,4.132),new THREE.Vector2(1.62,3.852)]);
   const flare=new THREE.Mesh(new THREE.ShapeGeometry(scarlet),letter);
   flare.position.z=1.574;flare.name='年级门额红色三角嵌片';entrance.add(spare(flare));
-  const hallFace=makeTex(1024,448,(c,w,h)=>{
+  const hallFace=makeRecipe(1024,448,(c,w,h)=>{
     c.fillStyle='#316280';c.fillRect(0,0,w,h);
     const arc=(r,color,width,a=Math.PI,b=2*Math.PI)=>{
       c.beginPath();c.arc(518,373,r,a,b);c.lineWidth=width;c.strokeStyle=color;c.stroke();
@@ -4357,7 +4357,7 @@ const primaryLinks=(()=>{
   // 地面至展板的净高、墙厚、窗台和分格为照片比例推估。窗间墙从砖墙起，不向跑道另立小柱。
   const spans=[[front0,-32.24,2],[-32.24,1.04,6],[1.04,front1,8]];
   const art=[0,1,2,3].map(k=>{
-    const paper=makeTex(512,208,(c,w,h)=>{
+    const paper=makeRecipe(512,208,(c,w,h)=>{
       c.fillStyle=['#ebf5f7','#f1f6ef','#eaf2f6','#eef6f4'][k];c.fillRect(0,0,w,h);
       c.fillStyle='#94c4ce';c.fillRect(0,0,w,8);c.fillRect(0,h-10,w,10);
       const palette=['#849da9','#afc9c0','#aac4cf','#d9b997','#89998d','#e1cd9f'];
@@ -4375,7 +4375,7 @@ const primaryLinks=(()=>{
   // 暗处及被球架遮挡的三个字组按相邻帧补读，最北端没有可读字的地方留白。
   const headings=['举止文明','严于律己','知荣明耻','终身学习','为人师表','教书育人',
     '关爱学生','爱岗敬业','爱国守法','富强民主','文明和谐','自由平等','公正法治','爱国敬业','诚信友善'];
-  const ink=makeTex(1920,512,(c,w,h)=>{
+  const ink=makeRecipe(1920,512,(c,w,h)=>{
     c.clearRect(0,0,w,h);c.font='bold 107px "Microsoft YaHei",sans-serif';
     c.textAlign='center';c.textBaseline='middle';c.fillStyle='#a62631';
     headings.forEach((str,i)=>Array.from(str).forEach((ch,j)=>c.fillText(ch,(i+.5)*128,(j+.53)*128)));
@@ -4389,7 +4389,7 @@ const primaryLinks=(()=>{
     label.rotation.y=-Math.PI/2;label.name='小场竖字 · '+headings[id];label.userData.noCollision=true;group.add(label);
   }
   // 彩面在末块公告板之后，斜梯的内侧。不加横跨跑道的撞墙。
-  const arc=makeTex(672,576,(c,w,h)=>{
+  const arc=makeRecipe(672,576,(c,w,h)=>{
     c.fillStyle='#7d2d31';c.fillRect(0,0,w,h);
     for(const [r,col]of [[1.03,'#da4c53'],[.84,'#72ce79'],[.592,'#44c1cb'],[.377,'#319bd4']]){
       c.fillStyle=col;c.beginPath();c.ellipse(-w*.37,h*1.13,w*.994*r,h*1.41*r,-.29,0,Math.PI*2);c.fill();
@@ -4400,7 +4400,7 @@ const primaryLinks=(()=>{
   wrap.name='小场梯下彩色弧墙';wrap.rotation.y=-Math.PI/2;
   wrap.position.set(edge+.051,ground+1.813,front1+2.677);wrap.userData.noCollision=true;group.add(wrap);
   box('彩墙末端贴墙方垛',edge-.048,edge+.206,ground,hall,front1+5.074,front1+5.547,enamel);
-  const lastPage=makeTex(768,288,(c,w,h)=>{
+  const lastPage=makeRecipe(768,288,(c,w,h)=>{
     c.fillStyle='#ffefcd';c.fillRect(0,0,w,h);
     c.fillStyle='#a24931';c.font='bold 29px "Microsoft YaHei",sans-serif';
     c.fillRect(0,0,w,6);c.fillRect(0,h-8,w,8);
@@ -4447,7 +4447,7 @@ const primaryLinks=(()=>{
   // 9 号 56.83 的两亭外角作同面参照，左六字中心距约 5.2±0.3 m。
   // 10 号只有右半句，保留它原来的间距。外沿后退时不能把两行等比例缩放。
   for(const [str,start,pitch]of [['发展体育运动',-33.24,5.18],['增强人民体质',2.16,4.67]]){
-    const board=makeTex(3072,256,(g,w,h)=>{
+    const board=makeRecipe(3072,256,(g,w,h)=>{
       g.fillStyle='#eee9dc';g.fillRect(0,0,w,h);
       g.fillStyle='#9f2b39';g.font='bold 209px "Microsoft YaHei",sans-serif';
       g.textAlign='center';g.textBaseline='middle';

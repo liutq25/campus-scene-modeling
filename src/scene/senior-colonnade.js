@@ -284,7 +284,7 @@
 
   // 每一个立柱内侧紧贴一座中式红木雕花格书法画屏（0间隙贴柱，高 2.12m 露出上方白柱与梁托；正面单幅宽卷，侧面双联竖屏）
   function makeColumnScreenTex(verses,plumColor,branchColor,dualPane=false){
-    return makeTex(384,1024,(g,w,h)=>{
+    return makeRecipe(384,1024,(g,w,h)=>{
       g.fillStyle='#221310';g.fillRect(0,0,w,h);
       const drawPane=(px,pw)=>{
         g.fillStyle='#f7f6f0';g.fillRect(px,128,pw,h-244);
@@ -374,7 +374,7 @@
   });
 
   // 上方多道细钢丝密集悬挂五彩高考祈福卡片、拍立得连串照片与长丝穗（单网格合批零碰撞阻塞）
-  const cardAtlas=makeTex(1024,512,(g,w,h)=>{
+  const cardAtlas=makeRecipe(1024,512,(g,w,h)=>{
     g.clearRect(0,0,w,h);
     const palettes=[
       ['#cc2929','#fae094','#3a100e'],['#f4e5ca','#9e2f24','#2f1d15'],['#f7cad3','#8c283e','#361820'],['#d2ebd9','#2b6347','#1a3528'],

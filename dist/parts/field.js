@@ -2064,7 +2064,7 @@ const balconyTex = makeTex(2048, 512, (g, w, h) => {
   speckle(g, w, h, 1600, 0.03, false);
 });
 
-const lowTex = makeTex(1024, 512, (g, w, h) => {
+const lowTex = makeRecipe(1024, 512, (g, w, h) => {
   g.fillStyle = '#eeeae1';
   g.fillRect(0, 0, w, h);
   const cols = 10, rows = 4, pad = 18;
@@ -2083,7 +2083,7 @@ const lowTex = makeTex(1024, 512, (g, w, h) => {
 
 const signTex = null;
 
-const bannerTex = makeTex(2048, 256, (g, w, h) => {
+const bannerTex = makeRecipe(2048, 256, (g, w, h) => {
   g.fillStyle = '#b52a22';
   g.fillRect(0, 0, w, h);
   g.strokeStyle = 'rgba(255,214,120,0.5)';
@@ -2952,7 +2952,7 @@ const standAccess=(()=>{
 
   // 长楼与右侧高层之间的三层白色横窗连接裙楼（对照 02 实拍中央偏右低层裙房）
   const cx2=84.1,cz2=-126.95,w2=44.2,d2=18,h2=10.8;
-  const podiumWinTex = makeTex(1024, 512, (g, w, h) => {
+  const podiumWinTex = makeRecipe(1024, 512, (g, w, h) => {
     g.fillStyle = '#dcded8'; g.fillRect(0, 0, w, h);
     for (let r = 0; r < 3; r++) {
       const fh = h / 3, y = r * fh;
@@ -4499,7 +4499,7 @@ function buildEastEntryBridge(parent,white,stone,blue,metal){
   // 西南转角之外的外机与白管属于端楼小平台，跟随通风孔端楼的平面变换。
   const pipeYellow=new THREE.MeshLambertMaterial({color:0xc9a13b});
   campusBeam(group,'二层桥檐下黄色管线',[77.18,6.52,52.2],[77.18,6.52,63.6],.045,pipeYellow);
-  const noticeTex=makeTex(1024,384,(g,w,h)=>{
+  const noticeTex=makeRecipe(1024,384,(g,w,h)=>{
     g.fillStyle='#5c5b55';g.fillRect(0,0,w,h);
     // Warm cream interior backing
     g.fillStyle='#cbc8bd';g.fillRect(10,12,w-20,h-24);

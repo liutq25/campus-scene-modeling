@@ -163,7 +163,7 @@ const SENIOR_FORECOURT = {
   campusBox(screen,'大屏幕花岗岩顶盖',0,base+H-0.02,-0.03,W+0.35,0.30,D+0.20,granite);
   campusBox(screen,'大屏幕浅石地脚',0,base+0.12,-0.04,W+0.12,0.24,D+0.12,white);
   campusBox(screen,'大屏幕内凹金属边框',0,base+2.70,-D/2-0.025,10.95,3.28,0.08,lip);
-  const displayTex=makeTex(2048,640,(g,w,h)=>{
+  const displayTex=makeRecipe(2048,640,(g,w,h)=>{
     const background=g.createLinearGradient(0,0,0,h);background.addColorStop(0,'#c5e1e7');background.addColorStop(0.65,'#edf3ed');background.addColorStop(1,'#f1d8dc');
     g.fillStyle=background;g.fillRect(0,0,w,h);
     g.fillStyle='rgba(191,89,112,0.21)';g.beginPath();g.moveTo(0,h*0.76);g.bezierCurveTo(w*0.3,h*1.02,w*0.55,h*0.84,w,h*0.80);g.lineTo(w,h);g.lineTo(0,h);g.fill();

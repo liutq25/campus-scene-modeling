@@ -1054,7 +1054,7 @@ const diningHall=(()=>{
     ]
   };
   // 靠墙的两面公告牌都只写看清的抬头，照片中的具体菜名和公示内容不可辨。
-  const notices=makeTex(1024,384,(g,w,h)=>{
+  const notices=makeRecipe(1024,384,(g,w,h)=>{
     g.fillStyle='#f7f1e9';g.fillRect(0,0,w,h);
     g.fillStyle='#993039';g.font='bold 34px "Microsoft YaHei",sans-serif';g.textAlign='center';
     g.fillText('每 周 食 谱',256,48);g.fillText('食 堂 公 告 栏',765,48);

@@ -89,7 +89,7 @@ function buildSeniorPhotoEntrance(group,white,gray) {
     g.fillStyle='#e5e8e2';g.fillRect(0,0,w,12);g.fillRect(0,h-12,w,12);
   });
   const redPanels=new THREE.MeshLambertMaterial({map:redTile});
-  const bayWindow=makeTex(1024,1024,(g,w,h)=>{
+  const bayWindow=makeRecipe(1024,1024,(g,w,h)=>{
     const wg=g.createLinearGradient(0,0,0,h);
     wg.addColorStop(0,'#28393c');wg.addColorStop(0.5,'#1c2a2d');wg.addColorStop(1,'#2f4144');
     g.fillStyle=wg;g.fillRect(0,0,w,h);
@@ -201,7 +201,7 @@ function buildSeniorPhotoEntrance(group,white,gray) {
     span.userData.noDoorCut=true;
   }
   const slogan='养德以俭　迪智惟勤';
-  const canopyTex=makeTex(2048,256,(g,w,h)=>{
+  const canopyTex=makeRecipe(2048,256,(g,w,h)=>{
     const bg=g.createLinearGradient(0,0,0,h);
     bg.addColorStop(0,'#c61d3e');bg.addColorStop(0.55,'#ad1433');bg.addColorStop(1,'#8c0f28');
     g.fillStyle=bg;g.fillRect(0,0,w,h);
@@ -232,7 +232,7 @@ function buildSeniorPhotoEntrance(group,white,gray) {
   const fascia=new THREE.Mesh(fasciaGeo,filmSurface('fascia',canopyTex));fascia.name='高三楼入口红底金字弧形匾额';fascia.userData.photoText=slogan;fascia.userData.noBatch=true;group.add(fascia);
   // 32 号照片可辨认的 2024 年横幅，仅在对应照片机位展示。
   const examSlogan='三载青春 纸短情长 考场点兵 铸就辉煌';
-  const examTex=makeTex(2048,224,(g,w,h)=>{
+  const examTex=makeRecipe(2048,224,(g,w,h)=>{
     g.fillStyle='#ca3356';g.fillRect(0,0,w,h);
     const letters=Array.from(examSlogan.replace(/ /g,''));
     g.textAlign='center';g.textBaseline='middle';g.font='bold 147px KaiTi, "Microsoft YaHei", serif';
@@ -247,7 +247,7 @@ function buildSeniorPhotoEntrance(group,white,gray) {
   const examFascia=new THREE.Mesh(examGeo,new THREE.MeshBasicMaterial({map:examTex,side:THREE.DoubleSide,toneMapped:false}));
   examFascia.name='照片32高考横幅';examFascia.userData.noBatch=true;examFascia.userData.noDoorCut=true;examFascia.visible=false;group.add(examFascia);
   // Traditional Chinese painted coffer ceiling (彩绘旋子藻井顶棚, photos 32 & 33)
-  const ceilingTex=makeTex(1024,512,(g,w,h)=>{
+  const ceilingTex=makeRecipe(1024,512,(g,w,h)=>{
     g.fillStyle='#a81b28';g.fillRect(0,0,w,h);
     const cols=4,rows=2,cw=w/cols,ch=h/rows;
     for(let cx=0;cx<cols;cx++)for(let cy=0;cy<rows;cy++){
@@ -1610,7 +1610,7 @@ function buildHistoryMuseumGarden(parent){
     }
   });leaves.instanceMatrix.needsUpdate=true;leaves.instanceColor.needsUpdate=true;leaves.name='校史馆右侧放射状剑叶';group.add(leaves);
   // Hand-cradled Earth globe sculpture with vibrant ocean blue, white cloud swirls & bronze pedestal (photo 01 left)
-  const globeTex=makeTex(1024,512,(g,w,h)=>{
+  const globeTex=makeRecipe(1024,512,(g,w,h)=>{
     const ocean=g.createLinearGradient(0,0,0,h);
     ocean.addColorStop(0,'#4ca2e6');ocean.addColorStop(0.5,'#2374cc');ocean.addColorStop(1,'#1a5aa8');
     g.fillStyle=ocean;g.fillRect(0,0,w,h);
@@ -1804,7 +1804,7 @@ const SENIOR_FORECOURT = {
   campusBox(screen,'大屏幕花岗岩顶盖',0,base+H-0.02,-0.03,W+0.35,0.30,D+0.20,granite);
   campusBox(screen,'大屏幕浅石地脚',0,base+0.12,-0.04,W+0.12,0.24,D+0.12,white);
   campusBox(screen,'大屏幕内凹金属边框',0,base+2.70,-D/2-0.025,10.95,3.28,0.08,lip);
-  const displayTex=makeTex(2048,640,(g,w,h)=>{
+  const displayTex=makeRecipe(2048,640,(g,w,h)=>{
     const background=g.createLinearGradient(0,0,0,h);background.addColorStop(0,'#c5e1e7');background.addColorStop(0.65,'#edf3ed');background.addColorStop(1,'#f1d8dc');
     g.fillStyle=background;g.fillRect(0,0,w,h);
     g.fillStyle='rgba(191,89,112,0.21)';g.beginPath();g.moveTo(0,h*0.76);g.bezierCurveTo(w*0.3,h*1.02,w*0.55,h*0.84,w,h*0.80);g.lineTo(w,h);g.lineTo(0,h);g.fill();

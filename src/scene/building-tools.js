@@ -100,7 +100,7 @@ const balconyTex = makeTex(2048, 512, (g, w, h) => {
   speckle(g, w, h, 1600, 0.03, false);
 });
 
-const lowTex = makeTex(1024, 512, (g, w, h) => {
+const lowTex = makeRecipe(1024, 512, (g, w, h) => {
   g.fillStyle = '#eeeae1';
   g.fillRect(0, 0, w, h);
   const cols = 10, rows = 4, pad = 18;
@@ -119,7 +119,7 @@ const lowTex = makeTex(1024, 512, (g, w, h) => {
 
 const signTex = null;
 
-const bannerTex = makeTex(2048, 256, (g, w, h) => {
+const bannerTex = makeRecipe(2048, 256, (g, w, h) => {
   g.fillStyle = '#b52a22';
   g.fillRect(0, 0, w, h);
   g.strokeStyle = 'rgba(255,214,120,0.5)';
