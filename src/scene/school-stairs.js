@@ -83,6 +83,11 @@ const schoolStairs=(()=>{
       // 较陡的梯段由踏面承重，斜板仍参与碰头、靠边和梯下碰撞。
       if(config.treadsOnly)underside.userData.noSupport=true;
     }
+    // 贴墙的一侧沿坡嵌一条同向的瓷面墙裙。长墙的斜拼缝留在墙裙背面，
+    // 避免持续侧推时胶囊顺拼缝滑向下一级。墙裙只挡侧面，不承重。
+    if(config.wallSkirt){
+      rake('中轴梯贴墙裙板',-width/2+.005,.131,-.152,.779,config.wallSkirt).userData.noSupport=true;
+    }
     for(const sign of railSides){
       const flank=outer.includes(sign),x=sign*(width/2-.042);
       const beam=(offset,thickness,material,title)=>{

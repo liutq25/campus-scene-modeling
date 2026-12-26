@@ -64,7 +64,7 @@ function flat(x){
 }
 assert.equal(main.length,12);
 for(const [i,f]of main.entries()){
- for(const j of [1,4,8]){
+ for(let j=0;j<f.count;j++){
    // 横向起步时胶囊前缘不得与下一个踢面相交。取踏步靠前缘的内侧 15%。
    const t=(j+.15)/f.count;
    const a=stairs.point(f,t,0);a.y=f.start[1]+(j+1)/f.count*(f.end[1]-f.start[1]);
@@ -85,7 +85,7 @@ for(const x of [-12.35,-11.95,-11.3,-10.5,-9.75,-9,-8.1,-7.2]){
   push('二排原梯口 X='+x,p,edge,p.distanceTo(edge)-world.radius-.045,p.distanceTo(edge)-world.radius+.02);
 }
 for(const offset of [-.8,0,.8])flat(entry.centerX+offset);
-assert.equal(report.barriers.length,86);assert.equal(report.routes.length,3);
+assert.equal(report.barriers.length,258);assert.equal(report.routes.length,3);
 if(process.argv[3])fs.writeFileSync(process.argv[3],JSON.stringify(report,null,1)+'\n');
 console.log('护栏与墙面',report.barriers.length,'中轴往返',report.routes.length,'问题',report.issues.length);
 if(report.issues.length)console.log(report.issues.slice(0,3));

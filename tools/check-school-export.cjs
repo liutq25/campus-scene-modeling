@@ -110,7 +110,9 @@ sample('楼梯入口枣红门垛',2);sample('梯口门垛下段',2);sample('金�
 sample('主梯首级枣红垫',1);sample('展板落地窄脚',6);sample('首层小幅字画',2);
 near(tripZ(sample('西主楼梯一楼门上过梁墙',1,-2.8)[0].center),11.782);
 sample('五楼饮水柜柜身',2);sample('五楼梯侧红色灭火器箱',1);
-sample('中轴梯层号 5F',1);sample('饮水柜水嘴',10);sample('主梯磨石斜压顶',23);
+sample('中轴梯层号 5F',1);sample('饮水柜水嘴',20);sample('主梯磨石斜压顶',13);
+sample('中轴梯层号 4F',1);sample('四楼饮水柜柜身',2);
+sample('中轴梯左墙枝叶画心',12);sample('中轴梯转角扇面',10);sample('半层梯转角红绿提示',5);
 sample('主梯半层瓷面矮栏',6);sample('主梯半层磨石压顶',6);
 if(index.has('高一二楼廊口齐平休息板')||read(path.join(root,'src/manifest.json')).scripts.includes('ui/plan-tools.js')){
   const y=sample('高一二楼廊口齐平休息板',1)[0].hi[1];
