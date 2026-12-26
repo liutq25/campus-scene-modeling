@@ -1,5 +1,5 @@
 {
-  "app": "2b565a6534150e0e5feddbf2b88cd00e070a20eeac0394a48856002589f086e0",
+  "app": "7685ca948dd7933e352e72c8e8eb9f2dda21211b68b4aca4842dddd404603407",
   "files": [
     {
       "id": "engine",
@@ -209,8 +209,8 @@
       "id": "ui",
       "title": "整理视角与交互",
       "file": "dist/parts/ui.js",
-      "sha256": "f8f9bdb682f22babd09dbb799536a1f5526273c7b81396a82c82751d439b06bf",
-      "bytes": 39935,
+      "sha256": "d03116bf40d337dc665031e9732a0557183465276ea0e83cd37142aa40a99f6f",
+      "bytes": 40773,
       "prefix": "'use strict';\n",
       "modules": [
         "ui/site-review.js",

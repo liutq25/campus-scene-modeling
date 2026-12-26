@@ -6,7 +6,11 @@ function optimizeStaticScene() {
   scene.updateMatrixWorld(true);
   const tileSize=120,minInstances=2,buckets=new Map(),materialKeys=new Map(),geometryKeys=new Map();
   const sourceRecords=[],batches=[],unit=new THREE.BoxGeometry(1,1,1),matrix=new THREE.Matrix4(),instance=new THREE.Matrix4();
+  const geometryIds=new Map();
   const allowed=new Set(['BoxGeometry','CylinderGeometry','SphereGeometry','IcosahedronGeometry','PlaneGeometry','TorusGeometry']);
+  // 同一组材质参数在数千件构件间反复出现。先用完整字符串判等，再把序号写入分组键。
+  // 只在本次建模期间使用，保留多材质的次序和纹理身份，不量化任何数值。
+  const materialIds=new Map();
   const keyForMaterial=m=>{
     if(materialKeys.has(m))return materialKeys.get(m);
     // Include every primitive material setting, plus color/vector/texture identities.
@@ -21,7 +25,10 @@ function optimizeStaticScene() {
     }
     if(m.customProgramCacheKey)values._customKey=m.customProgramCacheKey();
     if(m.userData&&m.userData.campusMode!==undefined)values._campusMode=m.userData.campusMode;
-    const key=JSON.stringify(values);materialKeys.set(m,key);return key;
+    const key=JSON.stringify(values);
+    if(!materialIds.has(key))materialIds.set(key,materialIds.size);
+    const id=materialIds.get(key);
+    materialKeys.set(m,id);return id;
   };
   function hashTypedArray(arr){
     const bytes=new Uint8Array(arr.buffer,arr.byteOffset,arr.byteLength);
@@ -49,9 +56,17 @@ function optimizeStaticScene() {
       if(canonical){g=unit;scale.set(width,height,depth);}
     }
     // Exact binary buffer fingerprints avoid grouping baked rotations/UV edits without allocating large JS arrays.
+    if(g===unit&&geometryKeys.has(unit)){
+      const info={key:geometryKeys.get(unit).key,geometry:g,scale};
+      geometryKeys.set(geometry,info);return info;
+    }
     const parts=[g.index?hashTypedArray(g.index.array):'no-ix',JSON.stringify(g.groups),g.drawRange.start+','+g.drawRange.count];
     for(const name of Object.keys(g.attributes).sort()){const a=g.attributes[name];parts.push(name,a.itemSize,a.normalized?1:0,hashTypedArray(a.array));}
-    const info={key:parts.join('|'),geometry:g,scale};geometryKeys.set(geometry,info);return info;
+    const key=parts.join('|');
+    if(!geometryIds.has(key))geometryIds.set(key,geometryIds.size);
+    const info={key:geometryIds.get(key),geometry:g,scale};
+    if(g===unit)geometryKeys.set(unit,{...info,scale:new THREE.Vector3(1,1,1)});
+    geometryKeys.set(geometry,info);return info;
   }
   let beforeCalls=0;
   const classroomBatches=[];
@@ -65,7 +80,7 @@ function optimizeStaticScene() {
     for(let p=o.parent;p;p=p.parent)if(!p.visible)return;
     const materials=Array.isArray(o.material)?o.material:[o.material];
     if(materials.some(m=>m.transparent||m.isShaderMaterial||m.clippingPlanes||(m.onBeforeCompile!==THREE.Material.prototype.onBeforeCompile&&!(m.userData&&m.userData.physicallyLinear&&m.userData.campusSurface!=='water'))))return;
-    const info=geometryInfo(o.geometry),mk=materials.map(keyForMaterial).join('|');
+    const info=geometryInfo(o.geometry),mk=materials.map(keyForMaterial).join(',');
     const record={object:o,count:o.isInstancedMesh?o.count:1,buckets:new Set(),originalLayerMask:o.layers.mask};sourceRecords.push(record);
     for(let i=0;i<record.count;i++){
       matrix.copy(o.matrixWorld);if(o.isInstancedMesh){o.getMatrixAt(i,instance);matrix.multiply(instance);}matrix.scale(info.scale);
@@ -76,6 +91,7 @@ function optimizeStaticScene() {
       const entry={matrix:matrix.clone(),color,record,index:i};bucket.entries.push(entry);bucket.sources.add(record);record.buckets.add(bucket);
     }
   });
+  geometryKeys.clear();geometryIds.clear();materialKeys.clear();materialIds.clear();
   // Do not partially hide an existing InstancedMesh: retain all of its instances or replace all.
   const eligible=new Set(sourceRecords.filter(r=>{for(const b of r.buckets)if(b.entries.length<minInstances)return false;return true;}));
   let changed=true;
