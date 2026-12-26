@@ -4177,17 +4177,43 @@ const primaryLinks=(()=>{
       box(name+'门洞白边',postX-.126,postX+.126,hall,2.8,z-.06,z+.06);
     }
     // 8 号 15.40、52.64 的两座顶棚。棚柱落在屋面或井边实栏上，场外没有一列支脚。
-    box(name+'薄顶',edge,lip+.21,roof+2.99,roof+3.19,lo-.16,hi+.16,campusRoofFinish('dark'));
-    box(name+'棚侧实栏板',edge,edge+.17,roof-.49,roof+.98,lo,hi);
+    // 正反斜拍及运动会由西向东推进的 189–190 秒。北侧两格、南侧四格。
+    // 只有屋板挖空处补至板底。原来整条侧墙与厚屋板共面，远看闪成一条灰边。
+    const [openA,openB]=stair.cut;
+    const head=roof+2.719,ledgeY=roof+1.142;
+    box(name+'薄顶',edge,lip+.21,roof+3.051,roof+3.19,lo-.16,hi+.16,campusRoofFinish('dark'));
+    box(name+'棚侧实栏板',edge,edge+.219,roof-.02,ledgeY-.113,lo,hi);
+    box(name+'梯井侧面补边',edge,edge+.219,8.5,roof-.02,openA,openB);
+    box(name+'梯亭窗底压边',edge,edge+.291,ledgeY-.113,ledgeY,lo,hi,top);
+    box(name+'梯亭白色额枋',edge,edge+.062,head,roof+3.051,lo-.067,hi+.067);
+    box(name+'薄顶滴水线',edge,edge+.198,roof+3.19,roof+3.254,lo-.19,hi+.19,wall);
     for(const side of [edge+.135,lip+.109]){
-      box(name+'顶棚白檐',side-.122,side+.122,roof+2.74,roof+3.065,lo,hi);
+      const outer=side<ledge;
+      box(name+'顶棚白檐',side-.122,side+.122,head,roof+3.051,lo,hi);
+      // 前柱增厚，后柱停在原轴线上，靠球场的平进通道净宽不变。
       for(let i=0;i<=bays;i++){
-        const z=lo+(hi-lo)*i/bays;
-        box(name+'棚柱',side-.103,side+.103,side<ledge?roof+.98:roof-.02,roof+3.05,z-.121,z+.121);
+        const z=lo+(hi-lo)*i/bays,w=outer?(i===0||i===bays ? .438 : .262):.121;
+        const z0=outer?Math.max(lo,z-w):z-w,z1=outer?Math.min(hi,z+w):z+w;
+        if(outer){
+          box(name+'棚柱',edge,edge+.25,ledgeY,head,z0,z1);
+          if(i){
+            const prev=lo+(hi-lo)*(i-1)/bays+(i===1?.438:.262);
+            const sillEdge=box(name+'梯亭横窗内口',edge+.246,edge+.34,ledgeY-.067,ledgeY-.014,prev,z0,wall);
+            sillEdge.userData.noSupport=true;
+          }
+        }else box(name+'棚柱',side-.103,side+.103,roof-.02,roof+3.051,z0,z1);
       }
     }
+    for(const z of [lo-.085,hi+.085])
+      box(name+'梯亭端檐',edge+.018,lip+.213,head+.022,roof+3.051,z-.083,z+.083);
+    // 弧道上方两道斜栏按各自真实踏步的起止点对齐。侧墙在屋面外缘之内。
+    for(const [a,b,y0,y1] of [[start,turn,roof,half],[split,deck,half,hall]]){
+      runMember(name+'白砖斜帮',ledge-.118,a,b,y0+.343,y1+.343,.092,1.315,top).userData.noSupport=true;
+      runMember(name+'梯帮上缘',ledge-.121,a,b,y0+1.017,y1+1.017,.115,.073,wall).userData.noSupport=true;
+    }
+    box(name+'转向平台外沿',ledge-.162,ledge-.03,half-.225,half+1.035,turn,split,top).userData.noSupport=true;
     const sill=north?7.85:7.16;
-    box(name+'梯亭下挂白梁',edge+.008,edge+.172,sill,roof-.49,lo,hi,tile);
+    box(name+'梯亭下挂白梁',edge+.008,edge+.172,sill,8.5,lo,hi,tile);
     for(let i=0;i<=bays*2;i++){
       const z=lo+(hi-lo)*i/(2*bays);
       box(name+'外侧梯窗立梃',edge+.014,edge+.195,bandTop+.07,sill,z-.145,z+.145,tile);

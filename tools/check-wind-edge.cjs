@@ -8,7 +8,7 @@ const hash=()=>crypto.createHash('sha256').update(fs.readFileSync(path.join(root
 const {scene,get,THREE:T}=require('./load-scene.cjs')(entry);
 scene.updateMatrixWorld(true);
 const app=hash(),W=get('createWalkingWorld()'),L=get('primaryLinks'),E=get('WIND_EDGE'),P=get('CAMPUS_PLAN.primary');
-const report={app,rays:0,guards:[],levels:[],contact:[],oldParts:[],layout:L.group.userData.layout.westFace};
+const report={app,rays:0,daylight:[],guards:[],levels:[],contact:[],oldParts:[],layout:L.group.userData.layout.westFace};
 const near=(a,b,eps=.0005)=>assert(Math.abs(a-b)<eps,a+' / '+b);
 const n=x=>Number(x.toFixed(5)),V=(...p)=>new T.Vector3(...p);
 const meshes=new Map(),m=new T.Matrix4();
@@ -49,6 +49,30 @@ for(const part of E.flights){
   const label='小学部'+part.label+'梯',roof=take(label+'薄顶',1)[0];
   near(roof.min.x,slab.min.x);near(take(label+'棚侧实栏板',1)[0].min.x,slab.min.x);
   for(const p of take(label+'棚柱',2*(part.bays+1)))assert(p.min.y>=8.999);
+  // 屋盖厚度内的补板只在真实缺口，旧外栏板不能再次与整块屋面共享立面。
+  const base=take(label+'棚侧实栏板',1)[0],lip=take(label+'梯井侧面补边',1)[0];
+  near(base.min.y,slab.max.y);near(lip.min.y,slab.min.y);near(lip.max.y,slab.max.y);
+  near(lip.min.z,part.cut[0]);near(lip.max.z,part.cut[1]);
+  const sill=take(label+'梯亭窗底压边',1)[0],head=take(label+'梯亭白色额枋',1)[0];
+  const posts=take(label+'棚柱').filter(p=>p.min.x<E.west+.2).sort((a,b)=>a.min.z-b.min.z);
+  assert.equal(posts.length,part.bays+1);
+  take(label+'梯亭横窗内口',part.bays);take(label+'白砖斜帮',2);
+  const eye=V(E.west-.61,0,0),axis=V(1,0,0),ray=new T.Raycaster(eye,axis,0,.981);
+  for(let i=1;i<posts.length;i++){
+    const left=posts[i-1],right=posts[i];
+    const width=right.min.z-left.max.z,height=head.min.y-sill.max.y;
+    assert(width>3.66&&height>1.5&&height<1.67);
+    const sample=(y,z,occupied)=>{
+      ray.set(V(eye.x,y,z),axis);
+      const count=ray.intersectObjects(L.group.children,false).length;
+      assert.equal(count>0,occupied,[label,y,z,count].join(' '));
+    };
+    for(const u of [.12,.5,.88])for(const v of [.11,.5,.89])
+      sample(sill.max.y+u*height,left.max.z+v*width,false);
+    for(const post of [left,right])sample(sill.max.y+.41,(post.min.z+post.max.z)/2,true);
+    for(const y of [sill.min.y-.32,head.min.y+.16])sample(y,left.max.z+width/2,true);
+    report.daylight.push({id:part.id,index:i,width:n(width),height:n(height),rays:13});
+  }
   for(const [segment,count] of [['上段',part.nUp],['下段',52-part.nUp]]){
     const t=take(label+segment+'踏步',count).sort((a,b)=>b.max.y-a.max.y);
     let contacts=0;

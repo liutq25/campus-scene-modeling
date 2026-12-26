@@ -311,6 +311,10 @@ for(const [side,frames,a,b] of [['北',6,-30.26,-21.634],['南',10,14.574,22.43]
   const prefix='小学部'+side+'梯';
   const canopy=sample(prefix+'薄顶',1)[0];near(canopy.lo[0],west);edge.outer.push(canopy.lo[0]);
   for(const p of sample(prefix+'棚柱',frames))assert(p.lo[1]>8.99);
+  sample(prefix+'梯亭横窗内口',frames/2-1);sample(prefix+'白砖斜帮',2);
+  const infill=sample(prefix+'梯井侧面补边',1)[0];
+  near(infill.lo[2],a);near(infill.hi[2],b);near(infill.lo[1],8.5);near(infill.hi[1],9);
+  near(sample(prefix+'棚侧实栏板',1)[0].lo[1],9);
   sample(prefix+'半层承托柱',0);sample(prefix+'平台转角支柱',0);
   for(let i=0;i<24;i++){
     const z=a+.067+(b-a-.134)*i/23;
