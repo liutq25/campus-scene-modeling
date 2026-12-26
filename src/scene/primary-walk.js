@@ -24,6 +24,8 @@ const primaryWalk=(()=>{
     'court-upper':C.routes.toRoof.slice(5).reverse()
   };
   const labels={
+    'gym-hall':['体育馆 · 馆内看台',.092],
+    'gym-stage':['体育馆 · 台口回望',.055],
     'school-library':['小学部 · 图书馆正门',.154],
     'school-arcade':['小学部 · 侧廊连棚',.015],
     'school-pitch':['小学部 · 条纹球场',.024],

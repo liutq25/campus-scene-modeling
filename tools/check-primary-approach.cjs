@@ -210,6 +210,33 @@ checkPoints('侧廊横向出入口',Array.from({length:17*39},(_,i)=>library(4.8
 for(const x of [11.858,14.249,16.761,20.039,23.619]){
  block('东花台或长座 '+x,library(x,15.374),library(x,10.432));
 }
+// 馆内地面水平。下方地坪从广场向红道缓降，不能拿它给看台做落脚面。
+const hall=(u,v,dy=0)=>{const q=at(u,v);q.y=A.y0+1.55+dy;return q;};
+for(const u of [-1.844,0,1.846]){
+ const main=[at(u,13.57),hall(u,2.049),hall(u,-6.68),hall(u,-16.016),hall(u,-37.201),hall(u,-45.25,.99)];
+ for(const hz of [30,60,144])for(const speed of [2.25,4,7])walk('馆前至台上 '+u,main,16,speed,hz);
+}
+for(const s of [-1,1]){
+ for(const u of [3.554,5.34,7.27])block('门廊展板',hall(s*u,-1.347),hall(s*u,-4.577));
+ block('展廊隔墙',hall(s*6.174,-.86),hall(s*9.626,-.86));
+ block('内场支柱',hall(s*7.746,-14.93),hall(s*7.746,-11.21));
+ block('舞台台基',hall(s*6.713,-38.455),hall(s*6.713,-42.614));
+ for(const z of [-16.3,-25.451,-33.814])block('看台边',hall(s*10.065,z),hall(s*14.452,z));
+ for(const z of [-20.10,-30.46,-37.51]){
+   for(const q of [-.526,0,.526]){
+     const way=[hall(s*10.537,z+q),hall(s*19.174,z+q,3.06)];
+     for(const speed of [2.3,4.01,7])walk('看台阶道 '+s+' '+z+' '+q,way,18,speed,45);
+   }
+   for(let j=0;j<18;j++){
+     const b=hall(s*(11.97+.371*(j+.5)),z,.17*(j+1));
+     assert(Math.abs(pointHeight(b)-b.y)<.003,'看台第 '+(j+1)+' 级 '+s);
+   }
+ }
+ walk('看台高位通道 '+s,[-14.086,-20.1,-30.46,-37.51,-38.44].map(z=>hall(s*19.172,z,3.06)),0);
+ walk('木地板两侧通道 '+s,[hall(0,-14.37),hall(s*10.125,-14.37),hall(s*10.125,-38.076),hall(0,-38.076)],0);
+}
+checkPoints('馆内中场及浅色通道',Array.from({length:47*53},(_,i)=>hall((i%47-23)*.472,-13.744-.461*Math.floor(i/47))));
+checkPoints('展廊与中门',Array.from({length:9*29},(_,i)=>hall((i%9-4)*.49,3.44-.562*Math.floor(i/9))));
 const total=k=>data.walks.reduce((v,row)=>v+row[k],0);
 data.summary={walks:data.walks.length,blockers:data.barriers.length,samples:data.heights.reduce((s,r)=>s+r.count,0),
   frames:total('frames'),air:total('air'),miss:total('miss'),drift:Math.max(...data.walks.map(r=>r.drift)),issues:data.issues.length};

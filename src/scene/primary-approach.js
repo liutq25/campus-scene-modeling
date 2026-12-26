@@ -916,6 +916,12 @@ const primaryApproach=(()=>{
   finishPlants();
   batchStaticBoxes(group);
   const starts={'gym-gate':[vec(0,90.73),vec(0,38.41)],'gym-steps':[vec(0,13.57),vec(0,58.94)]};
+  const inHall=(u,v,h=0)=>{
+    const [x,z]=A.world(u,v);
+    return new THREE.Vector3(x,y0+A.gym.stepY+h,z);
+  };
+  starts['gym-hall']=[inHall(0,-14.37),inHall(0,-44.89)];
+  starts['gym-stage']=[inHall(.09,-43.606,.99),inHall(0,-13.34)];
   const libPt=(x,z)=>vec(...lib(x,z));
   starts['school-library']=[libPt(.063,16.317),libPt(.063,8.97)];
   starts['school-arcade']=[libPt(6.536,15.36),libPt(6.536,5.831)];

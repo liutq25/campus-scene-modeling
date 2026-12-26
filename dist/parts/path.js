@@ -439,7 +439,7 @@ addLampPost(70, -40, 6);
 }
 
 // ---------- src/scene/west-campus.js ----------
-/* 老校区西侧的相邻校舍。仅按可见轮廓建外部体量，不据此推定年级或房间用途。 */
+/* 老校区西侧校舍。定位清楚的场馆按外立面和室内正反视角对应，其他按可见轮廓建模。 */
 {
   const district=new THREE.Group();district.name='风雨操场以西的校舍与场地';scene.add(district);
   const paint=color=>new THREE.MeshLambertMaterial({color});
@@ -602,7 +602,7 @@ addLampPost(70, -40, 6);
     }
     batchStaticBoxes(g);
   }
-// 1 号片 0、47.77–49.50 秒和 8 号片 42.08、56.08 秒。正面和屋面共用标尺。
+  // 1 号片 0、47.77–49.50 秒和 8 号片 42.08、56.08 秒。正面和屋面共用标尺。
   {
     const A=PRIMARY_APPROACH,H=A.gym,mid=H.depth/2;
     const [gx,gz]=A.world(0,-mid);
@@ -613,7 +613,10 @@ addLampPost(70, -40, 6);
     const tile=paint(0xbc664d),face=paint(0xe2d4bc),beam=paint(0xcbb8a3),windowBar=paint(0xc4c3b6);
     const dark=paint(0x302d2e),recess=paint(0x5b5956),glass=paint(0x58717b),brass=paint(0xca9d54);
     const body=(n,x,y,z,w,h,d,m)=>campusBox(g,n,x,y,z,w,h,d,m);
-    body('大屋面场馆低楼',0,6.74,0,H.depth,13.48,41.08,[ends,ends,roof,stone,sides,sides]);
+    body('场馆后端窗墙',mid-.137,6.74,0,.274,13.48,41.08,[ends,stone,roof,stone,stone,stone]);
+    for(const s of [-1,1]){
+      body('场馆侧面长窗墙',0,6.74,s*20.393,H.depth,13.48,.294,[stone,stone,roof,stone,sides,sides]);
+    }
     body('场馆围边檐口',0,13.48,0,H.depth+.55,.57,41.76,white);
     campusGable(g,'场馆通长双坡屋面',.17,0,44.1,40.98,13.76,3.12,paint(0xb6c0c3));
     for(const s of [-1,1]){
@@ -621,7 +624,8 @@ addLampPost(70, -40, 6);
       body('大屋面场馆红瓦短檐',0,12.98,s*20.48,44.45,.48,1.46,tile);
       body('屋脊端头防水边',s*22.18,13.93,0,.17,.27,41.32,stone);
       body('长窗上沿遮阳板',0,9.42,s*20.64,51,.33,1.44,stone);
-      for(const z of [-17.89,-5.97,5.97,17.89])body('两翼竖向窗塔',s*26.08,7.18,z,3.36,14.36,4.33,white);
+      // 靠门一端的隐蔽构件只留屋顶出挑，避免窗塔实体穿入门廊。
+      for(const z of [-17.89,-5.97,5.97,17.89])body('两翼竖向窗塔',s*26.08,s<0?13.776:7.18,z,3.36,s<0?1.168:14.36,4.33,white);
       for(let x=-21;x<=21;x+=6)body('场馆外墙竖肋',x,6.54,s*20.54,.51,13.08,.5,white);
       for(let i=0;i<=40;i++){
         const x=-21.85+i*1.10;
@@ -639,16 +643,241 @@ addLampPost(70, -40, 6);
     const darkGlass=paint(0x29383b);
     const w=H.width/2,h=H.eaves,f=H.face,t=H.stepY,b=H.foot,d=H.top;
     const half=H.stairWidth/2,run=(b-d)/H.steps;
-    // 门斗有真实进深，地坪一直通到玻璃门。两方柱设在最上一阶之后。
-    wall('体育馆背衬墙',0,h/2,.214,H.width-.32,h,.424,face);
-    wall('体育馆门厅深处',0,(t+6)/2,.497,15.66,6-t,.133,darkGlass);
-    for(let i=-6;i<=6;i++){
-      const x=i*1.246;
-      trim('门厅竖框',x,(t+6)/2,.606,.063,6-t,.096,windowBar);
-      if(i%2===0&&Math.abs(i)<6)for(const dir of [-1,1])
-        trim('门厅不锈钢拉手',x+dir*.163,t+1.16,.701,.043,.713,.075,white);
+    // 校庆正面和从舞台回拍的镜头。楼梯、侧看台和台口按同一馆宽估算，活动席不常设。
+    // 入口到内场之间是浅色门厅，双柱后能看到宣传栏，门扇退在开口两侧。
+    const peach=paint(0xc58170),oak=paint(0x8c5041),mahogany=paint(0x643933),soffit=paint(0xb6aba7);
+    const wine=paint(0x842837),plum=paint(0x51192c),leather=paint(0x9a353a),silverRail=paint(0xb8b9b6);
+    const coal=paint(0x242123),off=paint(0x343033),canvas=paint(0xbec3c3);
+    const shade=new THREE.MeshLambertMaterial({color:0xf5eddc,emissive:0x807c72});
+    // 室内浅色反射与座椅色分开处理，窗外和原有广场共用材质保持不变。
+    const insideLight=(m,color,k,kind='paint')=>{
+      m.emissive.setHex(color);m.emissiveIntensity=k;m.userData.campusSurfaceHint=kind;
+      return m;
+    };
+    for(const [m,e,k]of [[wine,0x801f27,.38],[leather,0x9b3c41,.42],[plum,0x5c1528,.25],
+        [mahogany,0x5a2c24,.42],[peach,0x805438,.29],[oak,0x855139,.41],[canvas,0x807976,.53],
+        [soffit,0x615f5d,.46],[silverRail,0x797a7b,.55],[coal,0x231f1f,.65],[off,0x2b2929,.49]]){
+      insideLight(m,e,k,m===silverRail?'metal':'paint');
     }
-    for(const y of [t+.18,4.28,5.86])trim('门厅玻璃横框',0,y,.61,15.69,.069,.093,windowBar);
+    const tread=insideLight(paint(0xb8b6ac),0x756963,.38,'concrete');
+    const pane=insideLight(paint(0xe6dac6),0x756e60,.42);
+    insideLight(shade,0xe4d6c1,.72);
+    const beamIn=(n,a,b,d,m)=>{const o=campusBeam(front,n,a,b,d,m);o.userData.noCollision=true;};
+    wall('体育馆背衬墙',0,(h+5.8)/2,.214,H.width-.32,h-5.8,.424,face);
+    wall('馆内前廊压顶',0,5.92,-1.72,15.86,.258,4.89,face);
+    wall('馆内展廊上楣',0,4.824,-3.944,15.82,2.026,.398,face);
+    wall('体育馆首层基台',0,t*.5,-27.615,40.90,t,55.89,stoneTop);
+    wall('馆门深色门头',0,3.943,-3.84,5.82,.283,.521,mahogany);
+    wall('馆门上方采光带',0,4.739,-3.663,5.559,1.182,.20,darkGlass);
+    for(let k=-4;k<=4;k++)trim('馆门上方银色分格',k*.681,4.727,-3.523,.043,1.18,.058,white);
+    for(let j=-8;j<=8;j++)trim('馆前挑檐纵向线脚',j*1.218,5.72,2.376,.082,.116,3.413,white);
+    // 展板仅画版式，不移植照片、学生姓名或活动日期。
+    const notice=new THREE.MeshLambertMaterial({map:makeTex(1024,448,(ctx,W,H)=>{
+      ctx.fillStyle='#e0dfd8';ctx.fillRect(0,0,W,H);
+      for(let i=0;i<3;i++){
+        const x=23+i*331;
+        ctx.strokeStyle='#a99e8f';ctx.lineWidth=2;ctx.strokeRect(x,21,311,404);
+        ctx.fillStyle='#782b22';ctx.fillRect(x+24,50,164,8);
+        for(let j=0;j<20;j++){
+          ctx.fillStyle='#85847e';
+          const w=(j%5===4?155:242)+(i*15+j*47)%36;
+          ctx.fillRect(x+24,85+j*16,w,3.3);
+          if(i===1&&j%5===4){ctx.fillStyle='#657883';ctx.fillRect(x+185,28+j*16,107,62);}
+        }
+      }
+    })});
+    insideLight(notice,0x6e6c67,.40);
+    for(const s of [-1,1]){
+      wall('馆口两侧实墙',s*14.285,2.90,.214,12.91,5.8,.424,face);
+      wall('展廊侧墙',s*7.929,(t+5.80)/2,-2.106,.212,5.80-t,4.349,face);
+      wall('展廊门侧墙',s*11.49,(t+5.80)/2,-3.944,17.57,5.80-t,.398,face);
+      wall('展廊红框布告栏',s*5.38,t+1.633,-3.681,4.203,1.92,.204,coping);
+      trim('馆前展板金属边',s*5.38,t+1.633,-3.563,4.032,1.814,.071,brass);
+      const sheet=new THREE.Mesh(new THREE.PlaneGeometry(3.965,1.73),notice);
+      sheet.name='馆前展板分栏';sheet.position.set(s*5.38,t+1.633,-3.52);sheet.userData.noCollision=true;front.add(sheet);
+      wall('馆门门套',s*2.689,t+1.196,-3.951,.144,2.392,.565,mahogany);
+      wall('体育馆内开双门',s*2.607,t+1.125,-5.014,.096,2.25,1.661,oak);
+      trim('门内通长玻璃',s*2.547,t+1.407,-5.026,.042,1.197,1.367,darkGlass);
+      trim('馆门黄铜拉手',s*2.474,t+1.07,-5.67,.069,.511,.061,brass);
+      for(const x of [1.7,5.978])for(const z of [-2.73,-.836])trim('展廊嵌灯',s*x,5.785,z,.296,.043,.295,shade);
+    }
+    // 从浅灰条形通道过渡到拼木地面。两侧通道与木地面等高。
+    function hallSurface(name,wood,scaleX,scaleY){
+      const map=makeTex(768,768,(ctx,w,h)=>{
+        let seed=7395;
+        const rand=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
+        const cols=wood?22:6,rows=wood?4:6,cw=w/cols,rh=h/rows;
+        ctx.fillStyle=wood?'#7e4c32':'#9c9086';ctx.fillRect(0,0,w,h);
+        const c=wood?[177,116,72]:[187,178,164];
+        for(let i=0;i<cols;i++)for(let j=-1;j<rows;j++){
+          const x=cw*i,y=rh*(j+(i*7%4)/4),m=(rand()-.5)*(wood?32:11);
+          ctx.fillStyle='rgb('+c.map(k=>Math.round(k+m)).join(',')+')';
+          ctx.fillRect(x+.484,y+.441,cw-.968,rh-.882);
+          for(let k=0;k<46;k++){
+            ctx.fillStyle=k%3?'rgba(65,42,32,.053)':'rgba(255,232,196,.068)';
+            ctx.fillRect(x+cw*rand(),y+rh*rand(),1.33,wood?48*rand():1.56);
+          }
+        }
+      });
+      map.name=name;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(scaleX,scaleY);
+      const mat=new THREE.MeshPhongMaterial({map,shininess:wood?29:13,specular:wood?0x35251b:0x151715});
+      mat.userData.campusSurfaceHint=wood?'wood':'tile';
+      return mat;
+    }
+    const paving=hallSurface('馆内浅灰大砖',false,10,11);
+    const parquet=hallSurface('馆内拼木板',true,6,6);
+    insideLight(paving,0x786e62,.38);insideLight(parquet,0x885938,.25,'wood');
+    trim('内场浅灰横纵通道',0,t-.009,-21.989,40.38,.023,39.22,paving);
+    trim('中央拼木地面',0,t-.005,-25.864,17.741,.024,25.183,parquet);
+    // 下部看台两侧各留三条阶道，可经靠墙的高位横道绕回。上部只还原看得见的看台。
+    const seat=(s,x,y,z,d)=>{
+      wall('体育馆翻座底',s*(x-.059),y+.406,z,.487,.114,d-.104,leather);
+      wall('体育馆翻座靠背',s*(x+.215),y+.629,z,.098,.598,d-.104,wine).rotation.z=-s*.087;
+      trim('翻座黑色横撑',s*x,y+.246,z,.137,.457,d-.199,mahogany);
+      for(let i=0,n=Math.round(d/.556);i<=n;i++){
+        const k=z+(i/n-.5)*(d-.094);
+        trim('酒红看台座位分缝',s*(x+.144),y+.674,k,.023,.472,.014,plum).rotation.z=-s*.087;
+        trim('看台座间扶手',s*(x-.004),y+.597,k,.414,.078,.061,mahogany);
+        trim('扶手连接件',s*(x-.137),y+.509,k,.047,.173,.05,mahogany);
+      }
+    };
+    for(const s of [-1,1]){
+      const lower=s*20.134;
+      wall('馆内杏色吸音墙',lower,5.114,-23.09,.224,8.30,37.659,peach);
+      wall('馆内上部浅色墙',lower,11.181,-23.09,.222,3.995,37.659,face);
+      trim('馆内侧墙分色线',s*19.963,9.183,-23.092,.151,.112,37.67,oak);
+      trim('馆内侧墙腰线',s*19.921,8.078,-23.093,.222,.178,37.67,mahogany);
+      for(let j=0;j<=6;j++){
+        const z=-5.531-5.881*j;
+        trim('馆内侧墙深红肋',s*19.926,5.4,z,.205,7.55,.737,oak);
+        trim('馆内侧肋浅金面',s*19.812,6.679,z,.041,3.304,.585,brass);
+        if(j===0)continue;
+        for(let i=-1;i<=1;i++){
+          const v=z+2.826+.531*i;
+          trim('侧墙灯座',s*19.863,10.807,v,.295,.135,.137,mahogany);
+          trim('侧墙斜照灯',s*19.651,10.553,v,.233,.441,.22,coal).rotation.z=-s*.48;
+          trim('侧墙斜照灯罩',s*19.523,10.331,v,.198,.065,.19,shade).rotation.z=-s*.48;
+        }
+      }
+      for(let i=0;i<9;i++){
+        const x=11.97+i*.742,rise=.34*(i+1);
+        for(const [near,far] of [[13.45,19.18],[21.02,29.54],[31.38,36.59],[38.43,39.22]]){
+          wall('内场阶梯看台',s*(x+.371),t+rise/2,-(near+far)/2,.742,rise,far-near,oak);
+          if(far-near<1)continue;
+          trim('内场看台前沿',s*(x-.014),t+rise-.097,-(near+far)/2,.046,.188,far-near,plum);
+          seat(s,x+.378,t+rise,-(near+far)/2,far-near);
+        }
+        for(const z of [-20.10,-30.46,-37.51])for(let j=0;j<2;j++){
+          const ht=rise-(1-j)*.17,u=s*(x+.1855+j*.371);
+          wall('内场看台短阶',u,t+ht/2,z,.372,ht,1.84,tread).userData.flightTread=true;
+          trim('看台短阶防滑线',u-s*.136,t+ht+.001,z,.03,.003,1.81,white);
+        }
+      }
+      wall('两翼看台高位通道',s*19.359,t+1.53,-26.338,1.422,3.06,25.776,tread);
+      for(const z of [-13.491,-39.18]){
+        for(let i=0;i<=9;i++){
+          const u=s*(12.341+i*.742),rise=Math.min(9,i+1)*.34;
+          wall('看台端部竖栏',u,t+rise+.466,z,.046,.98,.048,silverRail);
+        }
+        for(const dy of [.659,1.04,1.342])
+          beamIn('看台端部斜栏',[12.102*s,t+dy-.109,z],[18.278*s,t+dy+2.722,z],.056,silverRail);
+        for(const dy of [.425,.714,1.034])wall('看台端部水平栏',s*19.193,t+3.06+dy,z,1.723,.056,.069,silverRail);
+      }
+    }
+    for(const s of [-1,1]){
+      // 端栏收口紧贴靠墙扶手。
+      for(const z of [-13.491,-39.18]){
+        trim('看台端部护角',19.928*s,5.107,z,.083,1.083,.097,silverRail);
+      }
+    }
+    // 台口有暗红套框、帷幕和两侧的音箱。屏幕在无活动时保持熄屏。
+    const stage=t+.99;
+    wall('舞台主台面',0,(t+stage)*.5,-45.781,22.08,.99,9.333,oak);
+    wall('舞台背面',0,7.319,-50.421,40.56,11.732,.292,coal);
+    trim('舞台浅木面',0,stage-.012,-45.776,21.971,.032,9.337,pane);
+    trim('台口上方深色墙',0,11.912,-41.921,40.35,2.611,.456,oak);
+    trim('台口上方横框',0,10.684,-41.528,22.104,1.151,.787,mahogany);
+    for(let i=-39;i<=39;i++){
+      trim('台口横幔褶边',i*.255,9.245,-42.169,.149,1.898,.102,wine);
+    }
+    trim('台内红帷横幔',0,9.272,-42.365,20.683,1.88,.291,plum);
+    trim('台内灯屏外沿',0,5.732,-49.044,16.152,6.071,.19,off);
+    wall('台内空白主屏',0,5.732,-48.911,15.736,5.608,.161,canvas);
+    for(let i=0;i<6;i++){
+      const y=(i+1)*.165,v=-39.198-.349*i;
+      wall('台口六级短阶',0,t+y/2,v,5.67,y,.35,tread).userData.flightTread=true;
+      trim('台口金色防滑线',0,t+y+.001,v+.124,5.617,.003,.026,brass);
+    }
+    for(const s of [-1,1]){
+      wall('舞台侧内隔墙',s*11.026,7.139,-45.963,.29,11.44,8.692,mahogany);
+      wall('舞台两侧木墙',s*15.593,7.2,-41.932,9.257,11.93,.486,oak);
+      wall('舞台两侧深色竖框',s*10.425,6.199,-41.507,1.339,8.995,.79,mahogany);
+      trim('主台两侧显示屏',s*15.516,5.64,-41.571,6.933,3.23,.159,off);
+      trim('侧屏黑边',s*15.516,5.64,-41.669,7.104,3.41,.148,coal);
+      for(let i=0;i<7;i++)for(let j=0;j<5;j++)
+        trim('台口墙面拼板',s*(11.795+i*1.267),2.409+j*1.832,-41.681,1.244,1.81,.069,peach);
+      for(let i=0;i<5;i++)
+        trim('台口扩音箱',s*(11.618-.042*i),9.277-.557*i,-41.228-.073*i,.746,.537,.829,coal).rotation.x=i*.069;
+      for(let i=0;i<14;i++){
+        const x=7.968+.203*i;
+        wall('舞台侧绒幕',s*x,6.338,-42.62+.127*Math.sin(i*1.891),.256,7.767,.473,i%2?plum:wine).rotation.z=s*.041;
+      }
+      for(let j=0;j<3;j++)wall('舞台侧翼黑幕',s*9.487,6.12,-44.09-j*2.006,3.387,7.357,.274,coal);
+    }
+    // 屏幕和两翼外不留穿出建筑的窄缝。
+    wall('台内后壁',0,6.692,-49.447,20.889,8.358,.436,coal);
+    // 主席台回看有两层看台。下层中部和两侧均有通道，保留灰色走道和三角形梁托。
+    wall('后看台楼板',0,6.687,-8.574,40.37,.648,9.154,mahogany);
+    wall('后看台内侧墙',0,9.622,-3.976,40.42,6.856,.349,oak);
+    trim('后看台白格天花',0,6.294,-8.594,40.29,.139,9.047,soffit);
+    for(let i=-16;i<=16;i++)for(let j=0;j<7;j++)if((i+j)%2===0)
+      trim('后看台天花光格',i*1.187,6.213,-4.945-j*1.177,.777,.039,.777,pane);
+    for(const side of [-1,1]){
+      for(const x of [7.746,15.696]){
+        wall('内场后看台支柱',side*x,3.938,-12.262,.553,4.887,.583,oak);
+        for(const dir of [-1,1])beamIn('后看台柱头斜撑',[side*x,5.32,-12.26],[side*x+dir*1.081,6.34,-12.26],.373,white);
+      }
+      for(const [x,wid]of [[5.771,5.898],[14.87,10.113]])for(let i=0;i<7;i++){
+        const ht=.347*(i+1),z=-9.913+.835*i;
+        wall('门洞两侧后看台',side*x,t+.5*ht,z,wid,ht,.835,mahogany);
+        wall('后看台酒红色椅背',side*x,t+ht+.605,z+.249,wid-.068,.583,.11,wine);
+        wall('后看台酒红色座垫',side*x,t+ht+.365,z-.045,wid-.092,.11,.482,leather);
+      }
+    }
+    for(let i=0;i<8;i++){
+      const ht=.371*(i+1),z=-11.594+i*.936;
+      wall('后看台上层梯座',0,7.011+.5*ht,z,40.118,ht,.936,mahogany);
+      trim('后看台上层酒红座',0,7.011+ht+.375,z,39.838,.103,.553,leather);
+      trim('后看台上层椅背',0,7.011+ht+.571,z+.317,39.839,.666,.123,wine);
+      for(let k=-33;k<=33;k++)
+        trim('上层椅背分格',k*.586,7.011+ht+.615,z+.243,.019,.54,.057,plum);
+    }
+    for(let k=-96;k<=96;k++)trim('后看台钢栏竖杆',k*.208,7.536,-13.05,.031,1.035,.034,silverRail);
+    for(const y of [7.102,7.346,8.028])wall('后看台不锈钢横栏',0,y,-13.059,40.174,.044,.061,silverRail);
+    // 浅灰三角钢桁架和台口灯排，保持场内净高。
+    for(let j=0;j<6;j++){
+      const z=-14.35-j*5.412;
+      for(const y of [11.763,13.034])trim('馆内钢桁架横梁',0,y,z,40.312,.106,.128,white);
+      for(let k=0;k<30;k++){
+        const y=k%2?13.031:11.77;
+        beamIn('馆内三角桁架',[-19.96+1.33*k,y,z],[-19.96+1.33*(k+1),24.801-y,z],.081,white);
+      }
+      for(let k=-4;k<=4;k++){
+        const x=4.287*k;
+        if(j<5)trim('场馆屋架系杆',x,13.034,z-2.706,.092,.082,5.43,white);
+        trim('馆内吊灯背板',x,11.609,z,.523,.214,.654,soffit);
+        trim('馆内吊灯散光面',x,11.494,z,.468,.041,.615,shade);
+      }
+    }
+    for(let j=0;j<2;j++){
+      const z=-38.92-5.29*j,y=j?8.186:11.317;
+      trim('舞台灯排吊轨',0,y,z,24.08,.102,.103,coal);
+      for(let k=-11;k<=11;k++){
+        const x=1.069*k;
+        trim('舞台灯排射灯',x,y-.254,z,.271,.445,.323,coal).rotation.x=-.29;
+        trim('舞台聚光镜',x,y-.489,z+.07,.229,.061,.264,shade).rotation.x=-.29;
+      }
+    }
     wall('体育馆横向浅石门楣',0,6.437,2.93,21.82,1.33,4.43,face);
     wall('体育馆暗底长屏',0,6.558,5.19,21.61,.88,.155,dark);
     trim('长屏细银框',0,6.067,5.21,21.77,.086,.207,white);
@@ -661,7 +890,7 @@ addLampPost(70, -40, 6);
       trim('宽阶防滑槽',0,y+.001,z+run*.5-.047,H.stairWidth-.18,.003,.021,recess);
     }
     for(let i=-6;i<=6;i++)trim('门廊深浅铺地图案',i*1.114,t+.002,2.71,i===0||Math.abs(i)===5?1.045:.683,.004,.893,dark);
-    for(const x of [-7.48,-2.59,2.59,7.48])trim('檐下磨砂顶灯',x,5.751,3.11,.755,.061,.48,white);
+    for(const x of [-7.48,-2.59,2.59,7.48])trim('檐下磨砂顶灯',x,5.687,3.11,.755,.061,.48,shade);
     // 外花池比内圈高，角部为弧边。分散树冠背后仍能看到两翼窗格。
     const leaves=[],bark=paint(0x756051);
     const bud=(u,y,v,rx,ry,rz,color)=>leaves.push([u,y,v,rx,ry,rz,color]);
@@ -676,7 +905,7 @@ addLampPost(70, -40, 6);
       trim('檐柱暗红竖联',s*3.748,(t+5.8)/2,4.322,.553,5.8-t-.195,.05,coping);
       for(const j of [-1,1])trim('檐柱竖联细边',s*3.748+j*.278,(t+5.8)/2,4.354,.027,5.8-t-.18,.018,brass);
       wall('体育馆入口方墩',s*9.368,3.374,2.63,2.97,6.748,3.621,face);
-      // 浅色抹灰圆角。玻璃门和后排立柱之间保留门廊通行区。
+      // 浅色抹灰圆角。宣传栏与前排立柱之间保留门廊通行区。
       const curve=new THREE.Mesh(new THREE.CylinderGeometry(1.13,1.13,4.37,32),face);
       curve.name='门廊石柱圆肩';curve.position.set(s*8.86,3.682,3.32);front.add(curve);
       wall('体育馆窗间素墙',s*13.667,5.46,1.02,5.67,10.92,1.279,face);
@@ -767,7 +996,7 @@ addLampPost(70, -40, 6);
     for(const x of [-3.27,0,3.27])for(const z of [2.75,4.19])trim('体育馆金字支架',x,7.85,z,.104,1.52,.112,ledge);
     for(const x of [-3.27,0,3.27])trim('体育馆金字斜撑',x,7.298,3.425,.095,.089,1.59,ledge);
     facadePrint(front,'hallName','体育馆门楣匾额',0,8.091,4.296,10.236,1.984);
-// 16 号片 15.00 秒从小场望北。瓦檐下通长窗带，上层有窄塔，低层柱间为彩绘墙。
+    // 16 号片 15.00 秒从小场望北。瓦檐下通长窗带，上层有窄塔，低层柱间为彩绘墙。
     // x 沿馆长，场地正对 +z。窗框留在涂绘墙上方，不侵入墙根排水和北梯。
     const darkPane=paint(0x454848),silver=paint(0xafb0a7);
     body('小场侧体育馆红瓦带',-2.06,12.745,20.964,43.11,1.58,.291,tile).rotation.x=-.49;
@@ -2726,6 +2955,12 @@ const primaryApproach=(()=>{
   finishPlants();
   batchStaticBoxes(group);
   const starts={'gym-gate':[vec(0,90.73),vec(0,38.41)],'gym-steps':[vec(0,13.57),vec(0,58.94)]};
+  const inHall=(u,v,h=0)=>{
+    const [x,z]=A.world(u,v);
+    return new THREE.Vector3(x,y0+A.gym.stepY+h,z);
+  };
+  starts['gym-hall']=[inHall(0,-14.37),inHall(0,-44.89)];
+  starts['gym-stage']=[inHall(.09,-43.606,.99),inHall(0,-13.34)];
   const libPt=(x,z)=>vec(...lib(x,z));
   starts['school-library']=[libPt(.063,16.317),libPt(.063,8.97)];
   starts['school-arcade']=[libPt(6.536,15.36),libPt(6.536,5.831)];
@@ -4349,6 +4584,8 @@ const primaryWalk=(()=>{
     'court-upper':C.routes.toRoof.slice(5).reverse()
   };
   const labels={
+    'gym-hall':['体育馆 · 馆内看台',.092],
+    'gym-stage':['体育馆 · 台口回望',.055],
     'school-library':['小学部 · 图书馆正门',.154],
     'school-arcade':['小学部 · 侧廊连棚',.015],
     'school-pitch':['小学部 · 条纹球场',.024],
