@@ -64,6 +64,7 @@ for(const y of [7.24,10.84]){
     }
   }
 }
+const inventory={};
 if(!base&&!quick){
   const {flights,point}=get('schoolStairs');
   const stairs=Object.groupBy(flights,f=>f.id);
@@ -91,7 +92,7 @@ if(!base&&!quick){
     '高中入口临街宽阶':10,'天井双侧登高石阶':54,'石阶浅灰前沿':64,
     '年级门厅低阶':1,'年级门厅高阶':1,'年级门厅进深平台':1,
     '小场白楼门廊平台':1,'白楼两级踏台外级':1,'白楼两级踏台内级':1,'白楼首层回折外廊基座':1,'白楼右廊六级踏面':6,
-    '临场彩梯石踏面':18,'临路楼梯口进深平台':1,
+    '临场彩梯石踏面':18,'临路楼梯口进深平台':1,'中井浅色梯级':80,
     '内场看台短阶':108,'台口六级短阶':6,
     '池后高段步道':1,'池沿环形步面':1,'环道侧边短阶':4,'馆侧池口第一步':1,
     '体育馆双层入口平台':1,'体育馆广场宽阶':10,'直梯第一步前沿':1,
@@ -101,6 +102,7 @@ if(!base&&!quick){
   });
   // 双塔复用实体踏步，标高及其 48 跑往返另见 check-rear-towers.cjs。
   assert.deepEqual(seen,{...expected,'rear-west':264,'rear-east':264});
+  Object.assign(inventory,{supports,flights:seen});
   assert.deepEqual(stairs['east-north'].map(f=>[f.floor,f.lane,f.count]),[[4,0,22]]);
   assert.deepEqual(Array.from(get('eastMarked.wells["east-north"].vacancies')),[5]);
   // 从短桥侧面推向空边，区别于沿楼梯中心线正常上下。
@@ -204,7 +206,7 @@ if(!base&&!quick){
   paths.push(...sPaths);
 }
 const app=crypto.createHash('sha256').update(fs.readFileSync(path.join(dir,'dist/campus.js'))).digest('hex');
-const report={base,app,galleries,paths,checks,guards,failures,sampleFailures};
+const report={base,app,inventory,galleries,paths,checks,guards,failures,sampleFailures};
 const target=path.resolve(root,out);fs.mkdirSync(path.dirname(target),{recursive:true});
 fs.writeFileSync(target,JSON.stringify(report,null,2)+'\n');
 console.log('桥头横穿',galleries.filter(g=>g.ok).length,'/',galleries.length,'转弯进门及梯口通道',paths.filter(g=>g.ok).length,'/',paths.length,
