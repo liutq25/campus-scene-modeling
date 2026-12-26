@@ -1,17 +1,19 @@
 /* 交替比较两个本地构建。相同画质、相机、光照和水面时刻。每次只保留一个页面。
  * 参数为基线目录、新版目录、输出目录、成对轮数、可选 webgl1、software 或 timing。默认逐像素严格比较。
+ * equivalent 用于相同模型、不同缓存策略的比对，另核对每帧提交的三角面数和绘制调用次数。
  * 同步读回含渲染等待，仅用于同机对照，不能换算成手机帧率。 */
 'use strict';
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
 const {pathToFileURL}=require('node:url'),{createHash}=require('node:crypto');
 const {reviewModule,chromePath}=require('./review-dependencies.cjs'),{guard}=require('./walk-senior-main.cjs');
 const roots=process.argv.slice(2,4).map(k=>path.resolve(k)),dest=path.resolve(process.argv[4]),pairs=+(process.argv[5]||1),legacy=process.argv.includes('webgl1');
+const equivalent=process.argv.includes('equivalent');
 const software=process.argv.includes('software'),timing=process.argv.includes('timing');
 assert(!(timing&&software));
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const keys='home stair-center gym-hall junior-upper stair-main5 wind-route school-middle class-junior lake school-color dining-north school-white primary-north stair-g3w gym-steps stair-cage'.split(' ');
 const revisions=roots.map(r=>hash(fs.readFileSync(path.join(r,'dist/campus.js'))));
-const report={revisions,pairs,keys,legacy,software,timing,runs:[],errors:[],complete:false};
+const report={revisions,pairs,keys,legacy,software,timing,equivalent,runs:[],errors:[],complete:false};
 assert(pairs>0&&Number.isInteger(pairs)&&roots.length===2);
 fs.mkdirSync(dest,{recursive:true});
 const save=()=>fs.writeFileSync(path.join(dest,'comparison.json'),JSON.stringify(report,null,1)+'\n');
@@ -90,8 +92,11 @@ const median=a=>{a.sort((a,b)=>a-b);return (a[(a.length-1)>>1]+a[a.length>>1])/2
      triangles:rows.reduce((s,r)=>s+r.triangles,0)/rows.length,extraBytes:Math.max(...rows.map(r=>r.culling?.retained||0))};
   });
   report.framesEqual=report.summary.every(r=>!r.mismatch.length);
-  report.profileChecked=!report.errors.length&&report.summary.every(r=>r.sameCamera)&&report.summary[1].triangles<report.summary[0].triangles&&
-    report.runs.every(run=>run.frames.every((r,j)=>ref[j].triangles===r.triangles+(r.culling?.triangles||0)));
+  const match=equivalent?
+    report.runs.every(run=>run.frames.every((r,j)=>ref[j].triangles===r.triangles&&ref[j].calls===r.calls)):
+    report.summary[1].triangles<report.summary[0].triangles&&
+      report.runs.every(run=>run.frames.every((r,j)=>ref[j].triangles===r.triangles+(r.culling?.triangles||0)));
+  report.profileChecked=!report.errors.length&&report.summary.every(r=>r.sameCamera)&&match;
   // 显卡计时与软件像素复核分开保存。计时不能代替严格的逐像素复核。
   report.complete=report.profileChecked&&report.framesEqual;
   console.log(report.summary.map(s=>({...s,mismatch:s.mismatch.length})));assert(timing?report.profileChecked:report.complete);
