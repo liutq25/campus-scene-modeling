@@ -230,18 +230,26 @@ for(const s of [-1,1]){
  block('展廊隔墙',hall(s*6.174,-.86),hall(s*9.626,-.86));
  block('内场支柱',hall(s*7.746,-14.93),hall(s*7.746,-11.21));
  block('舞台台基',hall(s*6.713,-38.455),hall(s*6.713,-42.614));
- for(const z of [-16.3,-25.451,-33.814])block('看台边',hall(s*10.065,z),hall(s*14.452,z));
- for(const z of [-20.10,-30.46,-37.51]){
-   for(const q of [-.526,0,.526]){
-     const way=[hall(s*10.537,z+q),hall(s*19.174,z+q,3.06)];
-     for(const speed of [2.3,4.01,7])walk('看台阶道 '+s+' '+z+' '+q,way,18,speed,45);
+ for(const z of [-15.728,-16.3,-20.10,-25.451,-30.46,-33.814,-36.21])block('看台边',hall(s*10.065,z),hall(s*14.452,z));
+ walk('台侧两扇门前 '+s,[hall(s*12.94,-39.464),hall(s*17.611,-39.464),hall(s*19.246,-39.464),hall(s*19.246,-41.166)],0);
+ for(const z of [-14.37,-37.51]){
+   for(const q of [-.52,-.257,0,.257,.52]){
+     const way=[hall(s*10.537,z+q),hall(s*19.174,z+q,3.60)];
+     for(const speed of [2.3,4.01,7])walk('看台阶道 '+s+' '+z+' '+q,way,20,speed,45);
    }
-   for(let j=0;j<18;j++){
-     const b=hall(s*(11.97+.371*(j+.5)),z,.17*(j+1));
+   for(let j=0;j<20;j++){
+     const b=hall(s*(11.97+.334*(j+.5)),z,.18*(j+1));
      assert(Math.abs(pointHeight(b)-b.y)<.003,'看台第 '+(j+1)+' 级 '+s);
    }
  }
- walk('看台高位通道 '+s,[-14.086,-20.1,-30.46,-37.51,-38.082].map(z=>hall(s*19.172,z,3.06)),0);
+ walk('看台高位通道 '+s,[-14.086,-20.1,-30.46,-37.51,-38.082].map(z=>hall(s*19.172,z,3.60)),0);
+ for(const z of [-16.138,-20.10,-25.451,-30.46,-35.614]){
+   // 在以前推断的阶道正中逐排检查，避免把长板中段挖断。
+   for(let j=0;j<10;j++){
+     const p=hall(s*(11.97+.668*(j+.5)),z,.36*(j+1)+.055);
+     assert(Math.abs(pointHeight(p)-p.y)<.003,'看台木座第 '+(j+1)+' 排 '+s);
+   }
+ }
  walk('木地板两侧通道 '+s,[hall(0,-14.37),hall(s*10.125,-14.37),hall(s*10.125,-38.076),hall(0,-38.076)],0);
 }
 checkPoints('馆内中场及浅色通道',Array.from({length:47*53},(_,i)=>hall((i%47-23)*.472,-13.744-.461*Math.floor(i/47))));
