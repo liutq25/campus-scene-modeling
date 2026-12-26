@@ -169,6 +169,19 @@ assert.equal(parts['夹层入口宽阶'],18);assert.equal(report.layout.rises,9)
 assert.equal(parts['宽阶侧路收边墙'],4);
 assert.deepEqual(Array.from(report.layout.mouths,r=>Array.from(r)),[[-5.956,-3.66],[.234,2.664]]);
 assert(Math.abs(report.layout.entryTop-28.62)<.00001);
+assert.equal(parts['夹层下场门廊地坪'],2);
+assert.equal(parts['下场靠墙双桶'],2);
+assert.equal(parts['下场角部薄雨顶'],1);
+assert.equal(parts['夹层门廊背墙'],2);
+for(const [l,r,d] of plan.niches){
+ const m=(l+r)/2;
+ for(let z=plan.north-d+.43;z<plan.north+.51;z+=.11){
+  const p=C.world(m,plan.lower,z);
+  assert(plan.inside(p.x,p.z)&&get('belowSportsDeck')(p.x,p.z),'下场门口相机高度');
+  assert(Math.abs(world.support(p.x,p.z,-5.93,-6.32)-plan.lower)<.008);
+ }
+ const p=C.world(m,plan.lower,plan.north-d-.25);assert(!plan.inside(p.x,p.z));
+}
 assert.equal(parts['下场承重圆柱'],5);assert.equal(parts['夹层临跑道小砖方柱'],11);
 assert.equal(scene.getObjectByName('夹层下场绿色面层').position.y,plan.lower);
 assert.equal(scene.getObjectByName('并列球场面层').position.y,plan.upper);

@@ -20,10 +20,13 @@ const PRIMARY_COURT=(()=>{
   const apron=xmin-9,gradeEnd=xmin-21.24;
   const frame=[east(roadS),point(edge,roadS),point(edge,south),point(gradeEnd,south),
     point(gradeEnd,north),point(edge,north),point(edge,roadN),east(roadN)];
+  // 18 号片的两处凹门厅在原球场北墙以外，门内仍在顶板下。
+  const niches=[[3.174,7.618,1.635],[10.611,16.704,2.378]];
   const inside=(x,z)=>{
     if(x>boundary||x<cx+gradeEnd-3||z<cz-26||z>cz+26)return false;
     const u=(x-cx)*c-(z-cz)*s,v=(x-cx)*s+(z-cz)*c;
+    if(v<=north&&u<edge)return niches.some(([l,r,d])=>u>l&&u<r&&v>north-d);
     return u>gradeEnd&&v>north&&v<south||u>=edge&&v>roadN&&v<roadS;
   };
-  return {cx,cz,angle,xmin,apron,gradeEnd,edge,north,south,roadN,roadS,upper,lower,street,frame,point,outer,inside,mouths,entryTop,cutouts};
+  return {cx,cz,angle,xmin,apron,gradeEnd,edge,north,south,roadN,roadS,upper,lower,street,frame,point,outer,inside,niches,mouths,entryTop,cutouts};
 })();

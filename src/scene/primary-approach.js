@@ -685,7 +685,7 @@ const primaryApproach=(()=>{
   const ringMat=courtNet.mat.clone();ringMat.color.setHex(0xe1decd);
   for(const x of [-9.41,-23.14]){
     const cloth=new THREE.Mesh(courtNet.geo,ringMat);
-    cloth.name='图书馆侧面篮网';cloth.position.set(x,3.05,12.253);cloth.userData.noCollision=true;wing.add(cloth);
+    cloth.name='图书馆侧面篮网';cloth.position.set(x,3.05-.208,12.253);cloth.userData.noCollision=true;wing.add(cloth);
     wbox('贴墙篮架底部海绵',x,1.009,9.424,.34,1.855,.362,blue);
     wbox('侧道篮球架短红护脚',x,.184,9.424,.384,.19,.391,brick);
   }

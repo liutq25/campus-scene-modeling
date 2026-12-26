@@ -596,12 +596,15 @@ const PRIMARY_COURT=(()=>{
   const apron=xmin-9,gradeEnd=xmin-21.24;
   const frame=[east(roadS),point(edge,roadS),point(edge,south),point(gradeEnd,south),
     point(gradeEnd,north),point(edge,north),point(edge,roadN),east(roadN)];
+  // 18 号片的两处凹门厅在原球场北墙以外，门内仍在顶板下。
+  const niches=[[3.174,7.618,1.635],[10.611,16.704,2.378]];
   const inside=(x,z)=>{
     if(x>boundary||x<cx+gradeEnd-3||z<cz-26||z>cz+26)return false;
     const u=(x-cx)*c-(z-cz)*s,v=(x-cx)*s+(z-cz)*c;
+    if(v<=north&&u<edge)return niches.some(([l,r,d])=>u>l&&u<r&&v>north-d);
     return u>gradeEnd&&v>north&&v<south||u>=edge&&v>roadN&&v<roadS;
   };
-  return {cx,cz,angle,xmin,apron,gradeEnd,edge,north,south,roadN,roadS,upper,lower,street,frame,point,outer,inside,mouths,entryTop,cutouts};
+  return {cx,cz,angle,xmin,apron,gradeEnd,edge,north,south,roadN,roadS,upper,lower,street,frame,point,outer,inside,niches,mouths,entryTop,cutouts};
 })();
 
 // ---------- src/scene/primary-approach-plan.js ----------
@@ -13503,7 +13506,7 @@ addLampPost(70, -40, 6);
       }
       thin('小场篮圈钢托',s*12.72,3.134,z,.183,.071,.162,coping);
       const rim=new THREE.Mesh(hoop,coping);rim.name='小场红色篮圈';rim.position.set(s*12.44,3.14,z);rim.rotation.x=Math.PI/2;g.add(rim);
-      const net=new THREE.Mesh(courtNet.geo,cloth);net.name='小场篮网';net.position.copy(rim.position);net.userData.noCollision=true;g.add(net);
+      const net=new THREE.Mesh(courtNet.geo,cloth);net.name='小场篮网';net.position.copy(rim.position);net.position.y-=.208;net.userData.noCollision=true;g.add(net);
     }
     batchStaticBoxes(g);
   }
@@ -15400,7 +15403,7 @@ const primaryApproach=(()=>{
   const ringMat=courtNet.mat.clone();ringMat.color.setHex(0xe1decd);
   for(const x of [-9.41,-23.14]){
     const cloth=new THREE.Mesh(courtNet.geo,ringMat);
-    cloth.name='图书馆侧面篮网';cloth.position.set(x,3.05,12.253);cloth.userData.noCollision=true;wing.add(cloth);
+    cloth.name='图书馆侧面篮网';cloth.position.set(x,3.05-.208,12.253);cloth.userData.noCollision=true;wing.add(cloth);
     wbox('贴墙篮架底部海绵',x,1.009,9.424,.34,1.855,.362,blue);
     wbox('侧道篮球架短红护脚',x,.184,9.424,.384,.19,.391,brick);
   }
@@ -15654,8 +15657,19 @@ const primaryCourt=(()=>{
       tip.name='西口两边地形收边';g.add(tip);
     }
   }
+  const {niches}=C;
   for(const v of [north+.11,south-.11]){
-    wall('夹层两侧挡墙',xmin,edge,lower-.33,.06,v-.11,v+.11,porcelain);
+    if(v>0)wall('夹层两侧挡墙',xmin,edge,lower-.33,.06,v-.11,v+.11,porcelain);
+    else{
+      const head=lower+2.575;
+      wall('下场北侧高窗墙',xmin,edge,head,.06,v-.11,v+.11,porcelain);
+      let x=xmin;
+      for(const [l,r]of niches){
+        wall('下场北侧门间墙',x,l,lower-.33,head,v-.11,v+.11,porcelain);
+        x=r;
+      }
+      wall('下场北侧门间墙',x,edge,lower-.33,head,v-.11,v+.11,porcelain);
+    }
     const h=v<0?roadN+.11:roadS-.11;
     wall('小场侧路外端挡墙',edge,outer(h)-.002,street-.30,.08,h-.11,h+.11,gray);
     wall('夹层廊端基础收边',edge-.02,edge+.192,street-.27,.05,v,h,gray);
@@ -15743,26 +15757,112 @@ const primaryCourt=(()=>{
         for(const [l,r]of [[lo+.41,mi-.24],[mi+.16,hi-.46]]){
           win(l,r,-2.5,-.352,6);
           if(i!==3&&i!==4)win(l,r,-5.013,-3.743,4);
-          else lat('下场楼侧暗窗格',l,r,-5.966,-3.712,glass,.05,.058);
+          else if(i===3&&l<2){
+            win(l,2.73,-4.55,-3.787,4);
+          }
         }
         lat('下场浅色腰带',lo+.09,hi-.08,-3.47,-3.32,white,.133,.19);
       }
-      lat('夹层后墙竖向间柱',mi-.152,mi+.152,lower,.087,white,.086,.18);
+      lat('夹层后墙竖向间柱',mi-.152,mi+.152,!faced&&(i===3||i===4)?lower+2.575:lower,.087,white,.086,.18);
     }
     for(const end of [xmin,edge])lat('下场角部立边',end,end+.19,lower,.17,tile,.234,.368);
   }
-  // 两排画面里都有短柄深色圆灯，间隔以梁格推估。不逐灯添加实时光源。
-  const shade=new THREE.CylinderGeometry(.072,.127,.103,12);
-  const bulb=new THREE.CylinderGeometry(.09,.096,.021,12);
-  const lamp=paint(0x484645,'metal'),milk=paint(0xe0d5b8,'paint');
-  for(let i=0;i<12;i++)for(let j=0;j<10;j++){
-    const u=-24.75+4.5*i,v=-13.95+3.1*j;
-    post('下场圆灯短吊杆',u,v,.029,.029,upper-.656,columnTop,lamp);
-    for(const [shape,label,h,mat]of [[shade,'夹层深色圆灯罩',.69,lamp],[bulb,'夹层圆灯底面',.75,milk]]){
-      const f=new THREE.Mesh(shape,mat);
-      f.name=label;f.position.set(u,upper-h,v);g.add(f);
+// 18 号片 9.40、10.35 秒能同时看到两处向内退的门厅、两只废纸篓和一段浅色高窗。
+  // 门后的空间看不到，以玻璃门和小窗为界。门前地面与下场接平。
+  const milkGlass=paint(0xbdb6a8,'paint');
+  for(const [i,[l,r,d]]of niches.entries()){
+    const m=(l+r)*.5,back=north-d,top=lower+2.575;
+    wall('夹层下场门廊地坪',l-.057,r+.057,lower-.253,lower,back-.094,north+.031,concrete);
+    wall('夹层下场门洞顶板',l-.11,r+.11,top,top+.177,back-.182,north+.208,white);
+    wall('夹层门廊背墙',l-.07,r+.07,lower-.053,top,back-.173,back,reveal);
+    for(const x of [l,r]){
+      wall('夹层门洞进深侧墙',x-.097,x+.097,lower-.087,top,back,north+.226,porcelain);
+      post('下场门洞浅框',x,north+.331,.215,.235,lower,top+.119,white);
+    }
+    wall('夹层门廊后窗深玻璃',l+.083,r-.083,lower+.113,top-.177,back,back+.077,reveal);
+    for(let k=0;k<=(i?6:4);k++){
+      const x=l+.159+(r-l-.318)*k/(i?6:4);
+      post('夹层廊末端玻璃竖框',x,back+.101,.064,.072,lower,top-.083,steel);
+    }
+    for(const y of [.226,1.956,2.291])B('夹层后窗横框',m,lower+y,back+.096,r-l,.063,.083,iron);
+    B('门厅上缘书报栏',m,top-.092,north+.18,r-l,.265,.251,rim);
+    for(const x of [m-.88,m+.88])B('廊下灯管',x,top-.057,north-d*.51,.079,.048,.773,milkGlass).userData.noCollision=true;
+    mark('sideRecess'+i,0,[[m,lower,-7.473],[m,lower,-14.41],[m,lower,back+.883]]);
+    test('廊内玻璃 '+i,[m,lower,back+1.363],[m,lower,back-.63]);
+  }
+  const paperBlue=paint(0x245685,'paint'),dust=paint(0x37414b,'metal');
+  for(let i=0;i<2;i++){
+    const x=1.824+i*.678,bin=i?paperBlue:dust;
+    B('下场靠墙双桶',x,lower+.437,north+.885,.558,.874,.574,bin);
+    B('双桶翻盖',x,lower+.914,north+.869,.606,.129,.647,bin);
+    B('双桶把手',x,lower+.844,north+1.208,.316,.051,.052,iron);
+  }
+  for(let k=0;k<3;k++){
+    const x=.899+.556*k;
+    B('下场墙前小箱',x,lower+1.405,north+.341,.414,.45,.168,rim);
+    B('下场墙前暗口',x,lower+1.421,north+.434,.236,.138,.029,reveal);
+  }
+  for(const x of [19.47,21.136,22.804,24.464]){
+    B('场边长台浅石面',x,lower+1.179,north+.651,1.683,.146,.846,porcelain);
+    B('场边长台竖板',x-.711,lower+.561,north+.662,.169,1.122,.678,gray);
+    B('场边长台下沿',x,lower+1.074,north+.977,1.663,.209,.171,white);
+  }
+  // 14、15 号片 12.46 秒。端头小门有防雨薄檐，窗下两台外机；百叶下接红色瓷带。
+  B('下场角部薄雨顶',21.924,lower+3.158,14.906,6.591,.118,.942,iron).rotation.x=-.118;
+  for(let i=0;i<14;i++)B('下场角部门楣压条',18.86+i*.459,lower+3.231,14.859,.038,.056,.924,steel).rotation.x=-.118;
+  for(const x of [6.011,15.404]){
+    B('下场窗下空调壳',x,lower+2.349,15.244,1.017,.963,.552,porcelain);
+    const fan=new THREE.Mesh(new THREE.CylinderGeometry(.364,.364,.078,20),steel);
+    fan.name='下场外机风扇';fan.rotation.x=Math.PI/2;fan.position.set(x+.071,lower+2.365,14.94);g.add(fan);
+    for(let i=0;i<12;i++)B('下场空调细网',x-.371+.069*i,lower+2.389,14.881,.022,.794,.027,white);
+    for(const d of [-.294,.294])B('下场空调托架',x+d,lower+1.815,15.34,.088,.133,.852,iron);
+  }
+  // 面对小场的两个宽阶之间能看到低位门框、窗下的窄砖贴边和壁角小管。
+  for(const x of [-5.228,.723,7.876,12.682,17.519,22.743]){
+    B('下场临窗防护横档',x,lower+4.966,north+.373,3.141,.056,.065,iron);
+    for(let i=0;i<9;i++)B('下场临窗防护栅',x-1.433+i*.356,lower+4.215,north+.349,.026,1.681,.059,steel);
+  }
+  for(let i=0;i<13;i++){
+    const x=-25.06+4.08*i;
+    for(let k=0;k<6;k++)B('下场临长楼砖面线',x,-3.955+.124*k,south-.324,3.996,.013,.023,red).userData.noCollision=true;
+  }
+  // 上场对面白楼采用楼体自己的矩阵，窗框始终贴在对应的整面墙上。
+  const wing=scene.getObjectByName('西侧内院回形楼');
+  const facade=new THREE.Group();facade.name='上场白楼临外场排窗';wing.add(facade);
+  for(let i=0;i<10;i++){
+    const u=-10.081+i*5.193;
+    for(let j=0;j<5;j++){
+      const y=1.723+j*3.399;
+      const strip=(name,x,h,w,t,d,m)=>{
+        const slab=campusBox(facade,name,x,h,16.502+d,w,t,.076,m);
+        slab.userData.noCollision=true;
+      };
+      strip('上场条窗后白墙',u,y,5.195,3.403,0,tile);
+      strip('上场灰绿窗组',u,y,4.083,1.854,.087,pane);
+      strip('上场白色窗裙',u,y-.989,4.312,.139,.191,porcelain);
+      for(let k=0;k<8;k++)strip('上场侧立面窗格',u-2.041+.583*k,y,.035,1.872,.158,rim);
+      strip('上场侧立面横档',u,y+.238,4.128,.044,.181,steel);
     }
   }
+  batchStaticBoxes(facade);
+  // 120 盏灯共享灯座、灯罩与内胆。灯口向下，敞口不再用整张亮圆片封死。
+  const lamp=paint(0x33312f,'metal'),milk=paint(0x87817b,'metal'),ring=paint(0x716b65,'metal');
+  const lampBatch=(shape,label,h,mat)=>{
+    const inst=new THREE.InstancedMesh(shape,mat,120),tr=new THREE.Matrix4();
+    inst.name=label;inst.userData.noCollision=true;
+    inst.userData.parts=Array.from({length:120},()=>({name:label,noCollision:true}));
+    for(let i=0;i<12;i++)for(let j=0;j<10;j++)
+      inst.setMatrixAt(i*10+j,tr.makeTranslation(-24.75+4.5*i,upper-h,-13.95+3.1*j));
+    inst.instanceMatrix.needsUpdate=true;g.add(inst);
+  };
+  lampBatch(new THREE.CylinderGeometry(.018,.016,.187,8),'下场圆灯短吊杆',.559,lamp);
+  lampBatch(new THREE.CylinderGeometry(.067,.091,.089,16),'下场圆灯灯头',.677,lamp);
+  lampBatch(new THREE.CylinderGeometry(.087,.167,.139,24,1,true),'夹层深色圆灯罩',.779,lamp);
+  const liner=new THREE.CylinderGeometry(.080,.159,.133,24,1,true);
+  milk.side=THREE.BackSide;
+  lampBatch(liner,'夹层圆灯底面',.779,milk);
+  lampBatch(new THREE.CylinderGeometry(.169,.169,.017,24,1,true),'下场圆灯薄圈',.841,ring);
+  lampBatch(new THREE.SphereGeometry(.052,10,7),'夹层圆灯内胆',.755,milkGlass);
   // 绿面由独立网格承接，铺装顶标高即脚下标高，后续场线和篮架读取同一尺寸。
   const deck=(name,y,mat)=>{
     const a=new THREE.PlaneGeometry(edge-xmin,south-north);
@@ -15869,8 +15969,22 @@ const primaryCourt=(()=>{
     }
     c.restore();
     // 14 号低角度可辨地面窄板缝和不均匀磨痕，局部明暗随门洞分布。
+    // 使用独立种子留下细小擦痕和局部接缝，实际碰撞与两边球场线均不变。
+    let seed=913122;
+    const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
     for(let u=-27.95;u<26;u+=1.18){
-      c.fillStyle='rgba(18,22,20,.077)';c.fillRect(u,-16,.038,32);
+      c.fillStyle='rgba(18,22,20,.076)';c.fillRect(u,-16,.036,32);
+      c.fillStyle='rgba(215,199,187,.037)';c.fillRect(u+.048,-16,.041,32);
+      for(let j=0;j<4;j++){
+        const y=-16+7.8*j+rnd()*4.3;
+        c.fillStyle='rgba(15,34,19,.12)';c.fillRect(u,y,1.18,.021);
+      }
+    }
+    for(let i=0;i<1856;i++){
+      const x=xmin+rnd()*(edge-xmin),z=-16+32*rnd();
+      c.fillStyle=(i%3?'rgba(23,31,28,.13)':'rgba(228,213,198,.12)');
+      c.save();c.translate(x,z);c.rotate(-.54+rnd()*1.32);
+      c.fillRect(0,0,.043+rnd()*.369,.012+rnd()*.034);c.restore();
     }
     for(const x of axes){
       const v=c.createRadialGradient(x,0,.31,x,0,1.17);
@@ -16081,12 +16195,12 @@ function primaryCourtLight(type){
     reflectedLight.directSpecular*=1.-.96*blocked;
     reflectedLight.indirectDiffuse*=1.-.55*blocked;
     reflectedLight.indirectSpecular*=1.-.61*blocked;
-    float shadeRoof=1.-.69*ceiling*covered;
+    float shadeRoof=1.-.397*ceiling*covered;
     reflectedLight.indirectDiffuse*=shadeRoof;
     reflectedLight.directDiffuse*=shadeRoof;
     reflectedLight.indirectSpecular*=shadeRoof;
     reflectedLight.indirectDiffuse+=material.diffuseColor*vec3(1.,.982,1.015)*covered*
-      (.049+.39*edgeLight)*(1.-ceiling*.92);
+      (.051+.426*edgeLight)*(1.-ceiling*.657);
   `;
   if(type==='primaryJamb')return shader+`
     vec2 wallFacing=localAxis*normalize(vCampusWNormal).xz;
@@ -16115,17 +16229,23 @@ function primaryCourtLight(type){
     float east=smoothstep(-.9,.9,tz-tx)*step(.0,axis.x);
     float openSky=east*mix(.08,.38,smoothstep(.16,.34+scaleBlur,strip));
     float ends=smoothstep(-.9,.9,tx-tz)*mix(.031,.19,smoothstep(.13,.73+scaleBlur,band));
-    float rough=fract(sin(dot(floor(courtXY*28.),vec2(26.7,59.47)))*3812.17);
+    // 落在梁格下的反射由入射方向、柱间距和开口高度共同决定。
+    vec2 basePt=floor(courtXY*vec2(12.,26.));
+    float rough=fract(sin(dot(basePt,vec2(26.7,59.47)))*3812.17);
+    float scuff=sin(courtXY.x*13.21+sin(courtXY.y*.73)+.35*sin(dot(courtXY,vec2(5.33,12.17))));
+    float uneven=.032*scuff+.019*sin(dot(courtXY,vec2(7.12,9.47)));
     float fres=pow(1.-clamp(abs(ray.y),.0,1.),3.);
-    float wear=.842+.185*rough+.057*sin(courtXY.x*27.+sin(courtXY.y*6.));
+    float wear=.884+.147*rough+uneven;
     float backLight=smoothstep(-.3,.5,axis.y);
     // 北向窗外是白色近墙，南向和东向开口可见天空，反射亮度因立面而异。
-    float gloss=.21+.63*backLight;
-    reflectedLight.indirectSpecular+=vec3(.96,.95,1.)*wear*gloss*(openSky+ends)*fres*ledge;
+    float gloss=.256+.673*backLight;
+    reflectedLight.indirectSpecular+=vec3(1.04,.963,1.05)*wear*gloss*(openSky+ends)*fres*ledge;
     reflectedLight.indirectDiffuse*=.69;
     reflectedLight.directDiffuse*=.38;
     reflectedLight.indirectDiffuse+=material.diffuseColor*(.11+.14*edgeLight);
-    reflectedLight.indirectSpecular*=.87+.09*wear;
+    float openness=.59+.41*smoothstep(3.4,24.,courtXY.x);
+    reflectedLight.indirectSpecular*=(.85+.146*wear)*openness;
+    reflectedLight.indirectDiffuse*=openness;
     reflectedLight.indirectDiffuse*=wear;
   }`;
 }

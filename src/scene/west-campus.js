@@ -157,7 +157,7 @@
       }
       thin('小场篮圈钢托',s*12.72,3.134,z,.183,.071,.162,coping);
       const rim=new THREE.Mesh(hoop,coping);rim.name='小场红色篮圈';rim.position.set(s*12.44,3.14,z);rim.rotation.x=Math.PI/2;g.add(rim);
-      const net=new THREE.Mesh(courtNet.geo,cloth);net.name='小场篮网';net.position.copy(rim.position);net.userData.noCollision=true;g.add(net);
+      const net=new THREE.Mesh(courtNet.geo,cloth);net.name='小场篮网';net.position.copy(rim.position);net.position.y-=.208;net.userData.noCollision=true;g.add(net);
     }
     batchStaticBoxes(g);
   }

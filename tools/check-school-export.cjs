@@ -194,6 +194,17 @@ near(plan(curb.center,mid),85.46-28.36);
 sample('侧道蓝色篮球架立管',2);
 sample('体育馆门楣匾额正面',1);
 near(sample('西侧小运动场面层',1)[0].hi[1],-4.92);
+for(const [ring,net,n] of [['小场红色篮圈','小场篮网',6],['侧道篮圈','图书馆侧面篮网',2]]){
+ const rims=sample(ring,n),nets=sample(net,n);
+ for(const r of rims){
+   const matched=nets.filter(o=>Math.hypot(o.center[0]-r.center[0],o.center[2]-r.center[2])<.01);
+   assert.equal(matched.length,1,net);
+   const b=matched[0];
+   assert(Math.abs(b.hi[1]-r.center[1]+.0055)<.002&&b.lo[1]<r.center[1]-.4,net);
+ }
+}
+for(const k of ['夹层下场门廊地坪','夹层门廊背墙','下场靠墙双桶','下场窗下空调壳'])sample(k,2);
+sample('下场角部薄雨顶',1);
 for(const k of ['小场红色篮圈','小场篮架蓝弯头','小场篮板','小场篮网','小场篮架地脚'])sample(k,6);
 for(const hoop of sample('小场红色篮圈',6))near(hoop.center[1],-4.92+3.05);
 sample('白楼竖窗深槽',12,6.5);sample('临场白色弧栏',5,6.5);sample('小场白楼下彩绘',1);
