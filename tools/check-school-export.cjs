@@ -111,6 +111,9 @@ sample('主梯首级枣红垫',1);sample('展板落地窄脚',6);sample('首层�
 near(tripZ(sample('西主楼梯一楼门上过梁墙',1,-2.8)[0].center),11.782);
 sample('五楼饮水柜柜身',2);sample('五楼梯侧红色灭火器箱',1);
 sample('中轴梯层号 5F',1);sample('饮水柜水嘴',20);sample('主梯磨石斜压顶',13);
+// 主梯首跑贴门，其上五层的两跑改为十条实体墙裙。检查两侧材料，避免漏一侧或重复旧栏板。
+sample('中轴梯贴墙裙板',10);
+for(const side of ['梯段连续斜栏板','梯段斜栏板内侧踢脚','白压顶下缘滴水线'])sample(side,29);
 sample('中轴梯层号 4F',1);sample('四楼饮水柜柜身',2);
 sample('中轴梯左墙枝叶画心',12);sample('中轴梯转角扇面',10);sample('半层梯转角红绿提示',5);
 sample('主梯半层瓷面矮栏',6);sample('主梯半层磨石压顶',6);
@@ -239,7 +242,19 @@ sample('小路侧横向成绩栏',3);sample('成绩栏浅色分格纸',3);sample
 sample('棚上保温管下弯头',2);sample('棚上保温管上弯头',2);
 sample('棚上白色长管',2);sample('平廊檐上白管',2);sample('高管下贴面横梁',1);
 sample('楼梯旁雨篷撑柱',5);sample('外梯旁小蓝棚',1);
-sample('小学内院细方砖屋面',5);sample('小学中井圆头廊板',4);sample('中井浅色梯级',80,6.5);sample('中井斜扶手',16);sample('中井通长外廊',4);
+// 两片长边、三片横廊和圆头梯前后两块窄顶。按实高和宽度逐组验，天井中部不能补成整片屋面。
+const innerRoofs=sample('小学内院细方砖屋面',7,6.5);
+for(const [y,count]of [[12.589,2],[12.42,3],[12.419,2]]){
+ const surfaces=innerRoofs.filter(o=>Math.abs(o.hi[1]-y)<.0002);
+ assert.equal(surfaces.length,count);
+ for(const o of surfaces){
+   near(o.lo[1],y);
+   if(y===12.589)near(o.size[2],8.85);
+   if(y===12.42)near(o.size[2],15.34);
+   if(y===12.419)near(o.size[0],4.084);
+ }
+}
+sample('小学中井圆头廊板',4);sample('中井浅色梯级',80,6.5);sample('中井斜扶手',16);sample('中井通长外廊',4);
 sample('小学中井圆弧栏板',4);sample('小学中井外弧红砖',4);
 sample('天井圆头细立柱',6);sample('中井圆廊屋面压边',1);
 sample('内院屋面小间',2);sample('东井空廊细柱',6);sample('东井廊口短挑檐',2);
