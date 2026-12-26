@@ -89,6 +89,29 @@ for(const s of [-1,1]){
   }
   for(const v of [48.81,61.33,76.187])block('主路花箱 '+s+' '+v,at(s*1.84,v),at(s*5.083,v));
 }
+// 由体育馆经内侧开口进入，向左右各走半环，还原路返回。碰撞基准来自实际铺装。
+const ringVia=side=>{
+ const pts=[at(0,13.57),at(0,17.49),at(0,20.385,.311)];
+ for(let i=1;i<=32;i++){
+  const t=Math.PI*(32-i)/32;
+  if(Math.min(Math.abs(t-2.125),Math.abs(t-2.2325))<.065)continue;
+  const h=t>=2.2325?.311:t>=2.125?.163:.015;
+  pts.push(at(side*7.975*Math.sin(t),28.36+7.975*Math.cos(t),h));
+ }
+ return pts;
+};
+for(const s of [-1,1]){
+ for(const hz of [30,60,144])for(const speed of [2.25,4,7])walk('环道 '+s,ringVia(s),4,speed,hz);
+ for(let i=0;i<20;i++){
+  const t=i*Math.PI/20,h=t>=2.2325?.311:t>=2.125?.163:.015;
+  const point=r=>at(s*r*Math.sin(t),28.36+r*Math.cos(t),h);
+  block('池内护栏 '+s+' '+i,point(7.975),point(6.41));
+ }
+}
+checkPoints('池边走道',[-1,1].flatMap(s=>Array.from({length:300},(_,i)=>{
+ const t=i*Math.PI/300,h=t>=2.2325?.311:t>=2.125?.163:.015;
+ return at(s*7.975*Math.sin(t),28.36+7.975*Math.cos(t),h);
+})));
 checkPoints('校门至环池中心带',Array.from({length:9*90},(_,i)=>at((i%9-4)*.788,40.42+Math.floor(i/9)*.583)));
 checkPoints('两侧绕池',Array.from({length:94},(_,i)=>{
   const t=2*Math.PI*i/94;return at(13.37*Math.sin(t),A.pool+13.37*Math.cos(t));

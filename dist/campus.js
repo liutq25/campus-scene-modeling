@@ -14740,7 +14740,7 @@ const primaryApproach=(()=>{
     }
     return r;
   }
-  function paving(n,outline,m,d=0,fn=grade,lines=bands){
+  function paving(n,outline,m,d=0,fn=grade,lines=bands,hole=[]){
     const contour=outline.map(([u,v])=>new THREE.Vector2(u,v));
     const pos=[],uv=[];
     const tri=(a,b,c)=>{
@@ -14750,8 +14750,10 @@ const primaryApproach=(()=>{
         pos.push(u,fn(v)+d,v);uv.push(u/5.6,v/5.6);
       }
     };
-    for(const ids of THREE.ShapeUtils.triangulateShape(contour,[])){
-      let cell=ids.map(i=>outline[i]);
+    const loops=hole.length?[hole.map(([u,v])=>new THREE.Vector2(u,v))]:[];
+    const all=outline.concat(hole);
+    for(const ids of THREE.ShapeUtils.triangulateShape(contour,loops)){
+      let cell=ids.map(i=>all[i]);
       for(const k of [...lines,300]){
         const left=cut(cell,k,false);
         for(let j=1;j+1<left.length;j++)tri(left[0],left[j],left[j+1]);
@@ -14765,7 +14767,8 @@ const primaryApproach=(()=>{
     geo.computeVertexNormals();return face(n,geo,m);
   }
   const border=A.edge.map(p=>local(...p));
-  const yard=paving('校门至体育馆和红跑道连续铺地',border,base);
+  const lakeHole=Array.from({length:144},(_,i)=>[7.164*Math.sin(i*Math.PI/72),A.pool+7.164*Math.cos(i*Math.PI/72)]);
+  const yard=paving('校门至体育馆和红跑道连续铺地',border,base,0,grade,bands,lakeHole);
   // 收土仅到高地形切口。和跑道一侧同标高处不封边，不再出现沿小场的高挡墙。
   for(let i=1;i<A.seam.length;i++){
     const a=border[i-1],b=border[i],dv=b[1]-a[1],du=b[0]-a[0],length=Math.hypot(du,dv);
@@ -14858,7 +14861,7 @@ const primaryApproach=(()=>{
   const PI=Math.PI;
   const orbit=(r,t)=>[Math.sin(t)*r,A.pool+Math.cos(t)*r];
   const arc=(r,a,b,k=28)=>Array.from({length:k+1},(_,j)=>orbit(r,a+(b-a)*j/k));
-  const fieldSurface=pavement('馆前深灰砖及接缝',[136,134,131],5,9,.0);
+  const fieldSurface=pavement('馆前深灰砖及接缝',[147,145,142],5,9,.5);
   const spine=pavement('校门通长石板',[115,115,117],5,8,.5,3);
   const trackside=pavement('馆侧与红跑道衔接灰板',[144,141,137],6,8,0,3);
   const drives=pavement('校门外缘停车带',[102,101,99],2,2,0,3);
@@ -14890,118 +14893,209 @@ const primaryApproach=(()=>{
     const t=i*2.90,l=Math.max(-4.35,-4.35+t),r=Math.min(4.35,4.35+t);
     glaze('校门黄色斜网格',s*l,90.38+(l-t)*.963,s*r,90.38+(r-t)*.963,.063,yellow);
   }
-  // 8 号 26.64–31.40 的俯拍能辨出弧形水池、扇形矮绿篱、两片赭石与中间拱口。
-  // 16 号 15.17 补充池边白石花箱、短栏杆和通行空间。临时合影牌没有做成永久墙。
-  const pool=A.pool,iron=paint(0x484842),sand=paint(0xd4c8b7);
-  tr('圆池白石基座',A.radius,A.radius,.19,0,y0+.059,pool,edge,96);
-  tr('池沿环形步面',A.radius-.046,A.radius-.046,.084,0,y0+.180,pool,sand,96);
-  tr('圆池内壁',8.12,8.19,.275,0,y0+.320,pool,slate,96);
-  const pond=tr('浅绿圆池水面',8.013,8.013,.032,0,y0+.457,pool,
+// 8 号片 26.64–31.40 秒与侧面俯拍的池边台阶。半径取项目标尺，内圈约占外径的 74%。
+  // 门前一侧有双扶手，左右是短弧花槽。侧面长槽内侧可见石凳。石板和级差按相对比例估计。
+  const pool=A.pool,iron=paint(0x575953),sand=paint(0xcac5b9);
+  const copper=paint(0x464738),pipeTone=paint(0x696653);
+  const innerR=7.18,bedR=8.88,mainH=.311,lowH=.015;
+  const angleIn=PI-.124,shoulder=2.34,lowArc=2.125,corner=.287;
+  const shelfBand=(name,ri,ro,start,end,l,h,mat,n=24)=>{
+    const loop=arc(ro,start,end,n).concat(arc(ri,end,start,n));
+    return raised(name,loop,l,h,mat);
+  };
+  const tack=(name,r,t,lo,hi,w,m)=>{
+    const [x,z]=orbit(r,t);
+    return box(name,x,y0+(lo+hi)*.5,z,w,hi-lo,w,m);
+  };
+  tr('圆池白石基座',A.radius,A.radius,.155,0,y0-.152,pool,edge,144);
+  // 顶面在水池处有实洞。水面、收边和人行区不会在同一高度发生深度冲突。
+  tr('圆池内壁',innerR,innerR,.062,0,y0-.047,pool,slate,144);
+  const pond=tr('浅绿圆池水面',innerR-.037,innerR-.037,.018,0,y0-.006,pool,
     new THREE.MeshPhongMaterial({map:makeTex(512,512,(c,w,h)=>{
-      // 水色深浅与喷管旁的附着痕迹。局部种子只影响水面。
       let state=10165;
       const next=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
       const hue=c.createRadialGradient(w*.51,h*.27,0,w*.51,h*.51,w*.53);
-      hue.addColorStop(0,'#697357');hue.addColorStop(.41,'#5a664b');hue.addColorStop(1,'#343e33');
+      hue.addColorStop(0,'#546141');hue.addColorStop(.46,'#485333');hue.addColorStop(1,'#29361e');
       c.fillStyle=hue;c.fillRect(0,0,w,h);
-      for(let i=0;i<4100;i++){
+      for(let i=0;i<6400;i++){
+        const radius=.41+next()**5*2.44;
         const x=next()*w,y=next()*h;
-        c.fillStyle=i%7?'rgba(25,39,26,.16)':'rgba(213,230,199,.22)';
-        c.fillRect(x,y,.31+next()*4,.385+next()*1.52);
+        c.fillStyle=i%8?'rgba(23,33,18,.186)':'rgba(189,203,145,.14)';
+        c.fillRect(x,y,radius,.74*radius);
+        if(i%9===2){
+          c.fillStyle=i%4?'rgba(42,53,23,.084)':'rgba(147,147,88,.056)';
+          for(let j=0;j<24;j++)c.fillRect(x+next()*16,y+next()*9,radius*4,radius*2.4);
+        }
       }
-    }),shininess:47,specular:0x8b8f81}),96);
+    }),shininess:53,specular:0x8b8f81}),144);
   pond.material.name='体育馆环池水面';
-  const jet=(n,r,y,m)=>{
-    const f=face(n,new THREE.TorusGeometry(r,.023,5,52),m);
-    f.rotation.x=PI/2;f.position.set(0,y0+y,pool+2.981);spare(f);
+  const lowWalk=shelfBand('池沿环形步面',innerR-.05,A.radius,-lowArc,lowArc,-.10,lowH,sand,112);
+  lowWalk.userData.flightTread=true;
+  const behind=shelfBand('池后高段步道',innerR-.05,9.266,shoulder,2*PI-shoulder,-.109,mainH,sand,56);
+  behind.userData.flightTread=true;
+  shelfBand('馆侧池口第一步',9.263,A.radius,angleIn,2*PI-angleIn,-.123,.155,edge,12).userData.flightTread=true;
+  for(const side of [-1,1]){
+    // 平的两级在弧线上按径向分缝，走线顺弧转入低段。
+    for(let j=0;j<2;j++){
+      const a=side*(lowArc+j*.1075),b=side*(lowArc+(j+1)*.1075);
+      shelfBand('环道侧边短阶',innerR-.04,A.radius,a,b,-.104,j?mainH:.163,ivory,6).userData.flightTread=true;
+      const l=orbit(innerR+.02,a),r=orbit(A.radius-.10,a);
+      spare(beam('环道踏步收边',[l[0],y0+(j?.30:.152),l[1]],[r[0],y0+(j?.30:.152),r[1]],.022,slate));
+    }
+    const pieces=[[corner,lowArc,lowH,6],[shoulder,angleIn,mainH,2]];
+    for(const [a,b,h,N] of pieces){
+      const lo=side*a,hi=side*b,K=N*7;
+      const segment=(name,r,R,l,t,m)=>shelfBand(name,r,R,lo,hi,l,t,m,K);
+      segment('水池外弧白石花槽',bedR,A.radius,-.105,h+.674,ivory);
+      segment('水池弧形压顶',bedR-.037,A.radius+.019,h+.67,h+.737,cap);
+      segment('水池花槽种植土',bedR+.078,A.radius-.078,h+.736,h+.771,loam);
+      for(let j=0;j<K;j++){
+        const u=lo+(hi-lo)*(j+.5)/K,[x,z]=orbit(9.291,u);
+        const w=.344+rnd()*.055;
+        bud('外圈修剪灌木',x,y0+h+.891+.025*Math.cos(j),z,w,.295,w,honey[j%5]);
+      }
+      for(let i=0;i<N;i++){
+        const t=lo+(hi-lo)*(i+.45)/N,[x,z]=orbit(9.22,t);
+        const top=1.666+h+.138*Math.cos(i+side);
+        spare(tack('水池修剪小树干',9.22,t,h+.744,top-.232,.099,iron));
+        for(let k=0;k<4;k++)bud('水池丛生矮球',x+.178*Math.sin(1.56*k),y0+top-.125*k,
+          z+.144*Math.cos(1.56*k),.294-.023*k,.216,.307,shortHedge[(i+k)%5]);
+      }
+      if(N===6){
+        segment('内圈长弧石凳',8.425,8.922,.412,.504,edge);
+        for(let j=0;j<=11;j++){
+          const t=lo+(hi-lo)*(.015+j*.0883);
+          const [x,z]=orbit(8.678,t);
+          box('弧凳石脚',x,y0+.207,z,.117,.417,.395,ivory).rotation.y=t;
+        }
+      }
+    }
+    {
+      const t=side*angleIn;
+      for(const r of [8.81,9.245,9.712])tack('馆侧池口扶手柱',r,t,r>9.3?.071:mainH,1.246-(r-8.81)*.13,.051,steel);
+      for(let i=1;i<=5;i++)tack('馆侧扶栏细档',8.81+i*.147,t,.686-i*.019,1.25-i*.019,.026,steel);
+      for(const y of [.714,1.231]){
+        const [x,z]=orbit(8.776,t),[u,v]=orbit(9.729,t);
+        beam('馆侧池口扶手',[x,y0+y,z],[u,y0+y-.117,v],.052,steel);
+      }
+    }
+    for(let i=0;i<=13;i++){
+      const t=side*(lowArc+(shoulder-lowArc)*i/13);
+      const h=.17+.146*Math.min(1,i/8);
+      tack('弧池外短栏竖杆',9.609,t,i<7?.158:mainH,.969+h,i%13?.028:.058,steel);
+    }
+    for(const y of [.58,1.126]){
+      const [x,z]=orbit(9.609,side*lowArc),[u,v]=orbit(9.609,side*shoulder);
+      beam('弧池短栏顶管',[x,y0+y,z],[u,y0+y+.153,v],.044,steel);
+    }
+  }
+  // 合影牌后沿外弧封边。内侧窄栏只包围水和绿化，侧阶与内圈步道相通。
+  const metalArc=(a,b,r,h,n,low)=>{
+    for(let i=0;i<=n;i++)tack('池边细杆',r,a+(b-a)*i/n,low,h,i%8?.027:.049,steel);
+    for(const y of [low+.083,h-.128,h]){
+      band('池边深色横栏',arc(r,a,b,Math.ceil(n/2)),.036,y-.025,y+.021,steel);
+    }
   };
-  for(const r of [1.113,2.936]){
-    jet('环形喷管',r,.498,steel);
-    for(let j=0;j<12;j++){
-      const t=j*PI/6;
-      spare(box('环管短喷嘴',r*Math.sin(t),y0+.542,pool+2.981+r*Math.cos(t),.064,.104,.064,steel));
+  metalArc(-corner,corner,9.614,1.074,32,lowH);
+  metalArc(-2.087,2.087,7.241,.931,168,.01);
+  metalArc(2.087,2*PI-2.087,7.241,1.147,80,.275);
+  for(const side of [-1,1]){
+    const [a,b]=orbit(7.241,side*2.087),[c,d]=orbit(7.241,side*1.912);
+    const y=y0+.931;
+    const near=[6.614*side,y0+1.11,pool-2.41];
+    beam('弧台扶手端折角',[c,y,d],near,.061,steel);
+    beam('弧台扶手台阶收口',[a,y,b],[a,y0+1.169,b],.063,steel);
+  }
+  shelfBand('水池侧缘压石',7.104,7.299,-2.087,2.087,-.02,.112,slate,96);
+  shelfBand('池后护边',7.104,7.299,2.087,2*PI-2.087,-.09,.369,ivory,48);
+  for(let i=0;i<80;i++){
+    const t=i*PI/40;
+    const [x,z]=orbit(7.31,t),[u,v]=orbit(Math.abs(Math.cos(t))>.959?9.226:8.853,t);
+    const h=t>=shoulder&&t<=2*PI-shoulder?mainH:lowH;
+    if(t>lowArc&&t<shoulder||t>2*PI-shoulder&&t<2*PI-lowArc)continue;
+    spare(beam('弧道铺石分缝',[x,y0+h,z],[u,y0+h,v],.009,slate));
+  }
+  const jetV=pool+3.281;
+  for(const [r,n]of [[.934,8],[2.481,24]]){
+    const f=face('环形喷管',new THREE.TorusGeometry(r,.025,7,72),pipeTone);
+    f.rotation.x=PI/2;f.position.set(0,y0+.022,jetV);spare(f);
+    for(let j=0;j<n;j++){
+      const t=j*2*PI/n;
+      spare(tr('环管短喷嘴',.029,.057,.088,Math.sin(t)*r,y0+.057,jetV+r*Math.cos(t),pipeTone,8));
     }
   }
-  const bank=smooth([-7.52,pool-2.61],[-4.99,pool-1.81],[-2.84,pool-.448],[0,pool-.31],18);
+  for(let j=0;j<8;j++){
+    const t=j*PI/4+.11;
+    const o=spare(box('喷泉放射分支',Math.sin(t)*1.482,y0+.006,jetV+Math.cos(t)*1.482,.074,.059,2.98,copper));
+    o.rotation.y=t;
+    const jet=spare(tr('池底短扩管',.111,.124,.507,Math.sin(t)*2.854,y0+.028,jetV+Math.cos(t)*2.854,copper,12));
+    jet.rotation.order='YXZ';jet.rotation.y=t;jet.rotation.x=PI/2-.14;
+    spare(tr('环管小支座',.057,.073,.138,Math.sin(t)*2.481,y0-.052,jetV+Math.cos(t)*2.481,copper,10));
+  }
+  spare(tr('喷泉中心喷嘴',.052,.112,.243,0,y0+.093,jetV,pipeTone,12));
+  spare(box('池底横向配水管',0,y0+.025,pool+.69,11.417,.049,.046,pipeTone));
+  // 石牌后侧六扇植床及两边矮绿篱在金属栏板以内，中央留出检修口。
+  const bank=smooth([-6.614,pool-2.41],[-4.682,pool-2.383],[-2.922,pool-.834],[0,pool-.365],20);
   const shelf=bank.concat(bank.slice(0,-1).reverse().map(([u,v])=>[-u,v]));
-  raised('池后半月花圃',shelf.concat(arc(7.976,1.91,2*PI-1.91,36)),.314,.78,loam);
-  band('月牙花池内沿',shelf,.106,.42,.85,cap);
-  for(let i=0;i<5;i++){
-    const a=1.954+i*.475,b=a+.449;
-    raised('池后放射花床',arc(7.694,a,b,11).concat(arc(2.936,b,a,7)),.773,.933,i%2?verdant:sod);
-    for(let j=0;j<24;j++){
-      const r=2.99+rnd()*4.692;
-      const [u,v]=orbit(r,a+rnd()*.45);
-      bud('池后细叶扇带',u,y0+1.011,v,.63,.264,.483,i%2?[0xa9a940,0xa4ad50,0x868a46][j%3]:[0x705040,0x653e30,0x744537][j%3]);
+  const ends=Math.acos(-2.41/7.041);
+  raised('池后半月花圃',shelf.concat(arc(7.041,ends,2*PI-ends,47)),.001,.356,loam);
+  band('月牙花池内沿',shelf,.097,.156,.406,cap);
+  const brown=paint(0x633f30);
+  for(let i=0;i<6;i++){
+    const a=2.118+i*.3412,b=a+.319;
+    raised('池后放射花床',arc(6.967,a,b,10).concat(arc(2.974,b,a,7)),.351,.635,i%2?brown:loam);
+    for(let r=3.21;r<6.81;r+=.476){
+      const n=Math.ceil(r*.341/.46);
+      for(let j=0;j<n;j++){
+        const [x,z]=orbit(r,a+(b-a)*(j+.5)/n);
+        bud('池后细叶扇带',x,y0+.638+rnd()*.055,z,.359,.296,.341,
+            (i%2?[0x744540,0x683939,0x693935]:[0x715645,0x695442,0x664938])[j%3]);
+      }
     }
   }
-  for(let j=0;j<shelf.length;j++){
-    const [u,v]=shelf[j];
-    bud('池后弧线矮篱',u,y0+.971,v-.346,.335,.272,.44,honey[j%5]);
-  }
-  // 环带在入口正面和左右开口，以细金属栏杆连接。圆周半径按同画面馆宽标定。
-  for(let i=0;i<8;i++){
-    const t=PI*(i+.5)/4,a=t-.316,b=t+.316;
-    const crescent=(r1,r2)=>arc(r2,a,b,12).concat(arc(r1,b,a,12));
-    raised('水池外弧白石花槽',crescent(8.503,9.69),.21,.669,ivory);
-    raised('水池弧形压顶',crescent(8.456,9.726),.662,.735,cap);
-    raised('水池花槽种植土',crescent(8.61,9.57),.733,.769,loam);
-    for(let j=0;j<18;j++){
-      const s=j/17,rad=a+.027+(b-a-.054)*s,[u,v]=orbit(j%2?8.91:9.362,rad);
-      bud('外圈修剪灌木',u,y0+.895+.042*rnd(),v,.421,.35,.428,(Math.abs(t-PI)>1.33?honey:shortHedge)[j%5]);
+  for(const side of [-1,1]){
+    const ray=shelf.slice(0,16).map(([x,z])=>[-side*x,z]);
+    for(const y of [.461,.942,1.088])band('月牙形花圃内圈栏顶',ray,.036,y,y+.043,steel);
+    for(let j=0;j<ray.length;j++){
+      const [x,z]=ray[j];
+      for(const f of (j?[0,.5]:[0])){
+        const [px,pz]=ray[j?j-1:j];
+        spare(box('月牙内栏细格',x+(px-x)*f,y0+.749,z+(pz-z)*f,.032,.721,.032,steel));
+      }
+      bud('池后弧线矮篱',x*.963,y0+.73,z-.487,.523,.345,.513,shortHedge[j%5]);
     }
-    const [x,z]=orbit(9.1,t);
-    bud('水池丛生矮球',x,y0+1.13,z,.472,.496,.47,shortHedge[i%5]);
-    const end=a+PI/4;
-    for(let j=0;j<=7;j++){
-      const [u,v]=orbit(9.486,b+(end-b)*j/7);
-      box('弧池外短栏竖杆',u,y0+.581,v,.033,.746,.033,steel);
+    for(const dz of [2.556,3.758]){
+      const x=side*(dz<3?1.54:1.765);
+      for(let k=0;k<7;k++)bud('池后黄绿矮球',x+.255*Math.cos(k*2.4),y0+1.244+.26*Math.sin(k*2.2),
+        pool-dz+.255*Math.sin(k*2.4),.479,.486,.469,honey[(k+3)%5]);
     }
-    band('弧池短栏顶管',arc(9.486,b,end,3),.051,.953,1.013,steel);
   }
-  for(let i=0;i<144;i++){
-    const [u,v]=orbit(8.182,i*PI/72);
-    box('池边细杆',u,y0+.744,v,.029,1.06,.029,iron);
-  }
-  for(const h of [.676,1.245])band('池边深色横栏',arc(8.182,0,2*PI,144),.04,h,h+.045,iron);
-  const redStone=paint(0x783e3f),shadeStone=paint(0x522f33);
-  for(const s of [-1,1]){
-    box('养德迪智双石基',1.68*s,y0+.622,pool,1.438,.408,1.114,slate);
-    box('养德迪智石腿',1.68*s,y0+1.96,pool,1.179,2.833,.977,redStone);
-    box('养德迪智双牌额',s*1.34,y0+3.444,pool,2.476,1.698,1.103,redStone);
-    box('双石上浅灰压边',s*1.34,y0+4.296,pool,2.476,.067,1.12,edge);
+  const redStone=paint(0x854240),shadeStone=paint(0x5c3535);
+  for(const side of [-1,1]){
+    box('养德迪智双石基',1.518*side,y0+.118,pool,1.122,.405,.818,slate);
+    box('养德迪智石腿',1.518*side,y0+1.632,pool,1.037,2.658,.768,redStone);
+    box('养德迪智双牌额',side*1.14,y0+3.218,pool,1.819,1.644,.808,redStone);
+    box('双石上浅灰压边',side*1.14,y0+4.044,pool,1.838,.055,.825,edge);
     const tex=makeTex(320,190,(c,w,h)=>{
-      c.clearRect(0,0,w,h);c.font='bold 122px KaiTi,serif';c.fillStyle='#edce8e';
-      c.textAlign='center';c.textBaseline='middle';c.fillText(s<0?'养':'迪',w*.26,h*.5);c.fillText(s<0?'德':'智',w*.74,h*.5);
+      c.clearRect(0,0,w,h);c.font='bold 124px KaiTi,serif';c.fillStyle='#edce8e';
+      c.textAlign='center';c.textBaseline='middle';
+      c.fillText(side<0?'养':'迪',w*.267,h*.5);c.fillText(side<0?'德':'智',w*.733,h*.5);
     });
-    const board=face('圆池金字',new THREE.PlaneGeometry(2.414,1.59),new THREE.MeshLambertMaterial({map:tex,alphaTest:.36}));
-    board.position.set(s*1.34,y0+3.47,pool+.556);spare(board);
+    const board=face('圆池金字',new THREE.PlaneGeometry(1.799,1.388),new THREE.MeshLambertMaterial({map:tex,alphaTest:.36}));
+    board.position.set(side*1.14,y0+3.235,pool+.413);spare(board);
+    spare(box('石牌浅色内框',side*.972,y0+1.42,pool+.354,.042,1.943,.045,edge));
+    spare(box('石牌后浅色托座',side*.844,y0+1.373,pool-2.187,.187,2.084,2.838,slate));
+    for(let j=1;j<4;j++)spare(box('石牌正面分板线',side*1.516,y0+.35+j*.67,pool+.386,1.035,.021,.012,shadeStone));
+    for(const y of [2.416,3.99])spare(box('题字下浅色嵌线',side*1.141,y0+y,pool+.409,1.814,.022,.012,sand));
   }
   const arch=new THREE.Shape();
-  arch.absarc(0,0,1.409,0,PI,false);arch.absarc(0,0,1.071,PI,0,true);arch.closePath();
-  const hoop=face('池心石牌拱券',new THREE.ExtrudeGeometry(arch,{depth:.72,bevelEnabled:false,curveSegments:18}),shadeStone);
-  hoop.position.set(0,y0+.59,pool-.353);
-// 8 号片 26.64–31.22 秒，双石后有一条窄的维护通道。喷管在水面前半圆内。
-  // 细杆与护边让出片中的石牌中央拱口。拱口不是步行入口。
-  spare(box('池底横向配水管',0,y0+.501,pool+1.122,13.87,.044,.056,steel));
-  for(const side of [-1,1]){
-    spare(box('石牌浅色内框',side*1.17,y0+1.785,pool+.498,.109,1.65,.062,edge));
-    spare(box('石牌正面分板线',side*1.657,y0+2.614,pool+.561,1.19,.038,.037,shadeStone));
-    spare(box('石牌后浅色托座',side*1.43,y0+1.383,pool-1.173,1.022,1.736,1.498,slate));
-    const sideRail=shelf.slice(side<0?0:22,side<0?15:shelf.length);
-    band('月牙形花圃内圈栏顶',sideRail,.045,1.402,1.451,iron);
-    for(let i=0;i<sideRail.length;i++){
-      const [x,z]=sideRail[i];
-      spare(box('月牙内栏细格',x,y0+1.095,z,.035,.677,.035,iron));
-    }
-    for(const dz of [2.428,3.51,5.801]){
-      const x=side*(dz<5?1.725:2.658);
-      for(let k=0;k<9;k++)bud('池后黄绿矮球',x+.33*Math.cos(k*.701),y0+1.52+.221*Math.sin(k*2.2),
-        pool-dz+.35*Math.sin(k*.702),.46,.462,.464,honey[(k+3)%5]);
-    }
-  }
-  for(const y of [.527,.716,.907,1.102])
-    spare(box('双石拱后检修小级',0,y0+y,pool-1.375-y*1.58,1.388,.203,.367,slate));
+  arch.absarc(0,0,1.173,0,PI,false);arch.absarc(0,0,1.006,PI,0,true);arch.closePath();
+  const hoop=face('池心石牌拱券',new THREE.ExtrudeGeometry(arch,{depth:.91,bevelEnabled:false,curveSegments:24}),edge);
+  hoop.position.set(0,y0+.081,pool-.464);
+  spare(box('双石后方检修墙',0,y0+1.283,pool-3.788,1.898,1.994,.211,ivory));
+  for(let i=0;i<5;i++)spare(box('双石拱后检修小级',0,y0+.357+i*.174,pool-2.944+i*.326,1.484,.177,.337,slate));
+  // 后续校门绿植沿用原独立序列，池内灌木数量不影响其他区域。
+  seed=3640714338;
 
   const paintBrass=paint(0xac894a),paintPalm=paint(0x958276),leafBase=paint(0x506b37);
   const shade=paint(0xefe5cd),bulb=new THREE.SphereGeometry(.159,10,7);
@@ -15528,10 +15622,7 @@ const primaryApproach=(()=>{
     sign.position.set(x,y0+.863,panelV+.056);spare(sign);
     box('合影展字背面小撑',x,y0+.54,panelV-.006,.047,.68,.071,postTone);
   }
-  for(const h of [.438,.756,1.142]){
-    box('合影牌后横管',0,y0+h,panelV-.512,6.11,.051,.05,steel);
-  }
-  for(let k=-10;k<=10;k++)box('合影牌后短栏杆',k*.293,y0+.708,panelV-.511,.042,.948,.04,steel);
+  // 合影牌背后的栏杆随环池弯折。
   // 场馆侧墙根
   const vec=(u,v)=>new THREE.Vector3(...at(u,v));
   const routes={
