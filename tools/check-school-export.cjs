@@ -235,6 +235,10 @@ for(const k of ['夹层下场门廊地坪','夹层门廊背墙','下场靠墙双
 sample('下场角部薄雨顶',1);
 for(const k of ['小场红色篮圈','小场篮架蓝弯头','小场篮板','小场篮网','小场篮架地脚'])sample(k,6);
 for(const hoop of sample('小场红色篮圈',6))near(hoop.center[1],-4.92+3.05);
+sample('小路侧横向成绩栏',3);sample('成绩栏浅色分格纸',3);sample('公告棚下弧形方砖找坡',1);
+sample('棚上保温管下弯头',2);sample('棚上保温管上弯头',2);
+sample('棚上白色长管',2);sample('平廊檐上白管',2);sample('高管下贴面横梁',1);
+sample('楼梯旁雨篷撑柱',5);sample('外梯旁小蓝棚',1);
 sample('小学内院细方砖屋面',5);sample('小学中井圆头廊板',4);sample('中井浅色梯级',80,6.5);sample('中井斜扶手',16);sample('中井通长外廊',4);
 sample('小学中井圆弧栏板',4);sample('小学中井外弧红砖',4);
 sample('天井圆头细立柱',6);sample('中井圆廊屋面压边',1);

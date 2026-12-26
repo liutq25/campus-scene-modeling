@@ -49,10 +49,16 @@ function walk(label,list,speed,stop=false){
   }
 }
 const M=grid.tracks;
+const notice=[[-43.72,.14,46.69],[-43.72,.14,49.234],[-44.339,.169,51.076],[-44.339,.029,61.79],[-44.339,-.02,66.617],[-44.339,-.02,69.98]];
 for(const speed of [4,8]){
   const road=(name,...list)=>walk(name,list.map(q=>V(...q)),speed);
   const stop=(name,a,b)=>walk(name,[V(...a),V(...b)],speed,true);
   walk('大场下阶至小学部二楼回廊',W.route,speed);
+  road('大场外圈经公告棚至外梯前',...notice);
+  for(const z of [55.96,60.12]){
+    const y=x=>world.support(x,z,.28,-.04);
+    stop('公告栏前侧 '+z,[-44.67,y(-44.67),z],[-46,y(-45.31),z]);
+  }
   for(const dx of [-1.18,1.18]){
     const section=W.route.slice(0,7).map(p=>p.clone().add(V(0,0,dx)));
     walk(dx<0?'小路右侧':'小路左侧',section,speed);
@@ -88,7 +94,7 @@ for(const speed of [4,8]){
 }
 // 包围盒粗筛后在构件自身坐标下求交。步道每 5 cm 量净高，另复核桥下实际路面。
 const ray=new T.Ray(),dir=V(0,1,0),vec=V(),a=V(),b=V(),c=V(),hit=V(),pieces=[];
-const filter=new T.Box3(V(-127,-5.45,40),V(-43,8,55)),index=new Map();
+const filter=new T.Box3(V(-127,-5.45,40),V(-43,8,71)),index=new Map();
 function key(x,z){return Math.floor(x/2)*10000+Math.floor(z/2);}
 scene.traverse(o=>{
  if(!o.isMesh||o.userData.renderBatch||o.userData.noCollision||o.material?.isShaderMaterial)return;
@@ -143,6 +149,7 @@ function sample(label,pts,min){
  check(lowest>min,'净空',row);
 }
 const route=W.route;
+sample('白边至公告棚下和外梯前',notice.map(p=>V(...p)),2.85);
 sample('从入口平台至转角',route.slice(2,7),1.97);
 sample('转折至教学楼二楼',route.slice(6),1.97);
 for(const offset of [-1.18,1.18])sample('直段横移 '+offset,route.slice(2,7).map(v=>v.clone().add(V(0,0,offset))),1.97);
