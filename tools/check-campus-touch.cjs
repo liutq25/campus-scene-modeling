@@ -89,6 +89,17 @@ fs.mkdirSync(out,{recursive:true});
   assert(resumed.every((v,i)=>Math.abs(v-still[i])<.04));
   await tapWalk(false);
   const starts=await page.evaluate(()=>Object.keys(firstPerson.starts));
+  const labels=await page.evaluate(()=>{
+    const stops={};
+    for(const opt of document.querySelectorAll('#walkStart option')){
+      if(!Object.hasOwn(firstPerson.starts,opt.value))continue;
+      if(Object.hasOwn(stops,opt.value)||!opt.textContent.trim()||opt.disabled)throw Error('无效或重复的漫游起点 '+opt.value);
+      stops[opt.value]=opt.textContent.trim();
+    }
+    return stops;
+  });
+  assert.deepEqual(Object.keys(labels).sort(),starts.slice().sort());
+  report.walkStops=Object.fromEntries(starts.map(k=>[k,labels[k]]));
   for(const name of starts){
    await page.selectOption('#walkStart',name);await tapWalk(true);
    const p=await body(),expected=await page.evaluate(k=>firstPerson.starts[k][0].toArray(),name);

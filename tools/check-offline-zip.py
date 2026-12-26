@@ -1,9 +1,9 @@
 """只读复核离线包或其解压目录。使用 Python 标准库，不执行包内脚本。"""
 from pathlib import Path, PurePosixPath
-import json, sys, hashlib, zipfile
+import json, hashlib, zipfile, re
 from html.parser import HTMLParser
 
-def verify(path):
+def verify(path,previous=None):
     path=Path(path)
     z=zipfile.ZipFile(path) if path.is_file() else None
     def relative(name):
@@ -87,6 +87,24 @@ def verify(path):
         require(len({r['id'] for r in cat['files']})==len(table),'重复分片')
         require(b''.join(combined)+b'//# sourceMappingURL=campus.js.map\n'==main,'分片与合并版一致')
         require(len(set(m['walkStarts']))==len(m['walkStarts']) and set(m['walkStops'])<=set(m['walkStarts']),'步行索引')
+        if 'walkIndexComplete' in m or previous is not None:
+            require(m.get('walkIndexComplete') is True,'完整索引标志')
+            require(set(m['walkStops'])==set(m['walkStarts']),'索引覆盖全部起点')
+            require(all(isinstance(v,str) and v.strip() for v in m['walkStops'].values()),'起点名称')
+            require(m['verified']['starts']==len(m['walkStarts']),'测试起点数量')
+            chain=[m['previousSHA256'],*m.get('priorUpdates',[])]
+            require(all(isinstance(k,str) and re.fullmatch(r'[a-f0-9]{64}',k) for k in chain),'历次压缩包摘要')
+            require(len(set(chain))==len(chain) and digest not in chain,'重复或错误的压缩包摘要')
+            if previous is not None:
+                with open(previous,'rb') as src:
+                    actual=hashlib.sha256()
+                    for chunk in iter(lambda:src.read(1024*1024),b''):actual.update(chunk)
+                require(actual.hexdigest()==chain[0],'上一版实文件与摘要不符')
+                with zipfile.ZipFile(previous) as src:
+                    prior=json.loads(src.read('GPT_MANIFEST.json').decode('utf-8-sig'))
+                require(m['id']==prior['id'] and m['baseSHA256']==prior['baseSHA256'],'项目与原始备份')
+                require(set(prior['walkStarts'])<=set(m['walkStarts']),'未保留原起点')
+                require(chain[1:]==[prior['previousSHA256'],*prior.get('priorUpdates',[])],'更新顺序')
         for key in ('junior-upper','junior-lower','junior-return'):
             require(key in m['walkStops'] and key.encode('ascii') in main,'高一楼步行入口')
         return dict(version=m['revision'],app=digest,entry=m['entry'],phone=m['mobileEntry'],files=len(expected),
@@ -95,5 +113,10 @@ def verify(path):
         if z:z.close()
 
 if __name__=='__main__':
-    for p in (sys.argv[1:] or ['场景建模2.zip']):
-        print(json.dumps(verify(p),ensure_ascii=False))
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('paths',nargs='*',default=['场景建模2.zip'])
+    parser.add_argument('--previous',type=Path,help='同时核验更新前的离线包与更新记录')
+    args=parser.parse_args()
+    for p in args.paths:
+        print(json.dumps(verify(p,args.previous),ensure_ascii=False))
